@@ -1,4 +1,4 @@
-# GCL 官网 · 多页静态工程（v1.1）
+# GCL 官网 · 多页静态工程（v1.3）
 
 方向：v9「放大的 iOS 26」浅色（用户已确认）。纯静态 HTML / CSS / JS，无构建依赖。
 
@@ -17,6 +17,9 @@
 随附文件
 - `LICENSE` — GPL-3.0 全文
 - `NOTICE.md` — FCL / ZalithLauncher 1·2 / PojavLauncher / HMCLCore / Terracotta / MobileGlues 署名与商标声明
+
+## v1.3 变更
+- 主下载入口改为 GitHub Releases 直链（APK）；首页/下载页/页脚提示改为「GitHub Releases 为主、豆包分享链接为镜像」；下载入口卡片 GitHub 前置
 
 ## v1.1 变更
 - 修复失效入口与占位按钮：`data-soon` 点击弹 Toast，不再死链
