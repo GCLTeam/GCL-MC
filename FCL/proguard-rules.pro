@@ -1,0 +1,14 @@
+# GCL 1.1 R8 keep rules
+-dontwarn org.slf4j.impl.StaticLoggerBinder
+-dontwarn org.slf4j.**
+-keep class com.tungsten.** { *; }
+-keep class com.mio.** { *; }
+-keep class org.apache.** { *; }
+-keep class com.google.gson.** { *; }
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keepattributes Signature,*Annotation*,EnclosingMethod,InnerClasses
+-keepclassmembers class * { @com.google.gson.annotations.SerializedName <fields>; }
+-keep class * extends com.tungsten.fclcore.task.Task { *; }
+-keep class * extends androidx.fragment.app.Fragment { *; }
+-keep class * extends com.tungsten.fcllibrary.component.FCLActivity { *; }
+-keepclassmembers class * implements java.io.Serializable { *; }

@@ -1,0 +1,8 @@
+{
+  "name": "gcl-desktop",
+  "private": true,
+  "version": "1.1.0",
+  "description": "GCL Desktop (Tauri 2 skeleton)",
+  "scripts": { "tauri": "tauri" },
+  "devDependencies": { "@tauri-apps/cli": "^2.0.0" }
+}

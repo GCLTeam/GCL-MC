@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GCL Desktop</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--sub:#6e6e73;--blue:#0071e3}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--sub:#a1a1a6;--blue:#0a84ff}}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"SF Pro Display","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:32px}
+h1{font-size:34px;letter-spacing:-.02em;margin:0 0 6px}p{color:var(--sub);margin:0 0 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--card);border-radius:20px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card b{display:block;font-size:17px;margin-bottom:6px}.card span{font-size:13px;color:var(--sub);line-height:1.6}
+.tag{display:inline-block;margin-top:12px;padding:4px 10px;border-radius:999px;background:rgba(0,113,227,.12);color:var(--blue);font-size:12px;font-weight:600}
+</style>
+</head>
+<body>
+<h1>GCL Desktop</h1>
+<p>Graphite Craft Launcher 桌面端 1.1.0 · Tauri 2 骨架 · 与手机端共享账号与配置</p>
+<div class="grid">
+  <div class="card"><b>配置文件交接</b><span>导出 / 导入 gcl-config.json，与 Android 端互传账号名、游戏目录、Java 路径、渲染器与主题设置。</span><span class="tag">已实现（Rust 命令）</span></div>
+  <div class="card"><b>启动 Minecraft Java</b><span>桌面端游戏启动与版本下载随 1.2 接入，接口已在 Rust 侧预留。</span><span class="tag">计划中</span></div>
+  <div class="card"><b>主题</b><span>跟随系统浅色 / 深色，与官网 iOS 26 视觉一致。</span><span class="tag">已实现</span></div>
+</div>
+</body>
+</html>
