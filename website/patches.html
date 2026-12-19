@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>补丁中心 · GCL — Graphite Craft Launcher</title>
+<meta name="description" content="GCL 补丁中心：热修复、资源覆盖、渲染器与驱动插件统一分发；patch.json 使用 Ed25519 签名，失败自动回滚，只改启动器与游戏目录，不需要 root。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/img/icon.png">
+<link rel="stylesheet" href="assets/css/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body data-page="patches">
+<div id="progress" aria-hidden="true"></div>
+
+<div class="navwrap"><nav class="nav" aria-label="主导航">
+  <a class="brand" href="index.html"><img src="assets/img/icon.png" alt="" width="26" height="26">GCL</a>
+  <div class="nl">
+    <a href="index.html">概览</a>
+    <a href="download.html">下载</a>
+    <a class="on" href="patches.html" aria-current="page">补丁中心</a>
+    <a href="index.html#community">社区</a>
+    <a href="credits.html">开源许可</a>
+    <a href="changelog.html">更新日志</a>
+    <a class="lang" href="en/patches.html">EN</a>
+  </div>
+  <div class="nr">
+    <a class="mind" href="index.html#community">社区</a>
+    <a class="nbtn" href="download.html">下载 GCL</a>
+  </div>
+</nav></div>
+
+<main>
+<section class="phero">
+  <div class="c">
+    <div class="eyebrow" data-reveal>补丁中心</div>
+    <h1 data-reveal style="--d:60ms">小修补，<br>不必等下一个整包。</h1>
+    <p class="lead" data-reveal style="--d:120ms">热修复、资源覆盖、渲染器与驱动插件，统一由补丁中心分发。每一份清单都有签名，每一次安装都可回滚，不需要 root。</p>
+  </div>
+</section>
+
+<section class="altband" id="principles">
+  <div class="c">
+    <div class="shead" style="margin-top:0" data-reveal><h2>怎么保证不出事</h2><span>清单验签 · Ed25519</span></div>
+    <div class="grid4" data-reveal="stagger">
+      <div class="pcard"><div class="no">01</div><b>清单签名</b><em>patch.json 写明版本、适用的 GCL 版本区间与每个文件的 SHA-256，整份清单用 Ed25519 私钥签名，客户端内置公钥验签。</em></div>
+      <div class="pcard"><div class="no">02</div><b>类型</b><em>热修复、资源覆盖、渲染器插件、驱动插件、功能移植补丁；与 FCL 插件系统共用同一接口。</em></div>
+      <div class="pcard"><div class="no">03</div><b>失败回滚</b><em>先写暂存区并校验 SHA-256，再原子替换；任何一步失败都回到上一版本。</em></div>
+      <div class="pcard"><div class="no">04</div><b>边界</b><em>只动启动器目录和游戏目录，不写系统分区，不要求 root。</em></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="list">
+  <div class="c">
+    <div class="shead" data-reveal><h2>已安装与可用</h2><span>频道 1.1.0-alpha</span></div>
+    <div class="ioslist mt" data-reveal>
+      <div class="irow noico"><div class="imain"><b>资源库 · 镜像切换修复</b><em>热修复 · 修正 BMCLAPI 超时后不切换的问题 · 1.1.0-p1</em></div><span class="st-ok">已安装</span></div>
+      <div class="irow noico"><div class="imain"><b>MobileGlues</b><em>渲染器插件 · OpenGL 4.0 · 1.17 及以上 · 1.3.0</em></div><button class="get" data-soon="补丁中心随 1.1.0-alpha 开放；1.0.0 阶段请在 QQ 频道群文件获取插件">1.1 开放</button></div>
+      <div class="irow noico"><div class="imain"><b>Adreno Vulkan 驱动</b><em>驱动插件 · Adreno 6xx / 7xx · 512.744</em></div><button class="get" data-soon="补丁中心随 1.1.0-alpha 开放；1.0.0 阶段请在 QQ 频道群文件获取驱动">1.1 开放</button></div>
+      <div class="irow noico"><div class="imain"><b>双语校对包</b><em>资源覆盖 · 中英文案与图标 · 1.1.0-p2</em></div><button class="get" data-soon="补丁中心随 1.1.0-alpha 开放，双语校对包将同步到 QQ 频道群文件">1.1 开放</button></div>
+    </div>
+    <p class="hnote">以上为 1.1.0-alpha 频道的示例清单：补丁中心将随 1.1.0-alpha 一并开放，实际文件发布后同步到 QQ 频道 GCLCRAFT2026 群文件；1.0.0 阶段请直接下载安装包。</p>
+
+    <div class="shead" id="manifest" data-reveal><h2>patch.json</h2><span>频道 1.1.0-alpha</span></div>
+    <div class="codecard" data-reveal style="--d:80ms"><pre><span class="k">{
+  "channel"</span>: "1.1.0-alpha",
+  <span class="k">"patches"</span>: [
+    { <span class="k">"id"</span>: "resource-mirror-fix", <span class="k">"type"</span>: "hotfix", <span class="k">"gcl"</span>: ">=1.1.0-alpha.2" },
+    { <span class="k">"id"</span>: "mobileglues", <span class="k">"type"</span>: "renderer", <span class="k">"version"</span>: "1.3.0" }
+  ],
+  <span class="k">"signed_at"</span>: "2026-12-19T23:40:00+08:00",
+  <span class="k">"sig"</span>: "ed25519:9f2c…a71e"
+}</pre></div>
+    <div class="homeend"></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="c">
+    <div class="fin">
+      <div>
+        <div class="fbrand"><img src="assets/img/icon.png" alt="">GCL · Graphite Craft Launcher</div>
+        <p class="fdesc">GPL-3.0 开源，衍生作品须同样以 GPL-3.0 发布并保留署名。本软件与 Mojang、Microsoft、网易无关；Minecraft 是 Mojang Studios 的商标。</p>
+      </div>
+      <div class="fcols">
+        <div class="fcol"><b>产品</b><a href="download.html">下载</a><a href="patches.html">补丁中心</a><a href="credits.html">开源许可</a></div>
+        <div class="fcol"><b>项目</b><a href="download.html">版本与校验</a><a href="changelog.html">更新日志</a><a href="https://github.com/x778891/GCL" target="_blank" rel="noopener">GitHub 仓库</a></div>
+        <div class="fcol"><b>社区</b><a href="index.html#community">QQ 频道</a><a href="contribute.html">贡献指南</a><a href="credits.html#thanks">开源鸣谢</a></div>
+      </div>
+    </div>
+    <div class="fbot"><span>补丁只改启动器与游戏目录，不触碰系统分区。</span><span>GPL-3.0 · 2026</span></div>
+  </div>
+</footer>
+
+<nav class="mtab" aria-label="底部导航">
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 4l8 7.5V20h-5.5v-5h-5v5H4z"/></svg>概览</a>
+  <a href="download.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 20h14"/></svg>下载</a>
+  <a class="on" href="patches.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 19 6v6c0 4.2-3 7-7 8.5C8 19 5 16.2 5 12V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>补丁</a>
+  <a href="credits.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4 4V20.5H7z"/><path d="M10 12h6M10 16h6"/></svg>许可</a>
+</nav>
+
+<script src="assets/js/site.js"></script>
+</body>
+</html>
