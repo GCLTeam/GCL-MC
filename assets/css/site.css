@@ -398,3 +398,33 @@ button.get{font-family:inherit}
 .lang{font-size:13.5px;color:var(--sub);padding:0 6px;white-space:nowrap;transition:color .2s}
 .lang:hover{color:var(--blue)}
 @media (max-width:860px){.notice{font-size:14px;padding:14px 16px;flex-direction:column;gap:4px}.notice b{margin-right:0}.lang{font-size:13px}}
+
+/* ---------- 移动端适配修复（v1.3.1） ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (max-width:860px){
+  .ctas{flex-wrap:wrap}
+  .irow{flex-wrap:wrap}
+  .irow .imain{flex:1 1 58%;min-width:0}
+  .irow .get{flex:0 0 auto;margin-left:auto}
+  .gcard,.notice,.imain b,.imain em{overflow-wrap:anywhere;word-break:break-word}
+  .codecard pre{font-size:12.5px}
+  .notice svg{margin-top:0}
+  .mtab{padding-bottom:env(safe-area-inset-bottom,5px)}
+  .foot{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:420px){
+  .nav{padding:0 4px 0 10px;gap:6px}
+  .mind{padding:0 9px;font-size:13px}
+  .nbtn{padding:0 12px;font-size:13px}
+  .c{padding:0 16px}
+  .seg{width:100%;justify-content:flex-start}
+  .st b{font-size:27px}
+  .fcol{flex:1 1 42%;min-width:118px}
+  .imain b{font-size:16px;line-height:1.35}
+  .irow .get{padding:0 12px;font-size:13px}
+  .btn{max-width:100%}
+}
+@media (max-width:360px){
+  .ctas{flex-direction:column;align-items:stretch}
+  .ctas .btn,.ctas .tlink{width:100%;justify-content:center;text-align:center}
+}
