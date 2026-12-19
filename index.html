@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GCL · Graphite Craft Launcher — 在 Android 上畅玩 Minecraft: Java 版</title>
+<meta name="description" content="GCL（Graphite Craft Launcher）是一款免费、开源的 Minecraft: Java 版安卓启动器：安装包目标 90 MB 以内，iOS 26 风格界面，支持 7 种加载器与 6 种渲染器，正版与离线登录。GPL-3.0。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/img/icon.png">
+<link rel="stylesheet" href="assets/css/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body data-page="home">
+<div id="progress" aria-hidden="true"></div>
+
+<!-- 悬浮玻璃导航 -->
+<div class="navwrap"><nav class="nav" aria-label="主导航">
+  <a class="brand" href="index.html"><img src="assets/img/icon.png" alt="" width="26" height="26">GCL</a>
+  <div class="nl">
+    <a class="on" href="index.html" aria-current="page">概览</a>
+    <a href="download.html">下载</a>
+    <a href="patches.html">补丁中心</a>
+    <a href="#community">社区</a>
+    <a href="credits.html">开源许可</a>
+    <a href="changelog.html">更新日志</a>
+    <a class="lang" href="en/index.html">EN</a>
+  </div>
+  <div class="nr">
+    <a class="mind" href="#community">社区</a>
+    <a class="nbtn" href="download.html">下载 GCL</a>
+  </div>
+</nav></div>
+
+<main>
+<!-- ================= 首屏 ================= -->
+<section class="hero">
+  <div class="c">
+    <div class="eyebrow">Graphite Craft Launcher</div>
+    <h1>在 Android 上畅玩<br>Minecraft: Java 版</h1>
+    <p class="lead">一款免费、开源的启动器。安装包压到 90 MB 以内，运行环境首次启动时下载；界面与动效按 iOS 26 的习惯重做。</p>
+    <div class="ctas">
+      <a class="btn pri" href="https://aka.doubaocdn.com/s/UpHtJd2MXK" target="_blank" rel="noopener">下载 GCL 1.0.0</a>
+      <a class="tlink" href="#why">进一步了解 1.1 <span class="ar">›</span></a>
+    </div>
+    <div class="meta">免费开源 · GPL-3.0 · Android 9.0+ · arm64-v8a · v1.0.0 实测 172 MB</div>
+    <div class="meta" style="margin-top:6px">开发者没有服务器，下载文件通过豆包分享链接提供，请勿介意</div>
+  </div>
+  <div class="fan" aria-hidden="true">
+    <div class="ph side l"><img src="assets/img/app-versions.png" alt="" data-parallax="0.028"></div>
+    <div class="ph mid"><img src="assets/img/app-home.png" alt="" data-parallax="-0.035" data-parallax-scale="1.05"></div>
+    <div class="ph side r"><img src="assets/img/app-settings.png" alt="" data-parallax="0.028"></div>
+    <div class="fanfade"></div>
+  </div>
+</section>
+
+<!-- ================= 四格数据 + 索引 ================= -->
+<section class="sec">
+  <div class="c">
+    <div class="stats" data-reveal="stagger">
+      <div class="st"><b>≤ 90 MB</b><em>1.1 安装包目标体积，1.0.0 实测 172 MB</em></div>
+      <div class="st"><b>7 种</b><em>Forge · NeoForge · Fabric · Quilt · LiteLoader · OptiFine · Cleanroom</em></div>
+      <div class="st"><b>6 种</b><em>Krypton Wrapper · GL4ES · Zink · VirGL · MobileGlues · Freedreno / Panfrost</em></div>
+      <div class="st"><b>2 端</b><em>Android 与 Windows 桌面版共享账号与配置</em></div>
+    </div>
+
+    <div class="idx">
+      <a class="ix" href="#why" data-reveal style="--d:0ms"><div class="no">01</div><div class="ti">界面</div><div class="de">iOS 26 四标签框架，深浅双主题，中英双语，手机竖屏与平板横屏自适应。</div><div class="ar">›</div></a>
+      <a class="ix" href="patches.html" data-reveal style="--d:70ms"><div class="no">02</div><div class="ti">补丁中心</div><div class="de">清单签名校验，失败自动回滚，安全模式一键停用；只改启动器与游戏目录。</div><div class="ar">›</div></a>
+      <a class="ix" href="download.html#desktop" data-reveal style="--d:140ms"><div class="no">03</div><div class="ti">GCL Desktop</div><div class="de">Windows 10 / 11 ×64 独立启动器，随 1.1 发布，与手机端共享账号与配置。</div><div class="ar">›</div></a>
+      <a class="ix" href="credits.html" data-reveal style="--d:210ms"><div class="no">04</div><div class="ti">开源许可</div><div class="de">基于 Fold Craft Launcher 重构，借鉴 Zalith Launcher 1 / 2，完整署名逐项列出。</div><div class="ar">›</div></a>
+    </div>
+    <div class="homeend"></div>
+  </div>
+</section>
+
+<!-- ================= 为什么选择 GCL ================= -->
+<section class="why" id="why">
+  <div class="c">
+    <div class="whead" data-reveal>
+      <h2>为什么选择 GCL？</h2>
+      <p>为在手机上认真玩 Java 版而做，也为喜欢折腾的你准备。</p>
+    </div>
+
+    <div class="row">
+      <div class="tx" data-reveal="left">
+        <div class="lab">01 · 界面</div>
+        <h3>拿到手里，<br>就知道下一步点哪。</h3>
+        <p>iOS 26 的四标签、大标题与分组列表。深色浅色两套主题，中英双语，手机竖屏和平板横屏各自排好版，常用功能都在一屏之内。</p>
+        <a class="tlink" href="download.html#android">看看 1.0.0 <span class="ar">›</span></a>
+      </div>
+      <div class="shot" data-reveal="right"><div class="phone"><img src="assets/img/app-home.png" alt="GCL 主界面" data-parallax="-0.05"></div></div>
+    </div>
+
+    <div class="row rev">
+      <div class="tx" data-reveal="right">
+        <div class="lab">02 · 版本管理</div>
+        <h3>想装的版本，<br>可以同时都在。</h3>
+        <p>多文件夹、版本隔离、清理游戏文件。Vanilla、Fabric、Forge、NeoForge 装在同一个启动器里，互不干扰；每个版本的存档与模组各管各的。</p>
+        <a class="tlink" href="patches.html">补丁中心怎么保证不出事 <span class="ar">›</span></a>
+      </div>
+      <div class="shot" data-reveal="left"><div class="phone"><img src="assets/img/app-versions.png" alt="GCL 版本管理" data-parallax="-0.05"></div></div>
+    </div>
+
+    <div class="row">
+      <div class="tx" data-reveal="left">
+        <div class="lab">03 · 安装版本</div>
+        <h3>选版本、选加载器，<br>一屏装好。</h3>
+        <p>整合包、模组、资源包、光影与存档统一进入资源库，官方源与 BMCLAPI 自动切换。安装弹层只问必要的问题，剩下的交给 GCL。</p>
+        <a class="tlink" href="patches.html#list">查看补丁列表 <span class="ar">›</span></a>
+      </div>
+      <div class="shot" data-reveal="right"><div class="phone"><img src="assets/img/app-sheet.png" alt="GCL 安装弹层" data-parallax="-0.05"></div></div>
+    </div>
+
+    <div class="row rev">
+      <div class="tx" data-reveal="right">
+        <div class="lab">04 · 账号</div>
+        <h3>正版、离线，<br>都照常登录。</h3>
+        <p>微软正版登录与离线账号并存，皮肤与披风即时生效。账号、版本与配置可在手机和 Windows 桌面版之间云同步。</p>
+        <a class="tlink" href="download.html#desktop">GCL Desktop 计划 <span class="ar">›</span></a>
+      </div>
+      <div class="shot" data-reveal="left"><div class="phone"><img src="assets/img/app-account.png" alt="GCL 账号" data-parallax="-0.05"></div></div>
+    </div>
+
+    <div class="row">
+      <div class="tx" data-reveal="left">
+        <div class="lab">05 · 设置</div>
+        <h3>该调的参数，<br>都在一页里。</h3>
+        <p>内存分配、下载源、外观、语言、完整动效、触感反馈与减弱动态效果。不重要的收起来，常用的不用翻二级页面。</p>
+        <a class="tlink" href="download.html#android">下载 1.0.0 体验 <span class="ar">›</span></a>
+      </div>
+      <div class="shot" data-reveal="right"><div class="phone"><img src="assets/img/app-settings.png" alt="GCL 设置" data-parallax="-0.05"></div></div>
+    </div>
+
+    <div class="row rev" style="padding-bottom:110px">
+      <div class="tx" data-reveal="right">
+        <div class="lab">06 · 长按菜单</div>
+        <h3>长按一下，<br>版本上的事全出来。</h3>
+        <p>在版本上长按，复制、重命名、备份、删除、打开文件夹。模组与存档也是这样，点选和整理都留在原地。</p>
+        <a class="tlink" href="download.html#android">下载 1.0.0 体验 <span class="ar">›</span></a>
+      </div>
+      <div class="shot" data-reveal="left"><div class="phone"><img src="assets/img/app-menu.png" alt="GCL 长按菜单" data-parallax="-0.05"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section class="cta" id="community">
+  <div class="c">
+    <h2 data-reveal>装好，开玩。</h2>
+    <p data-reveal style="--d:80ms">先从 Android 版开始。Windows 桌面版随 1.1 发布，手机端的账号与配置可以直接带过去。</p>
+    <div class="ctas" data-reveal style="--d:160ms">
+      <a class="btn pri" href="download.html">下载 GCL 1.0.0</a>
+      <a class="tlink" href="patches.html">浏览补丁中心 <span class="ar">›</span></a>
+    </div>
+    <div class="links" data-reveal style="--d:220ms">
+      <span>GitHub <b>x778891/GCL</b></span>
+      <span>QQ 频道 <b>GCLCRAFT2026</b></span>
+      <span>反馈 <b>QQ 频道 GCLCRAFT2026</b></span>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ================= 页脚 ================= -->
+<footer class="foot">
+  <div class="c">
+    <div class="fin">
+      <div>
+        <div class="fbrand"><img src="assets/img/icon.png" alt="">GCL · Graphite Craft Launcher</div>
+        <p class="fdesc">基于 Fold Craft Launcher 重构，借鉴 Zalith Launcher 1 / 2 的功能与布局设计。GPL-3.0 开源，衍生作品须同样以 GPL-3.0 发布并保留署名。</p>
+      </div>
+      <div class="fcols">
+        <div class="fcol"><b>产品</b><a href="download.html">下载</a><a href="patches.html">补丁中心</a><a href="credits.html">开源许可</a></div>
+        <div class="fcol"><b>项目</b><a href="download.html">版本与校验</a><a href="changelog.html">更新日志</a><a href="https://github.com/x778891/GCL" target="_blank" rel="noopener">GitHub 仓库</a></div>
+        <div class="fcol"><b>社区</b><a href="#community">QQ 频道</a><a href="contribute.html">贡献指南</a><a href="credits.html#thanks">开源鸣谢</a></div>
+      </div>
+    </div>
+    <div class="fbot"><span>本软件与 Mojang、Microsoft、网易无关；Minecraft 是 Mojang Studios 的商标。GCL 不包含游戏本体文件，游戏资源均由用户使用自己的正版账号下载。</span><span>GPL-3.0 · 2026</span></div>
+  </div>
+</footer>
+
+<!-- 小屏底部标签栏 -->
+<nav class="mtab" aria-label="底部导航">
+  <a class="on" href="index.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 4l8 7.5V20h-5.5v-5h-5v5H4z"/></svg>概览</a>
+  <a href="download.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 20h14"/></svg>下载</a>
+  <a href="patches.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 19 6v6c0 4.2-3 7-7 8.5C8 19 5 16.2 5 12V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>补丁</a>
+  <a href="credits.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4 4V20.5H7z"/><path d="M10 12h6M10 16h6"/></svg>许可</a>
+</nav>
+
+<script src="assets/js/site.js"></script>
+</body>
+</html>
