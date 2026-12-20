@@ -58,7 +58,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gcl-desktop-msi
-          path: dist-desktop/*
+          path: desktop/dist-desktop/*
 
       - name: Upload MSI to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -66,5 +66,5 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           files: |
-            dist-desktop/GCL-Desktop-1.3.0-x64.msi
-            dist-desktop/SHA256SUMS-desktop.txt
+            desktop/dist-desktop/GCL-Desktop-1.3.0-x64.msi
+            desktop/dist-desktop/SHA256SUMS-desktop.txt
