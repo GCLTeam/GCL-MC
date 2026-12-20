@@ -62,20 +62,22 @@ jobs:
           OUT=FCL/build/outputs/apk/release
           ls -la "$OUT"
           APK=$(ls "$OUT"/GCL-release-*-arm64-v8a.apk | head -1)
-          cp "$APK" ./GCL-release-arm64-v8a.apk
-          sha256sum GCL-release-arm64-v8a.apk > SHA256SUMS.txt
+          VERSION="${GITHUB_REF_NAME#v}"
+          ASSET="GCL-${VERSION}-arm64-v8a.apk"
+          cp "$APK" "./$ASSET"
+          sha256sum "$ASSET" > SHA256SUMS.txt
           cat SHA256SUMS.txt
           TAG="${GITHUB_REF_NAME}"
           NOTE="docs/releases/${TAG}.md"
           if [ -f "$NOTE" ]; then cp "$NOTE" RELEASE_BODY.md; else printf '# GCL %s\n\n- APK: `%s`\n- SHA-256: `%s`\n' "$TAG" "$(basename "$APK")" "$(cut -d" " -f1 SHA256SUMS.txt)" > RELEASE_BODY.md; fi
-          echo "APK_NAME=$(basename "$APK")" >> "$GITHUB_ENV"
+          echo "APK_ASSET=$ASSET" >> "$GITHUB_ENV"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: gcl-release-arm64-v8a
           path: |
-            GCL-release-arm64-v8a.apk
+            GCL-*-arm64-v8a.apk
             SHA256SUMS.txt
 
       - name: Publish GitHub Release
@@ -85,7 +87,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           body_path: RELEASE_BODY.md
           files: |
-            GCL-release-arm64-v8a.apk
+            ${{ env.APK_ASSET }}
             SHA256SUMS.txt
 
       - name: Upload website zip to Release
