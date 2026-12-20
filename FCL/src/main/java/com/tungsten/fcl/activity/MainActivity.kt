@@ -173,6 +173,18 @@ class MainActivity : FCLActivity() {
         }
 
         val pager = binding.uiLayout
+        // 竖屏 / 手势导航适配：底部胶囊 tab 栏避开系统导航栏安全区
+        val baseTabMargin = (18 * resources.displayMetrics.density + 0.5f).toInt()
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val bottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom
+            val lp = binding.tabBar.layoutParams as android.widget.FrameLayout.LayoutParams
+            val target = baseTabMargin + bottom
+            if (lp.bottomMargin != target) {
+                lp.bottomMargin = target
+                binding.tabBar.layoutParams = lp
+            }
+            insets
+        }
         binding.tabBar.setLabels(
             arrayOf(
                 getString(R.string.gcl_tab_home),

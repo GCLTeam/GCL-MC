@@ -2,6 +2,14 @@
 
 本文件记录 GCL 自身的变更；上游 Fold Craft Launcher 的历史更新记录保留在 [CHANGELOG.md](CHANGELOG.md)。
 
+## [1.4.0] - 2026-12-20
+
+- **修复账号页崩溃**：账号页不再把 `LinearLayout` 强转为 `LinearLayoutCompat`，并加入样式容错与图标 tint 类型判断
+- **竖屏与横屏自适应**：启动页、运行环境页、主界面、补丁中心、Web 页、崩溃页、文件浏览器支持 `sensor` 旋转；游戏内保持横屏
+- **全面屏适配**：底部胶囊 tab 在大屏/横屏下居中并限制最大宽度 520dp；主界面为手势导航栏预留底部安全区
+- **首页快捷入口**：新增「运行环境」「补丁中心」两个胶囊按钮
+- 版本号：versionCode 14000 / versionName 1.4.0；官网中文与英文全站切换 1.4.0 下载链接与 SHA-256
+
 ## [1.3.0] - 2026-12-20
 
 - **界面重写（iOS 26 深色玻璃，V6 概念稿）**：启动页、运行环境页、主界面、版本列表、设置页四 tab、JVM 崩溃页统一为石墨黑底 + 蓝色渐变主卡 + 底部悬浮胶囊四 tab；使用 FCL 自研 view 体系与自绘 `GclBackgroundView` / `GclTabBar` / `GclSegmentedView`，不引入 Compose

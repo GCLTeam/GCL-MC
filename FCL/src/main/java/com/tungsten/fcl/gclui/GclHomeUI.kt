@@ -135,6 +135,13 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         avatar.background = GclTheme.rounded(0xFF2C3444.toInt(), GclTheme.dp(c, 18f))
         (v(R.id.home_account_pill)).background = GclTheme.secondaryPill(c)
         GclTheme.tintIcon(v(R.id.home_add) as ImageView, GclTheme.label(c))
+        val quickBg = GclTheme.secondaryPill(c)
+        v(R.id.home_quick_runtime).background = quickBg
+        v(R.id.home_quick_patch).background = GclTheme.secondaryPill(c)
+        GclTheme.tintIcon(v(R.id.home_quick_runtime_icon) as ImageView, GclTheme.blue(c))
+        GclTheme.tintIcon(v(R.id.home_quick_patch_icon) as ImageView, GclTheme.blue(c))
+        (v(R.id.home_quick_runtime_text) as TextView).setTextColor(GclTheme.label(c))
+        (v(R.id.home_quick_patch_text) as TextView).setTextColor(GclTheme.label(c))
     }
 
     private fun v(id: Int): View = contentView.findViewById(id)
@@ -146,6 +153,12 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         allVersions.setOnClickListener { activity.openTab(1) }
         v(R.id.home_add).setOnClickListener { activity.openTab(1) }
         avatar.setOnClickListener { activity.openTab(2) }
+        v(R.id.home_quick_runtime).setOnClickListener {
+            activity.startActivity(android.content.Intent(activity, com.tungsten.fcl.activity.RuntimeActivity::class.java))
+        }
+        v(R.id.home_quick_patch).setOnClickListener {
+            activity.startActivity(android.content.Intent(activity, com.tungsten.fcl.activity.PatchActivity::class.java))
+        }
     }
 
     private fun bindAccount() {

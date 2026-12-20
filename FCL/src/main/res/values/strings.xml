@@ -1818,4 +1818,5 @@
     <string name="gcl_open">Open</string>
     <string name="gcl_export">Export</string>
     <string name="gcl_import">Import</string>
+    <string name="gcl_home_runtime">Runtime</string>
 </resources>

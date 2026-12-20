@@ -70,6 +70,15 @@ class GclTabBar @JvmOverloads constructor(
 
     fun getSelected(): Int = selected
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val maxW = d(520f).toInt()
+        val w = when (MeasureSpec.getMode(widthMeasureSpec)) {
+            MeasureSpec.UNSPECIFIED -> maxW
+            else -> minOf(MeasureSpec.getSize(widthMeasureSpec), maxW)
+        }
+        setMeasuredDimension(w, MeasureSpec.getSize(heightMeasureSpec))
+    }
+
     private fun indexAt(x: Float, y: Float): Int {
         if (y < 0 || y > height) return -1
         val n = labels.size

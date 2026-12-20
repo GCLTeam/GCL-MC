@@ -1665,4 +1665,5 @@
     <string name="gcl_open">进入</string>
     <string name="gcl_export">导出</string>
     <string name="gcl_import">导入</string>
+    <string name="gcl_home_runtime">运行环境</string>
 </resources>
