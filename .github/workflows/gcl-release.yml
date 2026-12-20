@@ -12,6 +12,9 @@ permissions:
 jobs:
   build-release:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,12 +28,14 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install SDK packages
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+          set -e
+          SDKMANAGER=/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager
+          [ -x "$SDKMANAGER" ] || SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -1)
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
 
       - name: Restore signing keystore
         env:
@@ -86,7 +91,7 @@ jobs:
       - name: Upload website zip to Release
         if: startsWith(github.ref, 'refs/tags/v') && hashFiles('website/index.html') != ''
         run: |
-          cd website && zip -qr9 ../GCL-website.zip . -x "_preview/*" && cd ..
-          gh release upload "${GITHUB_REF_NAME}" GCL-website.zip --clobber
+          cd website && zip -qr9 "../GCL-website-${GITHUB_REF_NAME}.zip" . -x "_preview/*" && cd ..
+          gh release upload "${GITHUB_REF_NAME}" "GCL-website-${GITHUB_REF_NAME}.zip" --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
