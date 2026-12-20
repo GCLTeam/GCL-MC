@@ -1,0 +1,5 @@
+GCL 补丁 jvm-ipv4-prefer 1.0.0
+类型：热修复（JVM 启动参数）
+作用：启动游戏时追加 -Djava.net.preferIPv4Stack=true，减少部分移动网络下 IPv6 解析失败导致的联机超时。
+注入时机：GCL 启动游戏时由 PatchManager.getLaunchArgs() 追加；安全模式启用时自动禁用。
+卸载：补丁中心点「卸载」即移除，下一次启动不再注入。
