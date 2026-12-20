@@ -381,8 +381,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
           <div class="dl-info">
             <div class="dl-platform" id="dlPlatform">Android · arm64-v8a</div>
             <h3 id="dlFile">GCL-1.5.0-arm64-v8a.apk</h3>
-            <p id="dlMeta">版本 1.5.0 · arm64-v8a 安装包 · 适用于 Android 9 及以上</p>
-            <div class="dl-hash"><span>SHA-256</span><code id="dlHash">见 Release 资产 SHA256SUMS.txt</code></div>
+            <p id="dlMeta">版本 1.5.0 · 90.2 MiB（94,600,997 字节）· 适用于 Android 9 及以上</p>
+            <div class="dl-hash"><span>SHA-256</span><code id="dlHash">2d1dcb1c432f90acfba93ac1831c8cf27ac0378ff8a2b56850a82554a605f680</code></div>
           </div>
           <button class="btn-dark" id="dlBtn"><svg class="svg" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11.5L12 16l4.5-4.5M5 20h14"></path></svg>下载安装包</button>
         </div>
@@ -451,7 +451,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
       <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
     </div>
     <p>GCL 1.5 安装包已发布到 GitHub Releases。点击下方按钮前往下载，文件大小与 SHA-256 见上方信息。</p>
-    <div class="modal-file"><b id="mFile">GCL-1.5.0-arm64-v8a.apk</b><br><span id="mMeta">版本 1.5.0 · arm64-v8a 安装包 · 适用于 Android 9 及以上</span><br><span id="mHash">见 Release 资产 SHA256SUMS.txt</span><br><span id="mStatus">状态：已发布 · v1.5.0</span></div>
+    <div class="modal-file"><b id="mFile">GCL-1.5.0-arm64-v8a.apk</b><br><span id="mMeta">版本 1.5.0 · 90.2 MiB（94,600,997 字节）· 适用于 Android 9 及以上</span><br><span id="mHash">2d1dcb1c432f90acfba93ac1831c8cf27ac0378ff8a2b56850a82554a605f680</span><br><span id="mStatus">状态：已发布 · v1.5.0</span></div>
     <div class="modal-btns">
       <a class="dark" id="mLink" href="https://github.com/x778891/GCL/releases/download/v1.5.0/GCL-1.5.0-arm64-v8a.apk" target="_blank" rel="noopener">下载安装包 ↗</a>
       <button class="soft" id="modalOk">知道了</button>
@@ -479,8 +479,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const PLATFORMS={
-  android:{p:'Android · arm64-v8a',f:'GCL-1.5.0-arm64-v8a.apk',m:'版本 1.5.0 · arm64-v8a 安装包 · 适用于 Android 9 及以上',h:'见 Release 资产 SHA256SUMS.txt',n:'安装包已发布到 GitHub Releases，下载前可核对 SHA-256。',u:'https://github.com/x778891/GCL/releases/download/v1.5.0/GCL-1.5.0-arm64-v8a.apk',b:'下载安装包'},
-  windows:{p:'Windows · x64',f:'GCL-Desktop-1.5.0-x64.msi',m:'版本 1.5.0 · x64 安装包 · 适用于 Windows 10 / 11 x64',h:'见 Release 资产 SHA256SUMS-desktop.txt',n:'Windows 安装包由 GitHub Actions 构建并发布到 GitHub Releases。',u:'https://github.com/x778891/GCL/releases/download/v1.5.0/GCL-Desktop-1.5.0-x64.msi',b:'下载安装包'},
+  android:{p:'Android · arm64-v8a',f:'GCL-1.5.0-arm64-v8a.apk',m:'版本 1.5.0 · 90.2 MiB（94,600,997 字节）· 适用于 Android 9 及以上',h:'2d1dcb1c432f90acfba93ac1831c8cf27ac0378ff8a2b56850a82554a605f680',n:'安装包已发布到 GitHub Releases，下载前可核对 SHA-256。',u:'https://github.com/x778891/GCL/releases/download/v1.5.0/GCL-1.5.0-arm64-v8a.apk',b:'下载安装包'},
+  windows:{p:'Windows · x64',f:'GCL-Desktop-1.5.0-x64.msi',m:'版本 1.5.0 · 3.25 MiB（3,407,872 字节）· 适用于 Windows 10 / 11 x64',h:'679b130be7b16d548d661de88361fc08e794b1b201bc96c862679d80452cfe85',n:'Windows 安装包由 GitHub Actions 构建并发布到 GitHub Releases。',u:'https://github.com/x778891/GCL/releases/download/v1.5.0/GCL-Desktop-1.5.0-x64.msi',b:'下载安装包'},
   macos:{p:'macOS · 源码',f:'暂未提供 macOS 安装包',m:'版本 1.5.0 · Tauri 2 桌面端源码',h:'暂未提供预构建 DMG',n:'macOS 版本保留 Tauri 2 源码能力，暂未提供 DMG；可在 GitHub 查看源码自行构建。',u:'https://github.com/x778891/GCL/tree/main/desktop',b:'查看桌面端源码'}
 };
 let platform='android', toastTimer=null, launchTimer=null;
