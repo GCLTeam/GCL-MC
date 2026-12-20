@@ -11,10 +11,10 @@ plugins {
 // 通过 buildscript classpath 覆盖捆绑版本
 buildscript {
     repositories {
-        maven("https://maven.aliyun.com/repository/google")
-        maven("https://maven.aliyun.com/repository/public")
         google()
         mavenCentral()
+        maven("https://maven.aliyun.com/repository/google")
+        maven("https://maven.aliyun.com/repository/public")
     }
     dependencies {
         classpath("com.android.tools:r8:9.4.17")
