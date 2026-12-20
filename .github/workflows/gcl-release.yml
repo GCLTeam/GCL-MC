@@ -49,7 +49,7 @@ jobs:
           GCL_KEYSTORE_PASSWORD: ${{ secrets.GCL_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assemblerelease -Darch=arm64 --no-daemon
+          ./gradlew :FCL:assembleRelease -Darch=arm64 --no-daemon
 
       - name: Checksums and release notes
         run: |
