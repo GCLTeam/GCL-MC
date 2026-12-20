@@ -75,8 +75,11 @@ class SplashActivity : FCLActivity() {
         run {
             val c = this
             val logo = findViewById<android.widget.ImageView>(R.id.splash_logo)
-            logo.background = com.tungsten.fcl.gclui.GclTheme.iconTile(c, com.tungsten.fcl.gclui.GclTheme.blue(c), 84, 24f)
-            logo.imageTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)
+            // GCL 1.5.0：启动页使用 v5 确认的 GCL 应用图标（白圆角方块 + 黑色 G + 绿块）
+            logo.setImageResource(R.drawable.gcl_icon)
+            logo.background = null
+            logo.imageTintList = null
+            logo.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             findViewById<android.widget.TextView>(R.id.splash_title).setTextColor(com.tungsten.fcl.gclui.GclTheme.label(c))
             findViewById<android.widget.TextView>(R.id.splash_subtitle).setTextColor(com.tungsten.fcl.gclui.GclTheme.secondary(c))
         }

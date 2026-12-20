@@ -2,30 +2,40 @@ package com.tungsten.fcl.gclui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.ViewModelProvider
-import com.mio.download.DownloadManager
-import com.mio.download.DownloadTaskInfo
+import com.mio.cache.VersionCache
 import com.mio.util.getLocalizedText
 import com.mio.util.hasStringId
 import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.MainActivity
+import com.tungsten.fcl.activity.PatchActivity
+import com.tungsten.fcl.activity.RuntimeActivity
 import com.tungsten.fcl.game.TexturesLoader
 import com.tungsten.fcl.setting.Accounts
 import com.tungsten.fcl.setting.Profiles
 import com.tungsten.fcl.ui.version.VersionListViewModel
-import com.tungsten.fcl.ui.version.Versions
 import com.tungsten.fclcore.auth.Account
 import com.tungsten.fclcore.auth.yggdrasil.TextureModel
-import com.tungsten.fclcore.fakefx.beans.InvalidationListener
 import com.tungsten.fclcore.download.LibraryAnalyzer
+import com.tungsten.fclcore.fakefx.beans.InvalidationListener
 import com.tungsten.fcllibrary.component.ui.FCLCommonUI
 import com.tungsten.fcllibrary.component.view.FCLImageView
 import kotlinx.coroutines.CoroutineScope
@@ -33,134 +43,354 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
+import kotlin.math.abs
 
 /**
- * 首页（V6 深色玻璃）：蓝色渐变主卡（当前版本 + 就绪状态 + 启动按钮）、
- * 「我的版本」最近三条、「正在下载」实时任务，全部由 FCL 自研 view 体系构建。
+ * 游戏页（v5 概念 / Apple Games 风格）：
+ * 全幅真实 Key Art 的「继续游玩」Hero、横向版本缩略图、编辑精选站点卡、快捷入口。
+ * 所有数据来自真实 VersionListViewModel 与 Profiles，不放假统计。
  */
 class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
-
-    private lateinit var heroCard: View
+    private lateinit var root: FrameLayout
+    private lateinit var scroll: ScrollView
+    private lateinit var heroImage: ImageView
+    private lateinit var heroTitle: TextView
     private lateinit var heroVersion: TextView
-    private lateinit var heroLoader: TextView
-    private lateinit var heroStatusText: TextView
-    private lateinit var heroDot: View
-    private lateinit var heroStart: View
-    private lateinit var heroPlay: ImageView
-    private lateinit var heroStartText: TextView
     private lateinit var heroMeta: TextView
-    private lateinit var versionsCard: LinearLayout
-    private lateinit var downloadsSection: View
-    private lateinit var downloadsCard: LinearLayout
-    private lateinit var footer: TextView
+    private lateinit var heroStart: LinearLayout
+    private lateinit var heroStartText: TextView
+    private lateinit var heroStartIcon: ImageView
+    private lateinit var heroManage: View
+    private lateinit var heroEyebrow: TextView
+    private lateinit var gamesRow: LinearLayout
+    private lateinit var gamesEmpty: TextView
     private lateinit var avatar: FCLImageView
-    private lateinit var titleView: TextView
-    private lateinit var allVersions: TextView
-    private lateinit var downloadsTitle: TextView
-    private lateinit var versionsTitle: TextView
+    private lateinit var featuredCard: FrameLayout
+    private lateinit var quickGroup: LinearLayout
+    private lateinit var footer: TextView
 
     private var scope: CoroutineScope? = null
-    private var rootView: View? = null
+    private var entries: List<VersionCache.Entry> = emptyList()
+    private var loading = true
+    private var firstReveal = true
     private var accountListener: InvalidationListener? = null
 
-    private val ctx: Context get() = getContext()
+    private val c: Context get() = getContext()
     private val main: MainActivity? get() = getActivity() as? MainActivity
+    private fun dp(v: Int): Int = GclTheme.dp(c, v)
+    private fun dpf(v: Float): Float = GclTheme.dp(c, v)
 
     override fun onCreate() {
         super.onCreate()
-        val v = contentView
-        rootView = v
-        heroCard = v.findViewById(R.id.hero_card)
-        heroVersion = v.findViewById(R.id.hero_version)
-        heroLoader = v.findViewById(R.id.hero_loader)
-        heroStatusText = v.findViewById(R.id.hero_status_text)
-        heroDot = v.findViewById(R.id.hero_dot)
-        heroStart = v.findViewById(R.id.hero_start)
-        heroPlay = v.findViewById(R.id.hero_play)
-        heroStartText = v.findViewById(R.id.hero_start_text)
-        heroMeta = v.findViewById(R.id.hero_meta)
-        versionsCard = v.findViewById(R.id.home_versions_card)
-        downloadsSection = v.findViewById(R.id.home_download_section)
-        downloadsCard = v.findViewById(R.id.home_downloads_card)
-        footer = v.findViewById(R.id.home_footer)
-        avatar = v.findViewById(R.id.home_avatar)
-        titleView = v.findViewById(R.id.home_title)
-        allVersions = v.findViewById(R.id.home_all_versions)
-        downloadsTitle = v.findViewById(R.id.home_downloads_title)
-        versionsTitle = v.findViewById(R.id.home_versions_title)
-
-        style()
-        bindClicks()
+        root = contentView as FrameLayout
+        root.removeAllViews()
+        root.setBackgroundColor(Color.TRANSPARENT)
+        build()
         bindAccount()
-
-        v.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(p: View) = startObserving()
-
-            override fun onViewDetachedFromWindow(p: View) = stopObserving()
+        refreshHero()
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = startObserving()
+            override fun onViewDetachedFromWindow(v: View) = stopObserving()
         })
-        if (v.isAttachedToWindow) startObserving()
+        if (root.isAttachedToWindow) startObserving()
     }
 
-    @SuppressLint("SetTextI18n")
-    private fun style() {
-        val c = ctx
-        val onHero = Color.WHITE
-        titleView.setTextColor(GclTheme.label(c))
-        heroCard.background = GclTheme.heroGradient(GclTheme.dp(c, 28f))
-        heroCard.elevation = 0f
-        heroVersion.setTextColor(onHero)
-        heroLoader.setTextColor(0xCCFFFFFF.toInt())
-        heroStatusText.setTextColor(onHero)
-        heroStatusText.text = c.getString(R.string.gcl_home_ready)
-        heroDot.background = GclTheme.dot(c, GclTheme.green(), 8)
-        (heroCard.findViewById<View>(R.id.hero_status)).background =
-            GclTheme.rounded(0x26FFFFFF, GclTheme.dp(c, 16f))
-        heroStart.background = GclTheme.launchPill(c)
-        heroStartText.setTextColor(GclTheme.blue(c))
-        heroStartText.text = c.getString(com.tungsten.fcl.R.string.launch)
-        GclTheme.tintIcon(heroPlay, GclTheme.blue(c))
-        heroMeta.setTextColor(GclTheme.secondary(c))
-        versionsCard.background = GclTheme.cardBg(c, 22f)
-        versionsCard.clipToOutline = true
-        downloadsCard.background = GclTheme.cardBg(c, 22f)
-        versionsTitle.text = c.getString(R.string.gcl_home_my_versions)
-        versionsTitle.setTextColor(GclTheme.label(c))
-        allVersions.text = c.getString(R.string.gcl_home_view_all)
-        allVersions.setTextColor(GclTheme.blue(c))
-        downloadsTitle.text = c.getString(R.string.gcl_home_downloading)
-        downloadsTitle.setTextColor(GclTheme.label(c))
-        footer.setTextColor(GclTheme.secondary(c))
-        avatar.clipToOutline = true
-        avatar.background = GclTheme.rounded(0xFF2C3444.toInt(), GclTheme.dp(c, 18f))
-        (v(R.id.home_account_pill)).background = GclTheme.secondaryPill(c)
-        GclTheme.tintIcon(v(R.id.home_add) as ImageView, GclTheme.label(c))
-        val quickBg = GclTheme.secondaryPill(c)
-        v(R.id.home_quick_runtime).background = quickBg
-        v(R.id.home_quick_patch).background = GclTheme.secondaryPill(c)
-        GclTheme.tintIcon(v(R.id.home_quick_runtime_icon) as ImageView, GclTheme.blue(c))
-        GclTheme.tintIcon(v(R.id.home_quick_patch_icon) as ImageView, GclTheme.blue(c))
-        (v(R.id.home_quick_runtime_text) as TextView).setTextColor(GclTheme.label(c))
-        (v(R.id.home_quick_patch_text) as TextView).setTextColor(GclTheme.label(c))
-    }
-
-    private fun v(id: Int): View = contentView.findViewById(id)
-
-    private fun bindClicks() {
-        val activity = main ?: return
-        heroStart.setOnClickListener { activity.launchSelectedVersion() }
-        heroCard.setOnClickListener { activity.openTab(1) }
-        allVersions.setOnClickListener { activity.openTab(1) }
-        v(R.id.home_add).setOnClickListener { activity.openTab(1) }
-        avatar.setOnClickListener { activity.openTab(2) }
-        v(R.id.home_quick_runtime).setOnClickListener {
-            activity.startActivity(android.content.Intent(activity, com.tungsten.fcl.activity.RuntimeActivity::class.java))
+    // ---------- 构建 ----------
+    private fun build() {
+        scroll = ScrollView(c).apply {
+            isFillViewport = true
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = false
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
-        v(R.id.home_quick_patch).setOnClickListener {
-            activity.startActivity(android.content.Intent(activity, com.tungsten.fcl.activity.PatchActivity::class.java))
+        val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        root.addView(scroll)
+
+        col.addView(buildHero(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(468)))
+
+        // 我的游戏
+        col.addView(sectionHeader(c.getString(R.string.gcl_home_your_games), c.getString(R.string.gcl_home_see_all)) {
+            main?.openVersions()
+        })
+        gamesEmpty = GclUi.text(c, c.getString(R.string.gcl_home_no_version), 14f, GclTheme.secondary(c)).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(4), dp(20), dp(8))
+            visibility = View.GONE
+        }
+        col.addView(gamesEmpty)
+        val hScroll = HorizontalScrollView(c).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            clipToPadding = false
+        }
+        gamesRow = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(16), dp(2), dp(16), dp(6))
+        }
+        hScroll.addView(gamesRow)
+        col.addView(hScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        // 编辑精选
+        val featWrap = FrameLayout(c).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(dp(16), dp(20), dp(16), 0)
+            }
+        }
+        featuredCard = buildFeatured()
+        featWrap.addView(featuredCard, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(214)))
+        col.addView(featWrap)
+
+        // 快捷入口
+        col.addView(sectionHeader(c.getString(R.string.gcl_home_quick), null, null).apply {
+            val lp = (layoutParams as LinearLayout.LayoutParams)
+            lp.topMargin = dp(24)
+            layoutParams = lp
+        })
+        quickGroup = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GclTheme.groupedBg(c, 26f)
+            clipToOutline = true
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(dp(16), dp(8), dp(16), 0)
+            }
+        }
+        addQuickRow(R.drawable.ic_gcl_download, GclTheme.blue(c), c.getString(R.string.gcl_home_downloads), c.getString(R.string.gcl_home_downloads_sub)) {
+            main?.openDownloadPanel()
+        }
+        quickGroup.addView(GclUi.dividerInset(c, 62))
+        addQuickRow(R.drawable.ic_gcl_gear, GclTheme.secondary(c), c.getString(R.string.gcl_home_runtime), c.getString(R.string.gcl_home_runtime_sub)) {
+            c.startActivity(Intent(c, RuntimeActivity::class.java))
+        }
+        quickGroup.addView(GclUi.dividerInset(c, 62))
+        addQuickRow(R.drawable.ic_gcl_shield, GclTheme.orange(), c.getString(R.string.gcl_home_patch), c.getString(R.string.gcl_home_patch_sub)) {
+            c.startActivity(Intent(c, PatchActivity::class.java))
+        }
+        col.addView(quickGroup)
+
+        footer = GclUi.text(c, c.getString(R.string.gcl_home_footer), 11.5f, GclTheme.tertiary(c)).apply {
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(24); bottomMargin = dp(118)
+            }
+        }
+        col.addView(footer)
+        col.setPadding(0, 0, 0, dp(6))
+
+        scroll.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            heroImage.translationY = scrollY * 0.32f
+            heroTitle.alpha = (1f - scrollY / dpf(170f)).coerceIn(0f, 1f)
         }
     }
 
+    private fun sectionHeader(title: String, action: String?, onAction: (() -> Unit)?): View {
+        val row = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(18), dp(20), 0)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        row.addView(GclUi.text(c, title, 20f, GclTheme.label(c), true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            gravity = Gravity.CENTER_VERTICAL
+        })
+        if (action != null && onAction != null) {
+            val tv = GclUi.text(c, action, 15f, GclTheme.blue(c)).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10), dp(6), dp(4), dp(6))
+            }
+            GclMotion.tap(tv) { onAction() }
+            row.addView(tv)
+        }
+        return row
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun buildHero(): FrameLayout {
+        val hero = FrameLayout(c).apply {
+            clipToOutline = false
+            setBackgroundColor(0xFF141416.toInt())
+        }
+        heroImage = ImageView(c).apply {
+            setImageResource(R.drawable.gcl_art_cover)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(468) + dp(140)).apply {
+                gravity = Gravity.TOP; topMargin = -dp(70)
+            }
+        }
+        hero.addView(heroImage)
+        // 顶部与底部渐变压暗，保证白字可读
+        hero.addView(ScrimView(c, true), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(150)).apply { gravity = Gravity.TOP })
+        hero.addView(ScrimView(c, false), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(330)).apply { gravity = Gravity.BOTTOM })
+
+        // 顶栏：标题 + 头像
+        val top = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(18), dp(20), 0)
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.TOP }
+        }
+        heroTitle = GclUi.text(c, c.getString(R.string.gcl_home_title), 34f, Color.WHITE, true).apply {
+            letterSpacing = -0.02f
+            setShadowLayer(8f, 0f, 1f, 0x66000000)
+        }
+        top.addView(heroTitle, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        avatar = FCLImageView(c).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            clipToOutline = true
+            background = GclTheme.roundedStroke(0x33FFFFFF, 0x66FFFFFF, dp(1), dpf(20f))
+            GclMotion.press(this)
+            setOnLongClickListener { false }
+        }
+        GclMotion.tap(avatar) { main?.openAccount() }
+        top.addView(avatar)
+        hero.addView(top)
+
+        // 底部内容
+        val bottom = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), 0, dp(20), dp(22))
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.BOTTOM
+            }
+        }
+        heroEyebrow = GclUi.text(c, c.getString(R.string.gcl_home_now_playing), 13f, 0xCCFFFFFF.toInt(), true)
+        heroEyebrow.letterSpacing = 0.02f
+        bottom.addView(heroEyebrow)
+        heroVersion = TextView(c).apply {
+            GclTheme.setText(this, "", 31f, Color.WHITE, 800)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(6), 0, 0)
+            setShadowLayer(10f, 0f, 1f, 0x80000000.toInt())
+        }
+        bottom.addView(heroVersion)
+        heroMeta = TextView(c).apply {
+            GclTheme.setText(this, "", 13.5f, 0xD9FFFFFF.toInt(), 500)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(6), 0, dp(16))
+        }
+        bottom.addView(heroMeta)
+        val actions = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        heroStart = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = GclTheme.pill(Color.WHITE)
+            setPadding(dp(20), 0, dp(24), 0)
+            isClickable = true
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(50))
+        }
+        heroStartIcon = ImageView(c).apply {
+            setImageResource(R.drawable.ic_gcl_play)
+            GclTheme.tintIcon(this, Color.BLACK)
+            layoutParams = LinearLayout.LayoutParams(dp(17), dp(17))
+        }
+        heroStart.addView(heroStartIcon)
+        heroStartText = GclUi.text(c, c.getString(R.string.gcl_home_continue), 16f, Color.BLACK, true).apply {
+            setPadding(dp(8), 0, 0, 0)
+        }
+        heroStart.addView(heroStartText)
+        GclMotion.press(heroStart)
+        GclMotion.tap(heroStart) { main?.launchSelectedVersion() }
+        actions.addView(heroStart)
+        heroManage = ImageView(c).apply {
+            setImageResource(R.drawable.ic_gcl_gear)
+            GclTheme.tintIcon(this, Color.WHITE)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = GclTheme.roundedStroke(0x33FFFFFF, 0x40FFFFFF, dp(1), dpf(25f))
+            layoutParams = LinearLayout.LayoutParams(dp(50), dp(50)).apply { marginStart = dp(10) }
+            isClickable = true
+        }
+        GclMotion.press(heroManage)
+        GclMotion.tap(heroManage) { main?.openVersions() }
+        actions.addView(heroManage)
+        bottom.addView(actions)
+        hero.addView(bottom)
+        return hero
+    }
+
+    private fun buildFeatured(): FrameLayout {
+        val card = FrameLayout(c).apply {
+            background = GclTheme.rounded(0xFF1C1C1E.toInt(), dpf(26f))
+            clipToOutline = true
+            isClickable = true
+        }
+        val img = ImageView(c).apply {
+            setImageResource(R.drawable.gcl_art_cherry)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+        card.addView(img)
+        card.addView(ScrimView(c, false), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val col = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.BOTTOM
+            setPadding(dp(18), dp(14), dp(18), dp(16))
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+        col.addView(GclUi.text(c, c.getString(R.string.gcl_home_featured_eyebrow).uppercase(), 11.5f, 0xD9FFFFFF.toInt(), true).apply { letterSpacing = 0.08f })
+        col.addView(GclUi.text(c, c.getString(R.string.gcl_home_featured_title), 25f, Color.WHITE, true).apply {
+            setPadding(0, dp(5), 0, 0); letterSpacing = -0.015f
+        })
+        col.addView(GclUi.text(c, c.getString(R.string.gcl_home_featured_sub), 13f, 0xCCFFFFFF.toInt()).apply {
+            maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, dp(5), dp(90), 0)
+        })
+        card.addView(col)
+        // 右下角白色小胶囊「探索」
+        val explore = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            background = GclTheme.pill(Color.WHITE)
+            setPadding(dp(14), dp(8), dp(10), dp(8))
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.BOTTOM or Gravity.END; setMargins(0, 0, dp(14), dp(14))
+            }
+        }
+        explore.addView(GclUi.text(c, c.getString(R.string.gcl_home_explore), 13.5f, Color.BLACK, true))
+        explore.addView(ImageView(c).apply {
+            setImageResource(R.drawable.ic_gcl_chevron)
+            GclTheme.tintIcon(this, Color.BLACK)
+            layoutParams = LinearLayout.LayoutParams(dp(13), dp(13)).apply { marginStart = dp(2) }
+        })
+        card.addView(explore)
+        GclMotion.press(card)
+        GclMotion.tap(card) { main?.openSites() }
+        return card
+    }
+
+    private fun addQuickRow(iconRes: Int, tint: Int, title: String, sub: String, onClick: () -> Unit) {
+        val row = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(12), dp(12), dp(12))
+            isClickable = true
+        }
+        val tile = ImageView(c).apply {
+            background = GclTheme.rounded(tint, dpf(8f))
+            setImageResource(iconRes)
+            GclTheme.tintIcon(this, Color.WHITE)
+            val p = dp(6)
+            setPadding(p, p, p, p)
+        }
+        row.addView(tile, LinearLayout.LayoutParams(dp(32), dp(32)))
+        val texts = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) }
+        }
+        texts.addView(GclUi.text(c, title, 16f, GclTheme.label(c), false).apply { typeface = GclTheme.typeface(500) })
+        texts.addView(GclUi.text(c, sub, 12.5f, GclTheme.secondary(c)).apply { setPadding(0, dp(3), 0, 0) })
+        row.addView(texts)
+        row.addView(ImageView(c).apply {
+            setImageResource(R.drawable.ic_gcl_chevron)
+            GclTheme.tintIcon(this, GclTheme.tertiary(c))
+            layoutParams = LinearLayout.LayoutParams(dp(15), dp(15))
+        })
+        GclMotion.press(row)
+        GclMotion.tap(row) { onClick() }
+        quickGroup.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    // ---------- 数据 ----------
     private fun bindAccount() {
         val listener = InvalidationListener { refreshAccount() }
         accountListener = listener
@@ -170,14 +400,12 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
 
     @Suppress("UNCHECKED_CAST")
     private fun refreshAccount() {
-        val c = ctx
         val account: Account? = Accounts.getSelectedAccount()
-        val size = GclTheme.dp(c, 36)
+        val size = dp(40)
         avatar.imageProperty().unbind()
         if (account == null) {
             avatar.setImageDrawable(
-                TexturesLoader.toAvatar(TexturesLoader.getDefaultSkin(TextureModel.ALEX).image(), size)
-                    .toDrawable(c.resources)
+                TexturesLoader.toAvatar(TexturesLoader.getDefaultSkin(TextureModel.ALEX).image(), size).toDrawable(c.resources)
             )
         } else {
             avatar.imageProperty().bind(TexturesLoader.avatarBinding(account, size))
@@ -188,171 +416,154 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         if (scope != null) return
         val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = newScope
-        val activity = getActivity()
-        val vm = ViewModelProvider(activity).get(VersionListViewModel::class.java)
-        newScope.launch {
-            vm.state.collect { renderVersions(it) }
-        }
-        newScope.launch {
-            Profiles.selectedVersion.collect { refreshHero() }
-        }
-        newScope.launch {
-            DownloadManager.tasks.collect { renderDownloads(it) }
-        }
+        val vm = ViewModelProvider(getActivity()).get(VersionListViewModel::class.java)
+        newScope.launch { vm.state.collect { renderVersions(it) } }
+        newScope.launch { Profiles.selectedVersion.collect { refreshHero() } }
     }
 
     private fun stopObserving() {
-        scope?.cancel()
-        scope = null
+        scope?.cancel(); scope = null
     }
 
     private fun refreshHero() {
-        val c = ctx
         val profile = Profiles.getSelectedProfile()
         val version = profile.selectedVersion
         if (version == null) {
-            heroVersion.text = c.getString(R.string.version_no_version)
-            heroLoader.text = c.getString(R.string.gcl_home_no_version_hint)
-            heroStatusText.text = c.getString(R.string.gcl_home_not_ready)
-            heroDot.background = GclTheme.dot(c, 0x88FFFFFF.toInt(), 8)
-            heroMeta.text = c.getString(R.string.gcl_home_no_version_hint)
+            heroVersion.text = c.getString(R.string.gcl_home_no_version)
+            heroMeta.text = c.getString(R.string.gcl_home_no_version_sub)
+            heroEyebrow.text = c.getString(R.string.gcl_home_ready)
+            heroStartText.text = c.getString(R.string.gcl_home_get_version)
+            heroStartIcon.setImageResource(R.drawable.ic_gcl_plus)
+            heroStart.setOnClickListener {
+                it.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                main?.openDownloadPanel()
+            }
             return
         }
         heroVersion.text = version
-        heroStatusText.text = c.getString(R.string.gcl_home_ready)
-        heroDot.background = GclTheme.dot(c, GclTheme.green(), 8)
+        heroEyebrow.text = c.getString(R.string.gcl_home_now_playing)
+        heroStartText.text = c.getString(R.string.gcl_home_continue)
+        heroStartIcon.setImageResource(R.drawable.ic_gcl_play)
+        GclMotion.tap(heroStart) { main?.launchSelectedVersion() }
         val setting = runCatching { profile.getVersionSetting(version) }.getOrNull()
-        val java = setting?.java ?: "Auto"
         val mem = setting?.maxMemory ?: 0
-        heroMeta.text = c.getString(R.string.gcl_home_meta, java, mem)
+        heroMeta.text = c.getString(R.string.gcl_home_ready_meta, mem)
         scope?.launch {
             val summary = runCatching {
                 kotlinx.coroutines.withContext(Dispatchers.IO) {
                     val game = profile.repository.getGameVersion(version).orElse("")
                     val libs = StringBuilder(game.toString())
                     runCatching {
-                        com.tungsten.fclcore.download.LibraryAnalyzer.analyze(
+                        LibraryAnalyzer.analyze(
                             profile.repository.getResolvedPreservingPatchesVersion(version),
                             profile.repository.getGameVersion(version).orElse(null)
                         ).forEach { mark ->
                             val id = mark.libraryId
                             if (id == LibraryAnalyzer.LibraryType.MINECRAFT.patchId) return@forEach
                             val key = "install_installer_" + id.replace("-", "_")
-                            if (hasStringId(this@GclHomeUI.ctx, key)) {
-                                libs.append(" · ").append(getLocalizedText(this@GclHomeUI.ctx, key))
+                            if (hasStringId(c, key)) {
+                                libs.append(" · ").append(getLocalizedText(c, key))
                                 if (mark.libraryVersion != null) {
                                     libs.append(" ").append(mark.libraryVersion.toString().replace("(?i)$id".toRegex(), ""))
                                 }
                             }
                         }
                     }
-                    libs.toString()
+                    libs.toString().trim()
                 }
             }.getOrNull()
-            if (summary != null && Profiles.getSelectedProfile().selectedVersion == version) {
-                heroLoader.text = summary
+            if (!summary.isNullOrEmpty() && Profiles.getSelectedProfile().selectedVersion == version) {
+                heroMeta.text = c.getString(R.string.gcl_home_selected_meta, summary)
             }
         }
+        // 刷新横向缩略图选中态
+        renderGames()
     }
 
     private fun renderVersions(state: VersionListViewModel.UiState) {
-        val c = ctx
-        versionsCard.removeAllViews()
-        val entries = state.entries
-        if (entries.isEmpty()) {
-            val tv = GclUi.text(
-                c, c.getString(if (state.loading) R.string.gcl_home_versions_loading else R.string.gcl_home_versions_empty),
-                14f, GclTheme.secondary(c)
-            )
-            tv.gravity = Gravity.CENTER
-            tv.setPadding(0, GclTheme.dp(c, 22), 0, GclTheme.dp(c, 22))
-            versionsCard.addView(tv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        } else {
-            val selected = Profiles.getSelectedProfile().selectedVersion
-            val top = entries.take(3)
-            top.forEachIndexed { index, entry ->
-                if (index > 0) versionsCard.addView(GclUi.dividerInset(c, 64))
-                val subtitle = buildString {
-                    append(entry.libraries)
-                    if (entry.modCount > 0) append(" · Mods:${entry.modCount}")
-                }
-                val row = GclUi.versionRow(c, entry.id, subtitle, entry.id == selected) {
-                    Profiles.getSelectedProfile().selectedVersion = entry.id
-                }
-                row.setOnLongClickListener {
-                    Versions.deleteVersion(c, Profiles.getSelectedProfile(), entry.id)
-                    true
-                }
-                versionsCard.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            }
-        }
-        val count = entries.size
-        val profile = Profiles.getSelectedProfile()
-        val mem = runCatching { profile.versionSetting.maxMemory }.getOrNull() ?: 0
-        footer.text = c.getString(R.string.gcl_home_footer, count, mem)
+        entries = state.entries
+        loading = state.loading
+        renderGames()
         refreshHero()
+        if (firstReveal && !loading) {
+            firstReveal = false
+            GclMotion.springIn(featuredCard, 70, 18f)
+            GclMotion.springIn(quickGroup, 120, 18f)
+        }
     }
 
-    private fun renderDownloads(tasks: List<DownloadTaskInfo>) {
-        val c = ctx
-        downloadsCard.removeAllViews()
-        if (tasks.isEmpty()) {
-            downloadsSection.visibility = View.GONE
+    private fun renderGames() {
+        if (!::gamesRow.isInitialized) return
+        gamesRow.removeAllViews()
+        val empty = entries.isEmpty()
+        gamesEmpty.visibility = if (empty) View.VISIBLE else View.GONE
+        if (empty) {
+            gamesEmpty.text = c.getString(if (loading) R.string.gcl_home_versions_loading else R.string.gcl_home_no_version)
             return
         }
-        downloadsSection.visibility = View.VISIBLE
-        tasks.take(4).forEachIndexed { index, info ->
-            if (index > 0) downloadsCard.addView(GclUi.dividerInset(c, 64))
-            val row = LinearLayout(c).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(GclTheme.dp(c, 14), GclTheme.dp(c, 12), GclTheme.dp(c, 14), GclTheme.dp(c, 12))
-                setOnClickListener { main?.openDownloadPanel() }
-            }
-            val tile = ImageView(c).apply {
-                setBackground(GclTheme.iconTile(c, GclTheme.teal(), 38, 11f))
-                setImageResource(com.tungsten.fcl.R.drawable.ic_gcl_download)
-                GclTheme.tintIcon(this, 0xFFFFFFFF.toInt())
-                val p = GclTheme.dp(c, 9)
-                setPadding(p, p, p, p)
-            }
-            row.addView(tile, LinearLayout.LayoutParams(GclTheme.dp(c, 38), GclTheme.dp(c, 38)))
-            val col = LinearLayout(c).apply {
+        val selected = Profiles.getSelectedProfile().selectedVersion
+        entries.take(12).forEachIndexed { index, entry ->
+            val isSel = entry.id == selected
+            val item = LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = GclTheme.dp(c, 12)
+                gravity = Gravity.CENTER_HORIZONTAL
+                isClickable = true
+                layoutParams = LinearLayout.LayoutParams(dp(78), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    marginStart = if (index == 0) dp(4) else dp(8)
+                    marginEnd = if (index == entries.size - 1) dp(4) else 0
                 }
             }
-            col.addView(GclUi.text(c, info.title, 15f, GclTheme.label(c), true))
-            val pct = ((runCatching { info.task.progressProperty().get() }.getOrNull() ?: 0.0) * 100).roundToInt().coerceIn(0, 100)
-            val sub = GclUi.text(c, "$pct%", 12f, GclTheme.secondary(c)).apply {
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = GclTheme.dp(c, 4)
+            val box = FrameLayout(c).apply {
+                background = if (isSel) GclTheme.roundedStroke(0xFF2C2C2E.toInt(), GclTheme.blue(c), dp(2), dpf(18f))
+                else GclTheme.roundedStroke(0xFF2C2C2E.toInt(), GclTheme.stroke(c), dp(1), dpf(18f))
+                clipToOutline = true
+                layoutParams = LinearLayout.LayoutParams(dp(66), dp(66))
+            }
+            val icon = ImageView(c).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageDrawable(entry.newIcon())
+                clipToOutline = true
+                layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
+                    setMargins(dp(3), dp(3), dp(3), dp(3))
                 }
             }
-            col.addView(sub)
-            val bar = View(c).apply {
-                background = GclTheme.rounded(GclTheme.blue(c), GclTheme.dp(c, 2f))
+            box.addView(icon)
+            item.addView(box)
+            val label = GclUi.text(c, entry.id, 11.5f, if (isSel) GclTheme.label(c) else GclTheme.secondary(c), isSel).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                setPadding(0, dp(6), 0, 0)
             }
-            val track = android.widget.FrameLayout(c).apply {
-                background = GclTheme.rounded(0x22FFFFFF, GclTheme.dp(c, 2f))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclTheme.dp(c, 4)).apply {
-                    topMargin = GclTheme.dp(c, 7)
-                }
+            item.addView(label, LinearLayout.LayoutParams(dp(76), ViewGroup.LayoutParams.WRAP_CONTENT))
+            GclMotion.press(item)
+            GclMotion.tap(item) {
+                Profiles.getSelectedProfile().selectedVersion = entry.id
             }
-            track.addView(bar, android.widget.FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT))
-            col.addView(track)
-            track.post {
-                val w = (track.width * pct / 100f).toInt()
-                bar.layoutParams = android.widget.FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.MATCH_PARENT)
-            }
-            row.addView(col)
-            downloadsCard.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            gamesRow.addView(item)
         }
     }
 
-    /** 账号头像刷新（AccountListItem 外部调用走后门） */
+    /** 账号头像刷新（账号页外部调用） */
     fun refreshSkin(account: Account?) {
         refreshAccount()
+    }
+
+    /** 自上而下渐变遮罩：top=true 顶部压暗；否则底部压暗 */
+    private class ScrimView(ctx: Context, private val top: Boolean) : View(ctx) {
+        private val paint = Paint()
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            if (w <= 0 || h <= 0) return
+            paint.shader = if (top) {
+                LinearGradient(0f, 0f, 0f, h.toFloat(), 0x8C000000.toInt(), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+            } else {
+                LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(Color.TRANSPARENT, 0x59000000, 0xE6000000.toInt()), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            }
+        }
+        override fun onDraw(canvas: Canvas) {
+            paint.setShader(paint.shader)
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        }
     }
 }

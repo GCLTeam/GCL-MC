@@ -25,10 +25,23 @@
         android:id="@+id/tab_bar"
         android:layout_width="match_parent"
         android:layout_height="62dp"
-        android:layout_gravity="bottom|center_horizontal"
+        android:layout_gravity="bottom|start"
         android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
+        android:layout_marginEnd="84dp"
         android:layout_marginBottom="18dp" />
+
+    <ImageButton
+        android:id="@+id/tab_search"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="21dp"
+        android:background="@drawable/bg_gcl_circle_glass"
+        android:contentDescription="@string/gcl_home_search_desc"
+        android:padding="16dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_gcl_search" />
 
     <!-- 兼容旧调用点：binding.manage/download/controller.isSelected 之类只作占位，不参与布局 -->
     <View

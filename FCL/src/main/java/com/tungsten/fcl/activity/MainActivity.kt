@@ -67,9 +67,9 @@ import java.util.logging.Level
 import kotlin.system.exitProcess
 
 /**
- * GCL 1.3.0 主界面外壳（V6 深色玻璃，四 tab）：
- * 首页 / 版本 / 账号 / 设置 四个 tab；版本管理、下载、控制器、联机页保留原有实现，
- * 通过首页「正在下载」、版本行等入口进入，tab 栏自动取消高亮，点任意 tab 返回。
+ * GCL 1.5.0 主界面外壳（v5 概念：iOS 26 / Apple Games，四 tab）：
+ * 游戏 / 版本 / 站点 / 我的。版本管理（7）、账号（6）、设置（5）与下载（2）等旧页
+ * 保留原位并从「我的」进入；不属于四 tab 的旧页自动取消 tab 高亮。
  */
 class MainActivity : FCLActivity() {
     companion object {
@@ -80,11 +80,11 @@ class MainActivity : FCLActivity() {
             return instance.get()!!
         }
 
-        /** ViewPager 位置：0 首页 1 版本管理 2 下载 3 控制器 4 联机 5 设置 6 账号 7 版本 */
+        /** tab 索引与 ViewPager 位置分离：位置 0 首页 7 版本 8 站点 9 我的 */
         private const val TAB_HOME = 0
         private const val TAB_VERSIONS = 1
-        private const val TAB_ACCOUNT = 2
-        private const val TAB_SETTINGS = 3
+        private const val TAB_SITES = 2
+        private const val TAB_ME = 3
     }
 
     lateinit var binding: ActivityMainBinding
@@ -175,6 +175,7 @@ class MainActivity : FCLActivity() {
         val pager = binding.uiLayout
         // 竖屏 / 手势导航适配：底部胶囊 tab 栏避开系统导航栏安全区
         val baseTabMargin = (18 * resources.displayMetrics.density + 0.5f).toInt()
+        val baseSearchMargin = (21 * resources.displayMetrics.density + 0.5f).toInt()
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
             val bottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom
             val lp = binding.tabBar.layoutParams as android.widget.FrameLayout.LayoutParams
@@ -183,18 +184,39 @@ class MainActivity : FCLActivity() {
                 lp.bottomMargin = target
                 binding.tabBar.layoutParams = lp
             }
+            val slp = binding.tabSearch.layoutParams as android.widget.FrameLayout.LayoutParams
+            val starget = baseSearchMargin + bottom
+            if (slp.bottomMargin != starget) {
+                slp.bottomMargin = starget
+                binding.tabSearch.layoutParams = slp
+            }
             insets
         }
         binding.tabBar.setLabels(
             arrayOf(
                 getString(R.string.gcl_tab_home),
                 getString(R.string.gcl_tab_versions),
-                getString(R.string.gcl_tab_account),
-                getString(R.string.gcl_tab_settings)
+                getString(R.string.gcl_tab_sites),
+                getString(R.string.gcl_tab_me)
             )
         )
         binding.tabBar.listener = object : com.tungsten.fcl.gclui.GclTabBar.Listener {
             override fun onTabSelected(index: Int) = openTab(index)
+        }
+        // iOS 26 悬浮圆形搜索按钮：点按轻微回弹 + 触觉反馈，进入全局搜索与下载（真实下载页）
+        binding.tabSearch.imageTintList = android.content.res.ColorStateList.valueOf(GclTheme.label(this))
+        binding.tabSearch.background = if (GclTheme.dark(this)) {
+            ContextCompat.getDrawable(this, R.drawable.bg_gcl_circle_glass)
+        } else {
+            GclTheme.roundedStroke(0xD9FFFFFF.toInt(), 0x14000000, GclTheme.dp(this, 1), GclTheme.dp(this, 28f))
+        }
+        binding.tabSearch.setOnClickListener { v ->
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+            v.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).withEndAction {
+                v.animate().scaleX(1f).scaleY(1f).setDuration(260)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(2.2f)).start()
+                openDownloadPanel()
+            }.start()
         }
 
         pager.post {
@@ -216,8 +238,8 @@ class MainActivity : FCLActivity() {
                 val tab = when (position) {
                     0 -> TAB_HOME
                     7 -> TAB_VERSIONS
-                    6 -> TAB_ACCOUNT
-                    5 -> TAB_SETTINGS
+                    8 -> TAB_SITES
+                    9 -> TAB_ME
                     else -> -1
                 }
                 binding.tabBar.setSelected(tab)
@@ -254,18 +276,61 @@ class MainActivity : FCLActivity() {
 
     // ---------- 导航 ----------
 
-    /** 底部四 tab：0 首页 1 版本 2 账号 3 设置 */
+    /** 底部四 tab：0 游戏 1 版本 2 站点 3 我的 */
     fun openTab(index: Int) {
         if (!::uiManager.isInitialized) return
         val ui = when (index) {
             TAB_HOME -> uiManager.mainUI
             TAB_VERSIONS -> uiManager.versionUI
-            TAB_ACCOUNT -> uiManager.accountUI
-            TAB_SETTINGS -> uiManager.settingUI
+            TAB_SITES -> uiManager.sitesUI
+            TAB_ME -> uiManager.meUI
             else -> return
         }
         uiManager.switchUI(ui)
         binding.tabBar.setSelected(index)
+    }
+
+    /** 旧「账号」页（从「我的」进入） */
+    fun openAccount() {
+        if (!::uiManager.isInitialized) return
+        uiManager.switchUI(uiManager.accountUI)
+        binding.tabBar.setSelected(-1)
+    }
+
+    /** 旧「设置」页（从「我的」进入） */
+    fun openSettings() {
+        if (!::uiManager.isInitialized) return
+        uiManager.switchUI(uiManager.settingUI)
+        binding.tabBar.setSelected(-1)
+    }
+
+    /** 完整「关于 GCL」页：进入设置壳的第 4 个内页（关于），隐藏底部 tab 高亮 */
+    fun openAbout() {
+        if (!::uiManager.isInitialized) return
+        val setting = uiManager.settingUI
+        uiManager.switchUI(setting)
+        binding.tabBar.setSelected(-1)
+        runCatching {
+            setting.tabLayout.getTabAt(3)?.select()
+            setting.showPage(3)
+        }
+    }
+
+    /** 站点 tab（首页「站点大全」卡片跳转） */
+    fun openSites() = openTab(TAB_SITES)
+
+    /** 版本 tab（首页「全部版本」跳转） */
+    fun openVersions() = openTab(TAB_VERSIONS)
+
+    /** 启动指定版本（首页版本缩略图选中后点击「游戏」时调用） */
+    fun launchVersionById(versionId: String?) {
+        if (!versionId.isNullOrEmpty()) {
+            val profile = Profiles.getSelectedProfile()
+            if (profile != null && profile.selectedVersion != versionId) {
+                profile.selectedVersion = versionId
+            }
+        }
+        launchSelectedVersion()
     }
 
     /** 兼容旧调用点（ProfileListAdapter）：新外壳没有全屏加载态 */

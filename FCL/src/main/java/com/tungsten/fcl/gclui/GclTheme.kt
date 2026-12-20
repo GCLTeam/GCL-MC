@@ -15,9 +15,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.tungsten.fcllibrary.component.theme.ThemeEngine
 
 /**
- * GCL 1.3.0 界面令牌（V6 深色玻璃，经用户确认的 A 组概念稿）：
- * 石墨黑底 + 蓝色渐变主卡 + 底部悬浮胶囊四 tab；浅色模式跟随同一套令牌反转。
- * 仅用 FCL 自研 view 体系（标准 View / Drawable / 自定义 onDraw），不引入 Compose。
+ * GCL 1.5.0 界面令牌（v5 概念：iOS 26 / Apple Games）。
+ * 纯黑底、系统分组灰 #1C1C1E、系统蓝 #0A84FF、系统绿 #30D158；浅色模式按 iOS 系统色反转。
+ * 仅用标准 View / Drawable / Canvas，不引入 Compose。
  */
 object GclTheme {
     private const val BRAND_BLUE_DARK = 0xFF0A84FF.toInt()
@@ -28,19 +28,21 @@ object GclTheme {
     private const val ORANGE = 0xFFFF9F0A.toInt()
     private const val PURPLE = 0xFFBF5AF2.toInt()
     private const val TEAL = 0xFF64D2FF.toInt()
+    private const val PINK = 0xFFFF375F.toInt()
+    private const val YELLOW = 0xFFFFD60A.toInt()
 
     fun dark(ctx: Context): Boolean = ThemeEngine.isNightMode(ctx)
 
-    fun bg(ctx: Context): Int = if (dark(ctx)) 0xFF03050A.toInt() else 0xFFF2F2F7.toInt()
-    fun bgTop(ctx: Context): Int = if (dark(ctx)) 0xFF0A1020.toInt() else 0xFFFAFBFF.toInt()
-    fun card(ctx: Context): Int = if (dark(ctx)) 0xFF12151D.toInt() else 0xFFFFFFFF.toInt()
-    fun cardHi(ctx: Context): Int = if (dark(ctx)) 0xFF1B1F2A.toInt() else 0xFFF7F8FB.toInt()
-    fun glass(ctx: Context): Int = if (dark(ctx)) 0xE6141720.toInt() else 0xE6FFFFFF.toInt()
-    fun stroke(ctx: Context): Int = if (dark(ctx)) 0x22FFFFFF else 0x14000000
-    fun separator(ctx: Context): Int = if (dark(ctx)) 0x14FFFFFF else 0x12000000
-    fun label(ctx: Context): Int = if (dark(ctx)) 0xFFFFFFFF.toInt() else 0xFF111318.toInt()
-    fun secondary(ctx: Context): Int = if (dark(ctx)) 0xFF98A0AE.toInt() else 0xFF6B7280.toInt()
-    fun tertiary(ctx: Context): Int = if (dark(ctx)) 0xFF5E6675.toInt() else 0xFF9CA3AF.toInt()
+    fun bg(ctx: Context): Int = if (dark(ctx)) 0xFF000000.toInt() else 0xFFF2F2F7.toInt()
+    fun bgTop(ctx: Context): Int = if (dark(ctx)) 0xFF0A0A0B.toInt() else 0xFFFFFFFF.toInt()
+    fun card(ctx: Context): Int = if (dark(ctx)) 0xFF1C1C1E.toInt() else 0xFFFFFFFF.toInt()
+    fun cardHi(ctx: Context): Int = if (dark(ctx)) 0xFF2C2C2E.toInt() else 0xFFF2F2F7.toInt()
+    fun glass(ctx: Context): Int = if (dark(ctx)) 0x991C1C1E.toInt() else 0xB8FFFFFF.toInt()
+    fun stroke(ctx: Context): Int = if (dark(ctx)) 0x1FFFFFFF else 0x14000000
+    fun separator(ctx: Context): Int = if (dark(ctx)) 0x1AFFFFFF else 0x1F000000
+    fun label(ctx: Context): Int = if (dark(ctx)) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
+    fun secondary(ctx: Context): Int = if (dark(ctx)) 0x99EBEBF5.toInt() else 0x993C3C43.toInt()
+    fun tertiary(ctx: Context): Int = if (dark(ctx)) 0x4DEBEBF5 else 0x4D3C3C43
     fun blue(ctx: Context): Int = if (dark(ctx)) BRAND_BLUE_DARK else BRAND_BLUE_LIGHT
     fun blueDeep(): Int = BRAND_BLUE_DEEP
     fun green(): Int = GREEN
@@ -48,9 +50,20 @@ object GclTheme {
     fun orange(): Int = ORANGE
     fun purple(): Int = PURPLE
     fun teal(): Int = TEAL
+    fun pink(): Int = PINK
+    fun yellow(): Int = YELLOW
     fun tabPill(ctx: Context): Int = if (dark(ctx)) 0x26FFFFFF else 0x14000000
     fun tabSelected(ctx: Context): Int = if (dark(ctx)) 0x260A84FF else 0x14007AFF
-    fun field(ctx: Context): Int = if (dark(ctx)) 0xFF1A1D26.toInt() else 0xFFFFFFFF.toInt()
+    fun field(ctx: Context): Int = if (dark(ctx)) 0xFF1C1C1E.toInt() else 0xFFFFFFFF.toInt()
+    fun grouped(ctx: Context): Int = if (dark(ctx)) 0xFF1C1C1E.toInt() else 0xFFFFFFFF.toInt()
+    fun fill(ctx: Context): Int = if (dark(ctx)) 0x1F767680 else 0x1F767680
+
+    /** Apple 系统字形：SF 缺失时回退到 Roboto / 思源，字重分 regular / medium / semibold / bold */
+    fun typeface(weight: Int): Typeface = when {
+        weight >= 700 -> Typeface.create("sans-serif", Typeface.BOLD)
+        weight >= 500 -> Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        else -> Typeface.create("sans-serif", Typeface.NORMAL)
+    }
 
     fun dp(ctx: Context, v: Float): Float = v * ctx.resources.displayMetrics.density
     fun dp(ctx: Context, v: Int): Int = (v * ctx.resources.displayMetrics.density + 0.5f).toInt()
@@ -73,12 +86,16 @@ object GclTheme {
     fun cardBg(ctx: Context, radiusDp: Float = 22f): GradientDrawable =
         roundedStroke(card(ctx), stroke(ctx), dp(ctx, 1), dp(ctx, radiusDp))
 
+    /** 分组列表容器：iOS Inset Grouped 圆角 26 */
+    fun groupedBg(ctx: Context, radiusDp: Float = 26f): GradientDrawable =
+        roundedStroke(grouped(ctx), stroke(ctx), dp(ctx, 1), dp(ctx, radiusDp))
+
     fun pill(color: Int): GradientDrawable = rounded(color, 1000f)
 
     fun ripple(content: Drawable, color: Int): RippleDrawable =
         RippleDrawable(ColorStateList.valueOf(color), content, null)
 
-    /** 主蓝渐变：亮蓝 → 深蓝（V6 主卡与启动按钮） */
+    /** 主蓝渐变：兼容旧页面的 V6 主卡与按钮，新页面优先使用黑底卡片与系统蓝文字 */
     fun heroGradient(radiusPx: Float): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
         intArrayOf(0xFF3AA0FF.toInt(), 0xFF0A7BFF.toInt(), 0xFF0B46E0.toInt())
@@ -87,7 +104,7 @@ object GclTheme {
         cornerRadius = radiusPx
     }
 
-    /** 启动按钮：白底圆角胶囊（V6 概念稿主卡内白色大按钮） */
+    /** 启动按钮：白底圆角胶囊 */
     fun launchPill(ctx: Context): GradientDrawable = rounded(0xFFFFFFFF.toInt(), dp(ctx, 18f))
 
     fun secondaryPill(ctx: Context): GradientDrawable =
@@ -97,8 +114,21 @@ object GclTheme {
         v.text = text
         v.setTextSize(sizeSp)
         v.setTextColor(color)
-        v.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        v.typeface = if (bold) typeface(700) else typeface(400)
         v.includeFontPadding = false
+    }
+
+    fun setText(v: TextView, text: CharSequence, sizeSp: Float, color: Int, weight: Int) {
+        v.text = text
+        v.setTextSize(sizeSp)
+        v.setTextColor(color)
+        v.typeface = typeface(weight)
+        v.includeFontPadding = false
+        v.letterSpacing = when {
+            sizeSp >= 28f -> -0.022f
+            sizeSp >= 20f -> -0.012f
+            else -> 0f
+        }
     }
 
     fun tintIcon(view: ImageView, color: Int) {
@@ -120,7 +150,7 @@ object GclTheme {
             setSize(dp(ctx, sizeDp), dp(ctx, sizeDp))
         }
 
-    /** 圆角方块图标底：蓝色渐变（版本图标/功能入口） */
+    /** 圆角方块图标底：单色渐变（站点 / 版本图标） */
     fun iconTile(ctx: Context, color: Int, sizeDp: Int, radiusDp: Float = sizeDp * 0.28f): GradientDrawable =
         GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(color, darken(color, 0.72f))).apply {
             shape = GradientDrawable.RECTANGLE

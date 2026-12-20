@@ -11,6 +11,8 @@ import com.tungsten.fcl.ui.account.AccountUI
 import com.tungsten.fcl.ui.controller.ControllerUI
 import com.tungsten.fcl.ui.download.DownloadUI
 import com.tungsten.fcl.gclui.GclHomeUI
+import com.tungsten.fcl.gclui.GclMeUI
+import com.tungsten.fcl.gclui.GclSitesUI
 import com.tungsten.fcl.ui.manage.ManageUI
 import com.tungsten.fcl.ui.multiplayer.MultiplayerUI
 import com.tungsten.fcl.ui.setting.SettingUI
@@ -19,7 +21,7 @@ import com.tungsten.fcllibrary.component.ui.FCLBaseUI
 import com.tungsten.fcllibrary.component.ui.FCLCommonUI
 
 /**
- * 主界面 UI 管理器：用 ViewPager2 承载 8 个主 UI 页面。
+ * 主界面 UI 管理器：用 ViewPager2 承载 10 个主 UI 页面（0–7 为既有页，8 站点，9 我的）。
  *
  * UI 实例随 ViewPager 页面生命周期创建/销毁，不保留状态：
  * 页面被 ViewPager 回收（超出 offscreenPageLimit）时销毁对应 UI 实例，
@@ -32,7 +34,7 @@ class UIManager(val context: Context, val pager: ViewPager2) {
     }
 
     /** 页面位置 → UI 实例注册表，页面被回收时销毁并清空对应位 */
-    private val uiRegistry = arrayOfNulls<FCLCommonUI>(8)
+    private val uiRegistry = arrayOfNulls<FCLCommonUI>(10)
 
     /** 页面位置 → UI 工厂 */
     private val factories: List<() -> FCLCommonUI> = listOf(
@@ -43,7 +45,9 @@ class UIManager(val context: Context, val pager: ViewPager2) {
         { MultiplayerUI(context, R.layout.ui_multiplayer) },
         { SettingUI(context, R.layout.ui_setting) },
         { AccountUI(context, R.layout.ui_account) },
-        { VersionUI(context, R.layout.ui_version) }
+        { VersionUI(context, R.layout.ui_version) },
+        { GclSitesUI(context, R.layout.ui_gcl_page) },
+        { GclMeUI(context, R.layout.ui_gcl_page) }
     )
 
     var currentUI: FCLBaseUI? = null
@@ -67,8 +71,14 @@ class UIManager(val context: Context, val pager: ViewPager2) {
                 currentUI?.contentView?.apply {
                     animate().cancel()
                     alpha = 0f
-                    translationY = resources.displayMetrics.density * 30f
-                    animate().alpha(1f).translationY(0f).setDuration(250).start()
+                    translationY = resources.displayMetrics.density * 18f
+                    scaleX = 0.985f
+                    scaleY = 0.985f
+                    // iOS 风格的减速曲线（ease-out expo 近似）：快起慢停，克制不弹跳
+                    animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+                        .setDuration(340)
+                        .setInterpolator(android.view.animation.PathInterpolator(0.22f, 0.84f, 0.28f, 1f))
+                        .start()
                 }
             }
             lastSelectedPosition = position
@@ -83,6 +93,8 @@ class UIManager(val context: Context, val pager: ViewPager2) {
     val settingUI: SettingUI get() = getUI(5) as SettingUI
     val accountUI: AccountUI get() = getUI(6) as AccountUI
     val versionUI: VersionUI get() = getUI(7) as VersionUI
+    val sitesUI: GclSitesUI get() = getUI(8) as GclSitesUI
+    val meUI: GclMeUI get() = getUI(9) as GclMeUI
 
     fun init() {
         instance = this
