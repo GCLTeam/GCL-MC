@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "channel": "stable",
+  "key_id": "gcl-patch-ed25519-2026",
+  "patches": [
+    {
+      "id": "jvm-ipv4-prefer",
+      "name": "JVM · 优先 IPv4 解析",
+      "type": "hotfix",
+      "version": "1.0.0",
+      "description": "启动游戏时追加 IPv4 优先参数，减少部分移动网络下联机解析超时；安全模式启用时自动禁用。",
+      "min_gcl": "1.3.0",
+      "jvm_args": ["-Djava.net.preferIPv4Stack=true"],
+      "files": [
+        {"path": "notes.txt", "url": "https://x778891.github.io/GCL/patches/files/jvm-ipv4-prefer/notes.txt"}
+      ]
+    },
+    {
+      "id": "zh-strings-overlay",
+      "name": "双语校对包",
+      "type": "resource",
+      "version": "1.0.0",
+      "description": "补丁中心界面补充文案（属性覆盖包），不改动游戏本体文件；校验通过后写入，失败自动回滚。",
+      "min_gcl": "1.3.0",
+      "jvm_args": [],
+      "files": [
+        {"path": "overlay/zh-extra.properties", "url": "https://x778891.github.io/GCL/patches/files/zh-strings-overlay/overlay/zh-extra.properties"}
+      ]
+    }
+  ]
+}

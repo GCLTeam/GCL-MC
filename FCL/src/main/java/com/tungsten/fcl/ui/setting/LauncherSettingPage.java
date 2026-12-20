@@ -97,6 +97,19 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
     @Override
     public void onButtonClick(LauncherSettingTag tag) {
         switch (tag) {
+            case PATCH_CENTER:
+                getContext().startActivity(new Intent(getContext(), com.tungsten.fcl.activity.PatchActivity.class));
+                break;
+            case EXPORT_CONFIG:
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).exportConfigToSaf();
+                }
+                break;
+            case IMPORT_CONFIG:
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).importConfigFromSaf();
+                }
+                break;
             case CHECK_UPDATE:
                 if (!UpdateChecker.getInstance().isChecking()) {
                     UpdateChecker.getInstance().checkManually(getContext()).whenComplete(Schedulers.androidUIThread(), e -> {

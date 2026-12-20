@@ -80,8 +80,18 @@ class VersionListAdapter(val context: Context, initList: List<VersionListItem>) 
         val binding = ItemVersionBinding.bind(holder.itemView)
         // 勾选态不与条目对象做属性绑定（diff 局部刷新后未重绑的条目会持有旧对象，
         // 属性驱动收不到更新），由 updateSelection 以 payload 局部刷新
+        val gcl = context
         binding.radioButton.setCheckValue(versionListItem.selectedProperty().get())
         binding.icon.background = versionListItem.drawable
+        binding.icon.clipToOutline = true
+        binding.card.background = com.tungsten.fcl.gclui.GclTheme.cardBg(gcl, 18f)
+        binding.title.setTextColor(com.tungsten.fcl.gclui.GclTheme.label(gcl))
+        binding.tag.setTextColor(com.tungsten.fcl.gclui.GclTheme.blue(gcl))
+        binding.subtitle.setTextColor(com.tungsten.fcl.gclui.GclTheme.secondary(gcl))
+        val iconTint = android.content.res.ColorStateList.valueOf(com.tungsten.fcl.gclui.GclTheme.secondary(gcl))
+        binding.pin.imageTintList = iconTint
+        binding.delete.imageTintList = iconTint
+        binding.setting.imageTintList = iconTint
         binding.title.text = versionListItem.version
         binding.tag.visibility = if (versionListItem.tag == null) View.GONE else View.VISIBLE
         if (versionListItem.tag != null) {
@@ -114,10 +124,7 @@ class VersionListAdapter(val context: Context, initList: List<VersionListItem>) 
             binding.setting.visibility = View.VISIBLE
             binding.setting.setOnClickListener {
                 versionListItem.profile.selectedVersion = versionListItem.version
-                val uiManager = MainActivity.getInstance().uiManager
-                MainActivity.getInstance().binding.manage.isSelected = true
-                val tab = uiManager.manageUI.tabLayout.getTabAt(0)
-                uiManager.manageUI.tabLayout.selectTab(tab)
+                MainActivity.getInstance().openManage(versionListItem.version, 0)
             }
         } else {
             binding.setting.visibility = View.GONE

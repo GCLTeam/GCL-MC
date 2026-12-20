@@ -48,6 +48,21 @@ class AccountListAdapter(
     ) {
         val item = list[position]
         val binding = ItemAccountBinding.bind(holder.itemView)
+        // GCL 1.3.0 深色玻璃：每张账号卡片用圆角玻璃底，头像圆角裁切，文字/图标按令牌着色
+        binding.parent.background = com.tungsten.fcl.gclui.GclTheme.cardBg(context, 20f)
+        binding.avatar.clipToOutline = true
+        binding.avatar.background = com.tungsten.fcl.gclui.GclTheme.rounded(
+            0xFF273043.toInt(), com.tungsten.fcl.gclui.GclTheme.dp(context, 23f)
+        )
+        binding.name.setTextColor(com.tungsten.fcl.gclui.GclTheme.label(context))
+        binding.type.setTextColor(com.tungsten.fcl.gclui.GclTheme.secondary(context))
+        binding.loginProgress.setTextColor(com.tungsten.fcl.gclui.GclTheme.blue(context))
+        val iconTint = android.content.res.ColorStateList.valueOf(com.tungsten.fcl.gclui.GclTheme.secondary(context))
+        binding.skin.imageTintList = iconTint
+        binding.refresh.imageTintList = iconTint
+        binding.copyUuid.imageTintList = iconTint
+        binding.edit.imageTintList = iconTint
+        binding.delete.imageTintList = iconTint
         binding.radio.isChecked = item.account == Accounts.getSelectedAccount()
         binding.avatar.imageProperty().unbind()
         binding.avatar.imageProperty().bind(item.image)

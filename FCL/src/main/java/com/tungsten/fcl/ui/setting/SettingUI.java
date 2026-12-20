@@ -31,6 +31,8 @@ public class SettingUI extends FCLMultiPageUI {
         super.onCreate();
         tabLayout = findViewById(R.id.tab_layout);
         container = findViewById(R.id.container);
+        ((android.widget.TextView) findViewById(R.id.setting_title)).setTextColor(
+                com.tungsten.fcl.gclui.GclTheme.INSTANCE.label(getContext()));
         setupPages(container, tabLayout);
     }
 

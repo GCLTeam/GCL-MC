@@ -31,6 +31,9 @@ import com.tungsten.fcllibrary.util.UiScale
 /** 启动器设置行操作标签：按钮 / 开关 / Spinner / SeekBar / 勾选框按此分发 */
 enum class LauncherSettingTag {
     // 按钮行
+    PATCH_CENTER,
+    EXPORT_CONFIG,
+    IMPORT_CONFIG,
     CHECK_UPDATE,
     SHOW_CHANGELOG,
     EXPORT_LOG,
@@ -148,6 +151,22 @@ class LauncherSettingAdapter(
         )
         val uiScaleList = UiScale.SCALES.map { "$it%" }
         return listOf(
+            // GCL 1.3.0 新增入口：补丁中心 / 配置导出 / 配置导入（置于最上方，替换原 FCL 桌面式设置入口）
+            Row.ButtonRow(
+                R.string.gcl_settings_patch,
+                listOf(Triple(0, R.string.gcl_open, LauncherSettingTag.PATCH_CENTER)),
+                R.string.gcl_settings_patch_desc,
+            ),
+            Row.ButtonRow(
+                R.string.gcl_settings_export,
+                listOf(Triple(0, R.string.gcl_export, LauncherSettingTag.EXPORT_CONFIG)),
+                R.string.gcl_settings_export_desc,
+            ),
+            Row.ButtonRow(
+                R.string.gcl_settings_import,
+                listOf(Triple(0, R.string.gcl_import, LauncherSettingTag.IMPORT_CONFIG)),
+                R.string.gcl_settings_import_desc,
+            ),
             Row.SpinnerRow(
                 R.string.settings_launcher_language, languageList,
                 LocaleUtils.getLanguage(context), LauncherSettingTag.SPINNER_LANGUAGE,
@@ -509,21 +528,11 @@ class LauncherSettingAdapter(
         val prevSame = position > 0 && rows[position - 1].group == row.group && row.group != null
         val nextSame =
             position < rows.size - 1 && rows[position + 1].group == row.group && row.group != null
-        holder.itemView.setBackgroundResource(
-            when {
-                prevSame && nextSame -> R.drawable.bg_item_rounded_middle
-                prevSame -> R.drawable.bg_item_rounded_bottom
-                nextSame -> R.drawable.bg_item_rounded_top
-                else -> R.drawable.bg_item_rounded
-            }
-        )
-        ThemeEngine.getInstance().unregisterEvent(holder.itemView)
-        ThemeEngine.getInstance().registerEvent(holder.itemView) {
-            holder.itemView.backgroundTintList =
-                ColorStateList.valueOf(ThemeEngine.getInstance().getTheme().ltColor)
-        }
+        // GCL 1.3.0 深色玻璃：每行统一为圆角玻璃卡片（18dp）+ 1dp 半透明描边，分组间距由装饰器控制
+        holder.itemView.background = com.tungsten.fcl.gclui.GclTheme.cardBg(context, 18f)
         // 行下方的作用描述
         holder.itemView.findViewById<FCLTextView>(R.id.description)?.let { description ->
+            description.setTextColor(com.tungsten.fcl.gclui.GclTheme.secondary(context))
             if (row.descriptionRes != 0) {
                 description.text = context.getString(row.descriptionRes)
                 description.visibility = View.VISIBLE
@@ -544,6 +553,7 @@ class LauncherSettingAdapter(
     private fun bindSwitch(holder: Holder, row: Row.SwitchRow) {
         val binding = ItemVersionSettingSwitchBinding.bind(holder.itemView)
         binding.switchView.text = context.getString(row.labelRes)
+        binding.switchView.setTextColor(com.tungsten.fcl.gclui.GclTheme.label(context))
         binding.switchView.setOnCheckedChangeListener(null)
         binding.switchView.isChecked = row.value()
         binding.switchView.setOnCheckedChangeListener { _, checked ->
@@ -557,6 +567,7 @@ class LauncherSettingAdapter(
     private fun bindButton(holder: Holder, row: Row.ButtonRow) {
         val binding = ItemLauncherSettingButtonBinding.bind(holder.itemView)
         binding.label.text = context.getString(row.labelRes)
+        binding.label.setTextColor(com.tungsten.fcl.gclui.GclTheme.label(context))
         val buttons = listOf(
             binding.button1 to binding.buttonIcon1,
             binding.button2 to binding.buttonIcon2,
@@ -592,6 +603,16 @@ class LauncherSettingAdapter(
             button.setOnClickListener(null)
         } else {
             button.text = context.getString(textRes)
+            val blue = com.tungsten.fcl.gclui.GclTheme.blue(context)
+            button.setTextColor(blue)
+            button.setBackground(
+                com.tungsten.fcl.gclui.GclTheme.roundedStroke(
+                    com.tungsten.fcl.gclui.GclTheme.withAlpha(blue, 0x22),
+                    com.tungsten.fcl.gclui.GclTheme.withAlpha(blue, 0x66),
+                    com.tungsten.fcl.gclui.GclTheme.dp(context, 1),
+                    com.tungsten.fcl.gclui.GclTheme.dp(context, 14f)
+                )
+            )
             button.visibility = View.VISIBLE
             button.setOnClickListener { listener.onButtonClick(tag) }
             iconButton.setImageDrawable(null)
@@ -604,6 +625,7 @@ class LauncherSettingAdapter(
     private fun bindSpinner(holder: Holder, row: Row.SpinnerRow) {
         val binding = ItemLauncherSettingSpinnerBinding.bind(holder.itemView)
         binding.label.text = context.getString(row.labelRes)
+        binding.label.setTextColor(com.tungsten.fcl.gclui.GclTheme.label(context))
         // setItems/setSelection 不触发监听，行复用直接覆盖 listener 即可
         binding.spinner.setItems(row.data)
         binding.spinner.setSelection(row.selection)
@@ -615,6 +637,7 @@ class LauncherSettingAdapter(
     private fun bindSeekBar(holder: Holder, row: Row.SeekBarRow) {
         val binding = ItemLauncherSettingSeekbarBinding.bind(holder.itemView)
         binding.label.text = context.getString(row.labelRes)
+        binding.label.setTextColor(com.tungsten.fcl.gclui.GclTheme.label(context))
         // 先摘监听再设属性：setMax/setMin 对越界进度的钳制会同步回调 onProgressChanged，
         // 旧监听仍持有上一行的 tag，会把钳制值写进上一行对应的设置项
         binding.seekBar.setOnSeekBarChangeListener(null)
@@ -641,6 +664,8 @@ class LauncherSettingAdapter(
     private fun bindEdit(holder: Holder, row: Row.EditRow) {
         val binding = ItemVersionSettingEditBinding.bind(holder.itemView)
         binding.label.text = context.getString(row.labelRes)
+        binding.label.setTextColor(com.tungsten.fcl.gclui.GclTheme.label(context))
+        binding.editText.setTextColor(com.tungsten.fcl.gclui.GclTheme.label(context))
         binding.editText.hint = row.hint
         holder.textWatcher?.let { binding.editText.removeTextChangedListener(it) }
         val target = row.value()

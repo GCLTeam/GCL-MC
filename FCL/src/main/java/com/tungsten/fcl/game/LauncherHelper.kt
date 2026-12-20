@@ -41,6 +41,7 @@ import com.tungsten.fcl.control.MenuType
 import com.tungsten.fcl.setting.GameOption
 import com.tungsten.fcl.setting.MenuSetting
 import com.tungsten.fcl.setting.Profile
+import com.tungsten.fcl.setting.Profiles
 import com.tungsten.fcl.setting.VersionSetting
 import com.tungsten.fcl.ui.TaskDialog
 import com.tungsten.fcl.ui.UIManager
@@ -597,7 +598,7 @@ class LauncherHelper(
                         // 跳转失败同样取消启动，避免退化成用户未选择的“继续启动”
                         withContext(Dispatchers.Main) {
                             runCatching {
-                                MainActivity.getInstance().binding.manage.isSelected = true
+                                MainActivity.getInstance().openManage(Profiles.getSelectedVersion(), 2)
                                 val tabLayout = UIManager.instance.manageUI.tabLayout
                                 tabLayout.selectTab(tabLayout.getTabAt(2))
                             }.onFailure {

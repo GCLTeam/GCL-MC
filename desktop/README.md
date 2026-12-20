@@ -1,4 +1,4 @@
-# GCL Desktop（Tauri 2 骨架，v1.1.0）
+# GCL Desktop（Tauri 2 骨架，v1.3.0）
 
 Windows 10/11 x64 桌面端骨架，与 Android 端通过 `gcl-config.json` 共享账号名、游戏目录、Java 路径、渲染器、主题与语言设置。
 
@@ -11,4 +11,4 @@ Windows 10/11 x64 桌面端骨架，与 Android 端通过 `gcl-config.json` 共�
 npm install
 npm run tauri build
 ```
-产物：`src-tauri/target/release/bundle/msi/GCL Desktop_1.1.0_x64_en-US.msi`（需在 Windows 上构建，本仓库 CI 未包含桌面端流水线）。
+产物：`src-tauri/target/release/bundle/msi/GCL Desktop_1.3.0_x64_en-US.msi`（需在 Windows 上构建，CI 工作流 `.github/workflows/gcl-desktop-msi.yml` 在 windows-latest 上构建 MSI 并随 GitHub Release 发布）。

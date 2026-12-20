@@ -63,10 +63,24 @@ public class ProfileListAdapter extends FCLAdapter {
             viewHolder = (ViewHolder) view.getTag();
         }
         Profile profile = list.get(i);
-        viewHolder.parent.setBackground(profile == Profiles.getSelectedProfile() ? getContext().getDrawable(R.drawable.bg_container_transparent_selected) : getContext().getDrawable(R.drawable.bg_container_transparent_clickable));
+        boolean selected = profile == Profiles.getSelectedProfile();
+        // GCL 1.3.0 深色玻璃胶囊：选中项淡蓝底 + 蓝描边，未选中半透明白描边
+        int blue = com.tungsten.fcl.gclui.GclTheme.INSTANCE.blue(getContext());
+        viewHolder.parent.setBackground(com.tungsten.fcl.gclui.GclTheme.INSTANCE.roundedStroke(
+                selected ? com.tungsten.fcl.gclui.GclTheme.INSTANCE.withAlpha(blue, 0x2B)
+                        : 0x14FFFFFF,
+                selected ? com.tungsten.fcl.gclui.GclTheme.INSTANCE.withAlpha(blue, 0x80)
+                        : 0x1FFFFFFF,
+                com.tungsten.fcl.gclui.GclTheme.INSTANCE.dp(getContext(), 1),
+                com.tungsten.fcl.gclui.GclTheme.INSTANCE.dp(getContext(), 16f)));
         viewHolder.name.setText(profile.getName());
+        viewHolder.name.setTextColor(selected ? 0xFFFFFFFF : com.tungsten.fcl.gclui.GclTheme.INSTANCE.label(getContext()));
+        viewHolder.name.setTypeface(selected ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         viewHolder.path.setText(profile.getGameDir().getAbsolutePath());
+        viewHolder.path.setTextColor(com.tungsten.fcl.gclui.GclTheme.INSTANCE.secondary(getContext()));
         viewHolder.path.setSelected(true);
+        viewHolder.delete.setImageTintList(android.content.res.ColorStateList.valueOf(
+                com.tungsten.fcl.gclui.GclTheme.INSTANCE.secondary(getContext())));
         viewHolder.parent.setOnClickListener(view1 -> {
             if (!MainActivity.getInstance().isVersionLoading()) {
                 Profiles.setSelectedProfile(profile);

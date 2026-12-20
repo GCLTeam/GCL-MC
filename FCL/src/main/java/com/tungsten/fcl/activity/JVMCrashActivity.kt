@@ -60,11 +60,28 @@ class JVMCrashActivity : FCLActivity(), View.OnClickListener {
         binding.logList.setHasFixedSize(true)
         binding.logScrollbar.attach(binding.logList)
 
-        // 崩溃页背景跟随 FCL 亮暗设置：windowBackground 只在创建时按进程初始模式解析，
-        // :crash 进程冷启动后 applySavedNightMode 才生效，背景不会自动切换，需显式设置并随主题刷新
-        ThemeEngine.registerEvent(binding.root) {
-            binding.root.setBackgroundColor(resolveWindowBackgroundColor())
+        // GCL 1.3.0 崩溃页深色玻璃样式：自绘氛围背景 + 玻璃日志卡 + 蓝色胶囊主按钮
+        com.tungsten.fcl.gclui.GclTheme.applySystemBars(window, this)
+        val c = this
+        val icon = findViewById<android.widget.ImageView>(R.id.crash_icon)
+        icon.setBackground(com.tungsten.fcl.gclui.GclTheme.iconTile(c, com.tungsten.fcl.gclui.GclTheme.red(), 52, 15f))
+        icon.imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+        binding.title.setTextColor(com.tungsten.fcl.gclui.GclTheme.label(c))
+        findViewById<android.widget.TextView>(R.id.crash_subtitle).setTextColor(com.tungsten.fcl.gclui.GclTheme.secondary(c))
+        findViewById<View>(R.id.log_card).setBackground(com.tungsten.fcl.gclui.GclTheme.cardBg(c, 22f))
+        binding.logStatus.setTextColor(com.tungsten.fcl.gclui.GclTheme.red())
+        binding.restart.setTextColor(Color.WHITE)
+        binding.restart.setTextSize(16f)
+        binding.restart.setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+        binding.restart.setBackground(com.tungsten.fcl.gclui.GclTheme.heroGradient(com.tungsten.fcl.gclui.GclTheme.dp(c, 18f)))
+        val secBg = com.tungsten.fcl.gclui.GclTheme.secondaryPill(c)
+        for (btn in listOf(binding.share, binding.upload, binding.close)) {
+            btn.setTextColor(com.tungsten.fcl.gclui.GclTheme.label(c))
+            btn.setTextSize(14f)
+            btn.setBackground(secBg)
         }
+        binding.share.setText(R.string.gcl_crash_share)
+        binding.close.setText(R.string.gcl_crash_close)
 
 
         val game = intent.extras!!.getBoolean("isGame")
@@ -72,9 +89,7 @@ class JVMCrashActivity : FCLActivity(), View.OnClickListener {
         logPath = intent.extras!!.getString("logPath").toString()
 
         binding.title.text =
-            if (game) getString(R.string.game_crash_title) + getString(R.string.game_crash_title_add) else getString(
-                R.string.jar_executor_crash_title
-            )
+            if (game) getString(R.string.gcl_crash_title) else getString(R.string.jar_executor_crash_title)
 
         loadLog()
     }

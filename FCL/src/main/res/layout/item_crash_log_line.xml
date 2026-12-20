@@ -3,5 +3,12 @@
     android:id="@+id/log_line"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:fontFamily="monospace"
+    android:includeFontPadding="false"
+    android:lineSpacingExtra="3dp"
     android:paddingStart="10dp"
-    android:paddingEnd="10dp" />
+    android:paddingTop="2dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="2dp"
+    android:textColor="#FFD5DAE3"
+    android:textSize="11sp" />

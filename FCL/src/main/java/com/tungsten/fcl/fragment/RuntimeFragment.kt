@@ -1,43 +1,40 @@
 package com.tungsten.fcl.fragment
 
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.content.res.AppCompatResources
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.tungsten.fcl.R
+import com.tungsten.fcl.activity.RuntimeActivity
 import com.tungsten.fcl.activity.SplashActivity
-import com.tungsten.fcl.databinding.FragmentRuntimeBinding
+import com.tungsten.fcl.gclui.GclBackgroundView
+import com.tungsten.fcl.gclui.GclTheme
+import com.tungsten.fcl.gclui.GclUi
 import com.tungsten.fcl.util.RuntimeUtils
 import com.tungsten.fclauncher.utils.Architecture
 import com.tungsten.fclauncher.utils.FCLPath
 import com.tungsten.fclcore.util.Logging
-import com.tungsten.fcllibrary.component.FCLFragment
 import com.tungsten.fcllibrary.component.dialog.FCLAlertDialog
-import com.tungsten.fcllibrary.component.theme.ThemeEngine
-import com.tungsten.fcllibrary.component.view.FCLImageView
-import com.tungsten.fcllibrary.component.view.FCLProgressBar
-import com.tungsten.fcllibrary.component.view.FCLTextView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 import java.util.logging.Level
 
 /**
- * 运行环境页：
- * - 内置运行库（LWJGL 3.4.1、Caciocavallo、Caciocavallo 17、JRE 21、JNA）从 APK assets 解压；
- * - 远程运行环境包（JRE 8 / 17 / 25、LWJGL 3.3.3）从 GitHub Releases（runtime-1.1.0）按需下载，
- *   豆包镜像兜底，SHA-256 校验，失败自动重试。
- * 既可由 SplashActivity 在首次启动时承载，也可由 RuntimeActivity 从设置页单独打开。
+ * 运行环境页（V6 深色玻璃）：
+ * 「内置组件」（LWJGL 3.4.1 / Cacio 8 / Cacio 17 / JRE 21 / JNA）与
+ * 「按需下载」（LWJGL 3.3.3 / JRE 8 / JRE 17 / JRE 25）两张玻璃卡片，
+ * 每行显示状态图标、下载进度与阶段文案，底部蓝色胶囊按钮一次安装/修复全部缺失项。
  */
-class RuntimeFragment : FCLFragment(), View.OnClickListener {
-    private lateinit var bind: FragmentRuntimeBinding
+class RuntimeFragment : Fragment() {
+
     var lwjgl = false
     var lwjgl333 = false
     var cacio = false
@@ -48,24 +45,268 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
     var java21 = false
     var jna = false
 
+    private var installing = false
+    private var builtinRows: LinearLayout? = null
+    private var remoteRows: LinearLayout? = null
+    private var installButton: TextView? = null
+    private var statusLabel: TextView? = null
+    private val holders = HashMap<String, RowHolder>()
+
+    private data class RowHolder(
+        val id: String,
+        val state: ImageView,
+        val progress: ProgressBar,
+        val detail: TextView,
+        val subtitle: TextView,
+        val builtin: Boolean
+    )
+
+    private val components: List<Pair<String, Boolean>> = listOf(
+        "lwjgl" to true, "cacio" to true, "cacio17" to true, "java21" to true, "jna" to true,
+        "lwjgl333" to false, "java8" to false, "java17" to false, "java25" to false
+    )
+
+    private fun nameOf(id: String): String = when (id) {
+        "lwjgl" -> "LWJGL 3.4.1"
+        "cacio" -> "Caciocavallo 8"
+        "cacio17" -> "Caciocavallo 17"
+        "java21" -> "JRE 21"
+        "jna" -> "JNA"
+        "lwjgl333" -> "LWJGL 3.3.3"
+        "java8" -> "JRE 8"
+        "java17" -> "JRE 17"
+        else -> "JRE 25"
+    }
+
+    private fun installed(id: String): Boolean = when (id) {
+        "lwjgl" -> lwjgl
+        "cacio" -> cacio
+        "cacio17" -> cacio17
+        "java21" -> java21
+        "jna" -> jna
+        "lwjgl333" -> lwjgl333
+        "java8" -> java8
+        "java17" -> java17
+        else -> java25
+    }
+
+    private fun markDone(id: String) {
+        when (id) {
+            "lwjgl" -> lwjgl = true
+            "cacio" -> cacio = true
+            "cacio17" -> cacio17 = true
+            "java21" -> java21 = true
+            "jna" -> jna = true
+            "lwjgl333" -> lwjgl333 = true
+            "java8" -> java8 = true
+            "java17" -> java17 = true
+            "java25" -> java25 = true
+        }
+    }
+
+    private val isBuiltinReady: Boolean
+        get() = lwjgl && cacio && cacio17 && java21 && jna
+
+    private val hasMissing: Boolean
+        get() = !(isBuiltinReady && lwjgl333 && java8 && java17 && java25)
+
     override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        val view = inflater.inflate(R.layout.fragment_runtime, container, false)
-        bind = FragmentRuntimeBinding.bind(view)
-        bind.install.setOnClickListener(this)
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) { initState() }
-            refreshDrawables()
-            check()
-            if (!hasMissing) {
-                // 全部（含远程包）都已安装时，安装按钮无事可做
-                bind.install.isEnabled = false
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
+        val c = requireContext()
+        val root = FrameLayout(c)
+        root.addView(
+            GclBackgroundView(c),
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
+        val content = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(GclTheme.dp(c, 16), GclTheme.dp(c, 24), GclTheme.dp(c, 16), GclTheme.dp(c, 28))
+        }
+        root.addView(
+            content,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
+
+        // 顶部：返回（独立页时）+ 图标 + 标题/说明
+        val header = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val back = ImageView(c).apply {
+            setImageResource(R.drawable.ic_gcl_chevron)
+            scaleX = -1f
+            GclTheme.tintIcon(this, GclTheme.label(c))
+            val pad = GclTheme.dp(c, 9)
+            setPadding(pad, pad, pad, pad)
+            setOnClickListener { activity?.finish() }
+            visibility = if (activity is RuntimeActivity) View.VISIBLE else View.GONE
+        }
+        header.addView(back, LinearLayout.LayoutParams(GclTheme.dp(c, 38), GclTheme.dp(c, 38)))
+        val tile = ImageView(c).apply {
+            setBackground(GclTheme.iconTile(c, GclTheme.blue(c), 52, 15f))
+            setImageResource(R.drawable.ic_gcl_cube)
+            GclTheme.tintIcon(this, 0xFFFFFFFF.toInt())
+            val pad = GclTheme.dp(c, 13)
+            setPadding(pad, pad, pad, pad)
+        }
+        val tileLp = LinearLayout.LayoutParams(GclTheme.dp(c, 52), GclTheme.dp(c, 52)).apply {
+            marginStart = if (activity is RuntimeActivity) GclTheme.dp(c, 4) else 0
+        }
+        header.addView(tile, tileLp)
+        val titleCol = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = GclTheme.dp(c, 14)
             }
         }
-        return view
+        titleCol.addView(GclUi.text(c, c.getString(R.string.gcl_runtime_title), 26f, GclTheme.label(c), true))
+        statusLabel = GclUi.text(c, c.getString(R.string.gcl_runtime_subtitle), 12f, GclTheme.secondary(c)).apply {
+            maxLines = 2
+            setLineSpacing(GclTheme.dp(c, 2).toFloat(), 1f)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = GclTheme.dp(c, 4)
+            }
+        }
+        titleCol.addView(statusLabel)
+        header.addView(titleCol)
+        content.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        // 两张玻璃卡片
+        content.addView(GclUi.text(c, c.getString(R.string.gcl_runtime_builtin), 13f, GclTheme.secondary(c), true).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = GclTheme.dp(c, 22)
+                marginStart = GclTheme.dp(c, 4)
+                bottomMargin = GclTheme.dp(c, 8)
+            }
+        })
+        builtinRows = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; background = GclTheme.cardBg(c, 22f) }
+        content.addView(builtinRows, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        content.addView(GclUi.text(c, c.getString(R.string.gcl_runtime_remote), 13f, GclTheme.secondary(c), true).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = GclTheme.dp(c, 20)
+                marginStart = GclTheme.dp(c, 4)
+                bottomMargin = GclTheme.dp(c, 8)
+            }
+        })
+        remoteRows = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; background = GclTheme.cardBg(c, 22f) }
+        content.addView(remoteRows, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        // 底部主按钮
+        installButton = TextView(c).apply {
+            text = c.getString(R.string.gcl_runtime_install)
+            textSize = 16f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(0xFFFFFFFF.toInt())
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            includeFontPadding = false
+            background = GclTheme.ripple(GclTheme.heroGradient(GclTheme.dp(c, 18f)), 0x33FFFFFF)
+            setOnClickListener { onInstallClick() }
+        }
+        content.addView(installButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclTheme.dp(c, 54)).apply {
+            topMargin = GclTheme.dp(c, 22)
+        })
+
+        buildRows()
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { initState() }
+            refreshRows()
+            check()
+        }
+        return root
+    }
+
+    private fun buildRows() {
+        val c = context ?: return
+        holders.clear()
+        builtinRows?.removeAllViews()
+        remoteRows?.removeAllViews()
+        var lastBuiltin: String? = null
+        var lastRemote: String? = null
+        components.forEach { (id, builtin) ->
+            val prev = if (builtin) lastBuiltin else lastRemote
+            val parent = if (builtin) builtinRows!! else remoteRows!!
+            if (prev != null) parent.addView(GclUi.dividerInset(c, 16))
+            val row = LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(GclTheme.dp(c, 14), GclTheme.dp(c, 10), GclTheme.dp(c, 14), GclTheme.dp(c, 10))
+            }
+            val line = LinearLayout(c).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+            }
+            val col = LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            col.addView(GclUi.text(c, nameOf(id), 15f, GclTheme.label(c), true))
+            val subtitle = GclUi.text(c, "", 12f, GclTheme.secondary(c)).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = GclTheme.dp(c, 3)
+                }
+            }
+            col.addView(subtitle)
+            line.addView(col)
+            val state = ImageView(c).apply {
+                val pad = GclTheme.dp(c, 3)
+                setPadding(pad, pad, pad, pad)
+            }
+            line.addView(state, LinearLayout.LayoutParams(GclTheme.dp(c, 26), GclTheme.dp(c, 26)))
+            row.addView(line)
+            val progress = ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                visibility = View.GONE
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclTheme.dp(c, 4)).apply {
+                    topMargin = GclTheme.dp(c, 8)
+                }
+                progressTintList = android.content.res.ColorStateList.valueOf(GclTheme.blue(c))
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(GclTheme.withAlpha(GclTheme.blue(c), 0x33))
+            }
+            row.addView(progress)
+            val detail = GclUi.text(c, "", 11f, GclTheme.secondary(c)).apply {
+                visibility = View.GONE
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = GclTheme.dp(c, 6)
+                }
+            }
+            row.addView(detail)
+            parent.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            holders[id] = RowHolder(id, state, progress, detail, subtitle, builtin)
+            if (builtin) lastBuiltin = id else lastRemote = id
+        }
+    }
+
+    private fun refreshRows() {
+        val c = context ?: return
+        holders.values.forEach { h ->
+            val done = installed(h.id)
+            val builtin = h.builtin
+            h.subtitle.text = c.getString(
+                when {
+                    done && builtin -> R.string.gcl_runtime_status_builtin
+                    done -> R.string.gcl_runtime_status_ok
+                    else -> R.string.gcl_runtime_status_missing
+                }
+            )
+            if (h.progress.visibility != View.VISIBLE) {
+                h.state.setImageResource(if (done) R.drawable.ic_gcl_check else R.drawable.ic_gcl_download)
+                val color = if (done) GclTheme.green() else GclTheme.blue(c)
+                GclTheme.tintIcon(h.state, color)
+                h.state.setBackground(
+                    if (done) GclTheme.rounded(GclTheme.withAlpha(GclTheme.green(), 0x28), GclTheme.dp(c, 12f))
+                    else GclTheme.rounded(GclTheme.withAlpha(GclTheme.blue(c), 0x22), GclTheme.dp(c, 12f))
+                )
+            }
+        }
+        installButton?.text = if (hasMissing) c.getString(R.string.gcl_runtime_install) else c.getString(R.string.gcl_runtime_enter)
+        installButton?.isEnabled = hasMissing || installing
+        installButton?.setOnClickListener {
+            if (installing) return@setOnClickListener
+            if (hasMissing) onInstallClick() else {
+                if (activity is SplashActivity) (activity as SplashActivity).enterLauncher() else activity?.finish()
+            }
+        }
     }
 
     private fun initState() {
@@ -93,37 +334,6 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
         }
     }
 
-    private fun refreshDrawables() {
-        if (context != null) {
-            val stateUpdate =
-                AppCompatResources.getDrawable(requireContext(), R.drawable.ic_baseline_update_24)
-            val stateDone =
-                AppCompatResources.getDrawable(requireContext(), R.drawable.ic_baseline_done_24)
-
-            stateUpdate?.setTint(ThemeEngine.getTheme().getColor2())
-            stateDone?.setTint(ThemeEngine.getTheme().getColor2())
-
-            bind.apply {
-                lwjglState.setBackgroundDrawable(if (lwjgl) stateDone else stateUpdate)
-                lwjgl333State.setBackgroundDrawable(if (lwjgl333) stateDone else stateUpdate)
-                cacioState.setBackgroundDrawable(if (cacio) stateDone else stateUpdate)
-                cacio17State.setBackgroundDrawable(if (cacio17) stateDone else stateUpdate)
-                java8State.setBackgroundDrawable(if (java8) stateDone else stateUpdate)
-                java17State.setBackgroundDrawable(if (java17) stateDone else stateUpdate)
-                java21State.setBackgroundDrawable(if (java21) stateDone else stateUpdate)
-                java25State.setBackgroundDrawable(if (java25) stateDone else stateUpdate)
-                jnaState.setBackgroundDrawable(if (jna) stateDone else stateUpdate)
-            }
-        }
-    }
-
-    /** 启动器进入条件：内置运行库齐全；远程 JRE / LWJGL 3.3.3 不阻塞启动 */
-    private val isBuiltinReady: Boolean
-        get() = lwjgl && cacio && cacio17 && java21 && jna
-
-    private val hasMissing: Boolean
-        get() = !(isBuiltinReady && lwjgl333 && java8 && java17 && java25)
-
     private fun check() {
         if (isBuiltinReady && activity is SplashActivity) {
             view?.visibility = View.GONE
@@ -131,117 +341,97 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
         }
     }
 
-    private var installing = false
+    private fun onInstallClick() {
+        val deviceArch = Architecture.archAsString(Architecture.getDeviceArchitecture())
+        if (!isJavaArchSupported(deviceArch)) {
+            showErrorDialog(
+                getString(
+                    R.string.missing_runtime_arch_files,
+                    deviceArch, "FCL-release-x.x.x.x-$deviceArch.apk", "FCL-release-x.x.x.x-all.apk"
+                )
+            )
+            return
+        }
+        install()
+    }
+
+    private fun isJavaArchSupported(arch: String): Boolean {
+        return try {
+            val assetManager = requireContext().assets
+            val files = assetManager.list("app_runtime/java/jre21")
+            files != null && files.contains("bin-$arch.tar.xz")
+        } catch (e: Exception) {
+            Logging.LOG.log(Level.SEVERE, "Failed to check runtime arch support", e)
+            showErrorDialog(android.util.Log.getStackTraceString(e))
+            false
+        }
+    }
 
     private fun install() {
         if (installing) return
         installing = true
-        bind.install.isEnabled = false
+        val c = context ?: return
+        installButton?.isEnabled = false
         lifecycleScope.launch {
             var failure: Throwable? = null
-
-            suspend fun runStep(
-                component: String,
-                state: FCLImageView,
-                progress: FCLProgressBar,
-                detail: FCLTextView,
-                markDone: () -> Unit,
-                block: (RuntimeUtils.TransferListener) -> Unit
-            ) {
+            suspend fun runStep(id: String, mark: () -> Unit, block: (RuntimeUtils.TransferListener) -> Unit) {
                 if (failure != null) return
-                state.visibility = View.GONE
-                progress.visibility = View.VISIBLE
-                detail.visibility = View.GONE
-                val listener = createListener(detail)
+                val h = holders[id] ?: return
+                h.state.visibility = View.GONE
+                h.progress.visibility = View.VISIBLE
+                h.progress.progress = 0
+                h.detail.visibility = View.GONE
+                h.subtitle.text = c.getString(R.string.gcl_runtime_status_running)
+                val listener = createListener(h)
                 val error = withContext(Dispatchers.IO) {
                     runCatching { block(listener) }.exceptionOrNull()
                 }
-                state.visibility = View.VISIBLE
-                progress.visibility = View.GONE
-                detail.text = ""
-                detail.visibility = View.GONE
+                h.progress.visibility = View.GONE
+                h.state.visibility = View.VISIBLE
+                h.detail.text = ""
+                h.detail.visibility = View.GONE
                 if (error != null) {
-                    // 异常 message 可能为空（如 ROM 层 IO 错误），仅 toString 无法定位，须落日志并展示完整栈
-                    Logging.LOG.log(Level.SEVERE, "Failed to install runtime component: $component", error)
+                    Logging.LOG.log(Level.SEVERE, "Failed to install runtime component: $id", error)
                     failure = error
                 } else {
-                    markDone()
+                    mark()
                 }
-                refreshDrawables()
+                refreshRows()
             }
-
-            bind.apply {
-                if (!lwjgl) {
-                    runStep("lwjgl", lwjglState, lwjglProgress, lwjglDetail, { lwjgl = true }) {
-                        RuntimeUtils.install(context, FCLPath.LWJGL_DIR, "app_runtime/lwjgl", it)
-                    }
-                }
-                if (!cacio) {
-                    runStep("caciocavallo", cacioState, cacioProgress, cacioDetail, { cacio = true }) {
-                        RuntimeUtils.install(context, FCLPath.CACIOCAVALLO_8_DIR, "app_runtime/caciocavallo", it)
-                    }
-                }
-                if (!cacio17) {
-                    runStep("caciocavallo17", cacio17State, cacio17Progress, cacio17Detail, { cacio17 = true }) {
-                        RuntimeUtils.install(context, FCLPath.CACIOCAVALLO_17_DIR, "app_runtime/caciocavallo17", it)
-                    }
-                }
-                if (!java21) {
-                    runStep("jre21", java21State, java21Progress, java21Detail, { java21 = true }) {
-                        RuntimeUtils.installJava(context, FCLPath.JAVA_21_PATH, "app_runtime/java/jre21", it)
-                    }
-                }
-                if (!jna) {
-                    runStep("jna", jnaState, jnaProgress, jnaDetail, { jna = true }) {
-                        RuntimeUtils.installJna(context, FCLPath.JNA_PATH, "app_runtime/jna", it)
-                    }
-                }
-                // —— 以下为远程运行环境包（runtime-1.1.0）：按需下载、SHA-256 校验 ——
-                if (!lwjgl333) {
-                    runStep("lwjgl-3.3.3", lwjgl333State, lwjgl333Progress, lwjgl333Detail, { lwjgl333 = true }) {
-                        RuntimeUtils.installLwjglRemote(context, FCLPath.LWJGL_DIR, it)
-                    }
-                }
-                if (!java8) {
-                    runStep("jre8", java8State, java8Progress, java8Detail, { java8 = true }) {
-                        RuntimeUtils.installJavaRemote(context, FCLPath.JAVA_8_PATH, RuntimeUtils.JRE8, it)
-                    }
-                }
-                if (!java17) {
-                    runStep("jre17", java17State, java17Progress, java17Detail, { java17 = true }) {
-                        RuntimeUtils.installJavaRemote(context, FCLPath.JAVA_17_PATH, RuntimeUtils.JRE17, it)
-                    }
-                }
-                if (!java25) {
-                    runStep("jre25", java25State, java25Progress, java25Detail, { java25 = true }) {
-                        RuntimeUtils.installJavaRemote(context, FCLPath.JAVA_25_PATH, RuntimeUtils.JRE25, it)
-                    }
-                }
-            }
+            runStep("lwjgl", { markDone("lwjgl") }) { RuntimeUtils.install(requireContext(), FCLPath.LWJGL_DIR, "app_runtime/lwjgl", it) }
+            runStep("cacio", { markDone("cacio") }) { RuntimeUtils.install(requireContext(), FCLPath.CACIOCAVALLO_8_DIR, "app_runtime/caciocavallo", it) }
+            runStep("cacio17", { markDone("cacio17") }) { RuntimeUtils.install(requireContext(), FCLPath.CACIOCAVALLO_17_DIR, "app_runtime/caciocavallo17", it) }
+            runStep("java21", { markDone("java21") }) { RuntimeUtils.installJava(requireContext(), FCLPath.JAVA_21_PATH, "app_runtime/java/jre21", it) }
+            runStep("jna", { markDone("jna") }) { RuntimeUtils.installJna(requireContext(), FCLPath.JNA_PATH, "app_runtime/jna", it) }
+            // —— 远程运行环境包（runtime-1.1.0）：按需下载、SHA-256 校验 ——
+            runStep("lwjgl333", { markDone("lwjgl333") }) { RuntimeUtils.installLwjglRemote(requireContext(), FCLPath.LWJGL_DIR, it) }
+            runStep("java8", { markDone("java8") }) { RuntimeUtils.installJavaRemote(requireContext(), FCLPath.JAVA_8_PATH, RuntimeUtils.JRE8, it) }
+            runStep("java17", { markDone("java17") }) { RuntimeUtils.installJavaRemote(requireContext(), FCLPath.JAVA_17_PATH, RuntimeUtils.JRE17, it) }
+            runStep("java25", { markDone("java25") }) { RuntimeUtils.installJavaRemote(requireContext(), FCLPath.JAVA_25_PATH, RuntimeUtils.JRE25, it) }
             installing = false
-            bind.install.isEnabled = hasMissing
+            refreshRows()
             val error = failure
             if (error != null) {
-                showErrorDialog(Log.getStackTraceString(error))
+                showErrorDialog(android.util.Log.getStackTraceString(error))
             } else {
                 check()
             }
         }
     }
 
-    private fun createListener(detail: FCLTextView): RuntimeUtils.TransferListener {
-        val mainHandler = Handler(Looper.getMainLooper())
+    private fun createListener(h: RowHolder): RuntimeUtils.TransferListener {
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
         var lastUpdateTime = 0L
         var currentLabel = ""
-        fun post(text: String, force: Boolean = false) {
-            val now = SystemClock.elapsedRealtime()
-            // 节流，避免解压大量小文件时刷爆主线程消息队列；阶段文案不节流
+        fun post(text: String, force: Boolean = false, percent: Int = -1) {
+            val now = android.os.SystemClock.elapsedRealtime()
             if (!force && now - lastUpdateTime < DETAIL_UPDATE_INTERVAL_MS) return
             lastUpdateTime = now
             mainHandler.post {
                 if (isAdded) {
-                    detail.text = text
-                    detail.visibility = View.VISIBLE
+                    h.detail.text = text
+                    h.detail.visibility = View.VISIBLE
+                    if (percent >= 0) h.progress.progress = percent
                 }
             }
         }
@@ -258,71 +448,25 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
             override fun onProgress(done: Long, total: Long) {
                 if (total <= 0) return
                 val percent = ((done * 100) / total).coerceIn(0, 100).toInt()
-                val label = currentLabel.ifEmpty { "" }
+                val label = currentLabel
                 val text = if (label.isEmpty()) {
-                    String.format(Locale.US, "%d%%", percent)
+                    String.format(java.util.Locale.US, "%d%%", percent)
                 } else {
                     getString(R.string.splash_runtime_downloading, label, percent)
                 }
-                post(text, force = true)
+                post(text, force = true, percent = percent)
             }
-        }
-    }
-
-    override fun onClick(view: View) {
-        if (view === bind.install) {
-            val deviceArch = Architecture.archAsString(Architecture.getDeviceArchitecture())
-            if (!isJavaArchSupported(deviceArch)) {
-                showErrorDialog(
-                    getString(
-                        R.string.missing_runtime_arch_files,
-                        deviceArch,
-                        "FCL-release-x.x.x.x-$deviceArch.apk",
-                        "FCL-release-x.x.x.x-all.apk"
-                    )
-                )
-                return
-            }
-            install()
-        }
-    }
-
-    private fun isJavaArchSupported(arch: String): Boolean {
-        try {
-            // 内置 JRE 21 必须支持当前架构；远程包（jre8/17/25）覆盖 4 架构，只需校验内置资产
-            val javaDirs = listOf("jre21")
-            val assetManager = requireContext().assets
-            var supportedCount = 0
-            for (javaDir in javaDirs) {
-                val dirPath = "app_runtime/java/$javaDir"
-                val files = assetManager.list(dirPath)
-                if (files != null) {
-                    val expectedFile = "bin-$arch.tar.xz"
-                    if (files.contains(expectedFile)) {
-                        supportedCount++
-                    }
-                }
-            }
-            return supportedCount > 0
-        } catch (e: Exception) {
-            Logging.LOG.log(Level.SEVERE, "Failed to check runtime arch support", e)
-            showErrorDialog(Log.getStackTraceString(e))
-            return false
         }
     }
 
     private fun showErrorDialog(message: String) {
         installing = false
-        lifecycleScope.launch(Dispatchers.Main) {
-            if (!isAdded) return@launch
-            FCLAlertDialog.Builder(requireContext())
-                .setMessage(message)
-                .setPositiveButton {
-                    bind.install.isEnabled = hasMissing
-                }
-                .create()
-                .show()
-        }
+        val act = activity ?: return
+        FCLAlertDialog.Builder(act)
+            .setMessage(message)
+            .setPositiveButton { refreshRows() }
+            .create()
+            .show()
     }
 
     companion object {

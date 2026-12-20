@@ -1,0 +1,70 @@
+name: GCL Desktop MSI
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-msi:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+
+      - name: Install Tauri CLI
+        run: npm install
+
+      - name: Build MSI
+        run: npm run tauri build -- --bundles msi
+
+      - name: Collect MSI and checksum
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem -Path "src-tauri/target/release/bundle/msi" -Filter "*.msi" | Select-Object -First 1
+          if (-not $msi) { Write-Error "MSI not found"; exit 1 }
+          $out = "../../dist-desktop"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $target = Join-Path $out "GCL-Desktop-1.3.0-x64.msi"
+          Copy-Item $msi.FullName $target
+          $hash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLower()
+          $file = [System.IO.Path]::GetFileName($target)
+          "$hash  $file" | Set-Content -Encoding ascii (Join-Path $out "SHA256SUMS-desktop.txt")
+          Write-Output "MSI: $target ($((Get-Item $target).Length) bytes) SHA-256 $hash"
+
+      - name: Upload MSI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gcl-desktop-msi
+          path: dist-desktop/*
+
+      - name: Upload MSI to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: |
+            dist-desktop/GCL-Desktop-1.3.0-x64.msi
+            dist-desktop/SHA256SUMS-desktop.txt

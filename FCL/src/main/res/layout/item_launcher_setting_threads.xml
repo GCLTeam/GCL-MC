@@ -18,8 +18,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:singleLine="true"
-            android:text="@string/settings_launcher_download"
-            app:auto_text_tint="true" />
+            android:text="@string/settings_launcher_download" />
 
         <com.tungsten.fcllibrary.component.view.FCLCheckBox
             android:id="@+id/checkAutoThreads"
@@ -64,7 +63,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:layout_marginBottom="8dp"
-        android:textSize="12sp"
-        app:auto_text_tint="true" />
+        android:textSize="12sp" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

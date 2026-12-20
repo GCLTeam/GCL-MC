@@ -70,9 +70,16 @@ class SplashActivity : FCLActivity() {
         // 崩溃自愈：统计上次未正常结束的启动，连续 3 次失败自动进入安全模式
         CrashGuard.onAppStart(this)
         setContentView(binding.root)
-        ImageUtil.loadInto(
-            binding.background, ThemeEngine.getInstance().getTheme().getBackground(this)
-        )
+        // GCL 1.3.0：启动页改用自绘深色玻璃氛围背景（GclBackgroundView），不再加载旧位图背景
+        com.tungsten.fcl.gclui.GclTheme.applySystemBars(window, this)
+        run {
+            val c = this
+            val logo = findViewById<android.widget.ImageView>(R.id.splash_logo)
+            logo.background = com.tungsten.fcl.gclui.GclTheme.iconTile(c, com.tungsten.fcl.gclui.GclTheme.blue(c), 84, 24f)
+            logo.imageTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)
+            findViewById<android.widget.TextView>(R.id.splash_title).setTextColor(com.tungsten.fcl.gclui.GclTheme.label(c))
+            findViewById<android.widget.TextView>(R.id.splash_subtitle).setTextColor(com.tungsten.fcl.gclui.GclTheme.secondary(c))
+        }
         // 启动流程第一步：确认用户协议与隐私政策。同意前不申请权限、不联网
         if (LegalAgreement.isAccepted(this)) {
             showStorageNotice()

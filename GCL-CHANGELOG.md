@@ -2,6 +2,14 @@
 
 本文件记录 GCL 自身的变更；上游 Fold Craft Launcher 的历史更新记录保留在 [CHANGELOG.md](CHANGELOG.md)。
 
+## [1.3.0] - 2026-12-20
+
+- **界面重写（iOS 26 深色玻璃，V6 概念稿）**：启动页、运行环境页、主界面、版本列表、设置页四 tab、JVM 崩溃页统一为石墨黑底 + 蓝色渐变主卡 + 底部悬浮胶囊四 tab；使用 FCL 自研 view 体系与自绘 `GclBackgroundView` / `GclTabBar` / `GclSegmentedView`，不引入 Compose
+- **补丁中心**：`patches/patch.json` 采用 Ed25519 签名清单（`jvm-ipv4-prefer`、`zh-strings-overlay`），客户端内置公钥验签，逐文件校验 SHA-256 与大小；暂存 → 备份 → 原子替换 → 复核，失败自动回滚；设置页新增「补丁中心」入口；安全模式启用时自动禁用补丁注入（JVM 参数不追加）
+- **配置导出 / 导入**：设置页通过系统文件选择器（SAF）导出、导入 `gcl-config.json`，字段 `version / account_name / java_path / game_dir / renderer / theme / language`，与 GCL Desktop 对齐
+- **GCL Desktop MSI**：新增 `.github/workflows/gcl-desktop-msi.yml`，在 windows-latest 上构建 Tauri 2 MSI 并随 Release 发布；Desktop 版本升至 1.3.0
+- 版本号：versionCode 13000 / versionName 1.3.0；官网中文与英文全站切换 1.3.0 下载链接与 SHA-256；`patches.html` / `en/patches.html` 实时读取 `patches/patch.json`
+
 ## [1.0.0] - 2026-12-19
 
 基于 Fold Craft Launcher 1.3.5.3 的品牌基线（arm64-v8a，minSdk 28，targetSdk 34，约 172 MB / 180,427,098 字节，v3 签名）。

@@ -78,8 +78,8 @@ android {
         applicationId = "com.gcl.launcher"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 12000
-        versionName = "1.2.0"
+        versionCode = 13000
+        versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
@@ -336,6 +336,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    // 补丁中心 Ed25519 验签（纯 Java 实现，兼容 Android 8.0+，不依赖系统 Conscrypt 版本）
+    implementation("net.i2p.crypto:eddsa:0.3.0")
     ksp(libs.room.compiler)
 
     testImplementation("junit:junit:4.13.2")

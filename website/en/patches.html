@@ -53,25 +53,12 @@
 
 <section class="sec" id="list">
   <div class="c">
-    <div class="shead" data-reveal><h2>Installed &amp; available</h2><span>channel 1.1.0-alpha</span></div>
-    <div class="ioslist mt" data-reveal>
-      <div class="irow noico"><div class="imain"><b>Resource library · mirror failover fix</b><em>Hotfix · fixes BMCLAPI not failing over on timeout · 1.1.0-p1</em></div><span class="st-ok">Installed</span></div>
-      <div class="irow noico"><div class="imain"><b>MobileGlues</b><em>Renderer plugin · OpenGL 4.0 · 1.17 and above · 1.3.0</em></div><button class="get" data-soon="The Patch Center opens with 1.1.0-alpha; get plugins from QQ Channel files during 1.0.0">Opens in 1.1</button></div>
-      <div class="irow noico"><div class="imain"><b>Adreno Vulkan driver</b><em>Driver plugin · Adreno 6xx / 7xx · 512.744</em></div><button class="get" data-soon="The Patch Center opens with 1.1.0-alpha; get drivers from QQ Channel files during 1.0.0">Opens in 1.1</button></div>
-      <div class="irow noico"><div class="imain"><b>Bilingual proofreading pack</b><em>Resource overlay · EN / ZH copy and icons · 1.1.0-p2</em></div><button class="get" data-soon="The Patch Center opens with 1.1.0-alpha; the proofreading pack will be mirrored in QQ Channel files">Opens in 1.1</button></div>
-    </div>
-    <p class="hnote">The list above is sample content for the 1.1.0-alpha channel: the Patch Center opens together with 1.1.0-alpha, and files are mirrored to QQ Channel GCLCRAFT2026 once released. During 1.0.0, simply download the APK.</p>
+    <div class="shead" data-reveal><h2>Installed &amp; available</h2><span id="channel-tag">channel stable</span></div>
+    <div class="ioslist mt" data-reveal id="patch-list"><div class="irow noico"><div class="imain"><b>Loading patch manifest…</b><em>patches/patch.json</em></div></div></div>
+    <p class="hnote">Read live from <code>patches/patch.json</code>, signed with an Ed25519 key and verified by the public key <code>jgd1JZFae1hYSf7uSxLjXtRkBY5uAIlAwYeb6VmzQYk=</code> built into the client. Patch injection is disabled automatically in Safe Mode.</p>
 
-    <div class="shead" id="manifest" data-reveal><h2>patch.json</h2><span>channel 1.1.0-alpha</span></div>
-    <div class="codecard" data-reveal style="--d:80ms"><pre><span class="k">{
-  "channel"</span>: "1.1.0-alpha",
-  <span class="k">"patches"</span>: [
-    { <span class="k">"id"</span>: "resource-mirror-fix", <span class="k">"type"</span>: "hotfix", <span class="k">"gcl"</span>: ">=1.1.0-alpha.2" },
-    { <span class="k">"id"</span>: "mobileglues", <span class="k">"type"</span>: "renderer", <span class="k">"version"</span>: "1.3.0" }
-  ],
-  <span class="k">"signed_at"</span>: "2026-12-19T23:40:00+08:00",
-  <span class="k">"sig"</span>: "ed25519:9f2c…a71e"
-}</pre></div>
+    <div class="shead" id="manifest" data-reveal><h2>patch.json</h2><span id="manifest-sub">channel stable</span></div>
+    <div class="codecard" data-reveal style="--d:80ms"><pre id="manifest-code"></pre></div>
     <div class="homeend"></div>
   </div>
 </section>

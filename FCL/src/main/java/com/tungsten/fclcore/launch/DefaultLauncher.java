@@ -212,9 +212,15 @@ public class DefaultLauncher {
 //        if (repository.getGameVersion(version).isPresent() && repository.getGameVersion(version).get().startsWith("1.16")) {
 //
 //        }
-        if (MioLibPatcherManager.isEnabled()) {
+        // 安全模式（连续 3 次启动失败）下禁用内置字节码补丁注入；正常模式保持原行为
+        if (MioLibPatcherManager.isEnabled()
+                && !com.tungsten.fcl.util.CrashGuard.isSafeMode(context)) {
             res.add("-javaagent:" + FCLPath.LIB_PATCHER_PATH);
             MioLibPatcherManager.getJvmOptions().forEach(res::add);
+        }
+        // GCL 补丁中心：仅注入已验签安装且当前校验通过的补丁参数；安全模式下恒为空
+        for (String arg : com.tungsten.fcl.patch.PatchManager.getLaunchArgs(context)) {
+            res.add(arg);
         }
 
         Set<String> classpath = repository.getClasspath(version);

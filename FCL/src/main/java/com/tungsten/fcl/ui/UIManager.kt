@@ -10,7 +10,7 @@ import com.tungsten.fcl.R
 import com.tungsten.fcl.ui.account.AccountUI
 import com.tungsten.fcl.ui.controller.ControllerUI
 import com.tungsten.fcl.ui.download.DownloadUI
-import com.tungsten.fcl.ui.main.MainUI
+import com.tungsten.fcl.gclui.GclHomeUI
 import com.tungsten.fcl.ui.manage.ManageUI
 import com.tungsten.fcl.ui.multiplayer.MultiplayerUI
 import com.tungsten.fcl.ui.setting.SettingUI
@@ -36,7 +36,7 @@ class UIManager(val context: Context, val pager: ViewPager2) {
 
     /** 页面位置 → UI 工厂 */
     private val factories: List<() -> FCLCommonUI> = listOf(
-        { MainUI(context, R.layout.ui_main) },
+        { GclHomeUI(context, R.layout.ui_home) },
         { ManageUI(context, R.layout.ui_manage) },
         { DownloadUI(context, R.layout.ui_download) },
         { ControllerUI(context, R.layout.ui_controller) },
@@ -75,7 +75,7 @@ class UIManager(val context: Context, val pager: ViewPager2) {
         }
     }
 
-    val mainUI: MainUI get() = getUI(0) as MainUI
+    val mainUI: GclHomeUI get() = getUI(0) as GclHomeUI
     val manageUI: ManageUI get() = getUI(1) as ManageUI
     val downloadUI: DownloadUI get() = getUI(2) as DownloadUI
     val controllerUI: ControllerUI get() = getUI(3) as ControllerUI

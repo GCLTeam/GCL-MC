@@ -125,6 +125,10 @@
             android:launchMode="standard"
             android:screenOrientation="sensorLandscape" />
         <activity
+            android:name=".activity.PatchActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation|uiMode"
+            android:screenOrientation="sensor" />
+        <activity
             android:name=".activity.JVMCrashActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation|uiMode"
             android:process=":crash"
