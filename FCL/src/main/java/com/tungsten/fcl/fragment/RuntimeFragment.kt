@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -108,7 +109,7 @@ class RuntimeFragment : Fragment() {
         get() = lwjgl && cacio && cacio17 && java21 && jna
 
     private val hasMissing: Boolean
-        get() = !(isBuiltinReady && lwjgl333 && java8 && java17 && java25)
+        get() = !isBuiltinReady
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -123,8 +124,17 @@ class RuntimeFragment : Fragment() {
             orientation = LinearLayout.VERTICAL
             setPadding(GclTheme.dp(c, 16), GclTheme.dp(c, 24), GclTheme.dp(c, 16), GclTheme.dp(c, 28))
         }
+        // 横屏/小高度设备上内容会超出屏幕，必须放进 ScrollView，保证底部安装/进入按钮可达
+        val scroll = ScrollView(c).apply {
+            isFillViewport = true
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(
+                content,
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            )
+        }
         root.addView(
-            content,
+            scroll,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
 
@@ -272,6 +282,10 @@ class RuntimeFragment : Fragment() {
             }
             row.addView(detail)
             parent.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            if (!builtin) {
+                row.isClickable = true
+                row.setOnClickListener { onRemoteClick(id) }
+            }
             holders[id] = RowHolder(id, state, progress, detail, subtitle, builtin)
             if (builtin) lastBuiltin = id else lastRemote = id
         }
@@ -367,10 +381,20 @@ class RuntimeFragment : Fragment() {
         }
     }
 
+    private fun onRemoteClick(id: String) {
+        if (installing || installed(id)) return
+        launchInstall(listOf(id)) {}
+    }
+
     private fun install() {
+        launchInstall(listOf("lwjgl", "cacio", "cacio17", "java21", "jna")) { check() }
+    }
+
+    /** 安装指定组件：内置组件走主按钮，远程包由「按需下载」各行单独触发 */
+    private fun launchInstall(ids: List<String>, onSuccess: () -> Unit) {
         if (installing) return
-        installing = true
         val c = context ?: return
+        installing = true
         installButton?.isEnabled = false
         lifecycleScope.launch {
             var failure: Throwable? = null
@@ -398,23 +422,27 @@ class RuntimeFragment : Fragment() {
                 }
                 refreshRows()
             }
-            runStep("lwjgl", { markDone("lwjgl") }) { RuntimeUtils.install(requireContext(), FCLPath.LWJGL_DIR, "app_runtime/lwjgl", it) }
-            runStep("cacio", { markDone("cacio") }) { RuntimeUtils.install(requireContext(), FCLPath.CACIOCAVALLO_8_DIR, "app_runtime/caciocavallo", it) }
-            runStep("cacio17", { markDone("cacio17") }) { RuntimeUtils.install(requireContext(), FCLPath.CACIOCAVALLO_17_DIR, "app_runtime/caciocavallo17", it) }
-            runStep("java21", { markDone("java21") }) { RuntimeUtils.installJava(requireContext(), FCLPath.JAVA_21_PATH, "app_runtime/java/jre21", it) }
-            runStep("jna", { markDone("jna") }) { RuntimeUtils.installJna(requireContext(), FCLPath.JNA_PATH, "app_runtime/jna", it) }
-            // —— 远程运行环境包（runtime-1.1.0）：按需下载、SHA-256 校验 ——
-            runStep("lwjgl333", { markDone("lwjgl333") }) { RuntimeUtils.installLwjglRemote(requireContext(), FCLPath.LWJGL_DIR, it) }
-            runStep("java8", { markDone("java8") }) { RuntimeUtils.installJavaRemote(requireContext(), FCLPath.JAVA_8_PATH, RuntimeUtils.JRE8, it) }
-            runStep("java17", { markDone("java17") }) { RuntimeUtils.installJavaRemote(requireContext(), FCLPath.JAVA_17_PATH, RuntimeUtils.JRE17, it) }
-            runStep("java25", { markDone("java25") }) { RuntimeUtils.installJavaRemote(requireContext(), FCLPath.JAVA_25_PATH, RuntimeUtils.JRE25, it) }
+            for (id in ids) {
+                when (id) {
+                    "lwjgl" -> runStep("lwjgl", { markDone("lwjgl") }) { RuntimeUtils.install(requireContext(), FCLPath.LWJGL_DIR, "app_runtime/lwjgl", it) }
+                    "cacio" -> runStep("cacio", { markDone("cacio") }) { RuntimeUtils.install(requireContext(), FCLPath.CACIOCAVALLO_8_DIR, "app_runtime/caciocavallo", it) }
+                    "cacio17" -> runStep("cacio17", { markDone("cacio17") }) { RuntimeUtils.install(requireContext(), FCLPath.CACIOCAVALLO_17_DIR, "app_runtime/caciocavallo17", it) }
+                    "java21" -> runStep("java21", { markDone("java21") }) { RuntimeUtils.installJava(requireContext(), FCLPath.JAVA_21_PATH, "app_runtime/java/jre21", it) }
+                    "jna" -> runStep("jna", { markDone("jna") }) { RuntimeUtils.installJna(requireContext(), FCLPath.JNA_PATH, "app_runtime/jna", it) }
+                    // —— 远程运行环境包（runtime-1.1.0）：按需下载、SHA-256 校验 ——
+                    "lwjgl333" -> runStep("lwjgl333", { markDone("lwjgl333") }) { RuntimeUtils.installLwjglRemote(requireContext(), FCLPath.LWJGL_DIR, it) }
+                    "java8" -> runStep("java8", { markDone("java8") }) { RuntimeUtils.installJavaRemote(requireContext(), FCLPath.JAVA_8_PATH, RuntimeUtils.JRE8, it) }
+                    "java17" -> runStep("java17", { markDone("java17") }) { RuntimeUtils.installJavaRemote(requireContext(), FCLPath.JAVA_17_PATH, RuntimeUtils.JRE17, it) }
+                    "java25" -> runStep("java25", { markDone("java25") }) { RuntimeUtils.installJavaRemote(requireContext(), FCLPath.JAVA_25_PATH, RuntimeUtils.JRE25, it) }
+                }
+            }
             installing = false
             refreshRows()
             val error = failure
             if (error != null) {
                 showErrorDialog(android.util.Log.getStackTraceString(error))
             } else {
-                check()
+                onSuccess()
             }
         }
     }

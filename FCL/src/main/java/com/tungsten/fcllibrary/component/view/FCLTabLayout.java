@@ -45,15 +45,19 @@ public class FCLTabLayout extends TabLayout {
 
                     }
             };
-            // 图标 Tab 与界面文字同色系：选中为对比色，未选中为半透明对比色（当前仅游戏菜单使用图标 Tab）
-            int[] iconColor = {
-                    ThemeEngine.getInstance().getTheme().getAutoTint(),
-                    ThemeEngine.getInstance().getTheme().getAutoHintTint()
-            };
+            // GCL V6 主题使用 GclTheme 亮/暗令牌，避免浅色模式下沿用旧主题白字导致标签不可读
+            boolean gclTheme = followTheme && !autoTextTint;
+            int selectedTint = gclTheme
+                    ? com.tungsten.fcl.gclui.GclTheme.INSTANCE.blue(getContext())
+                    : ThemeEngine.getInstance().getTheme().getAutoTint();
+            int hintTint = gclTheme
+                    ? com.tungsten.fcl.gclui.GclTheme.INSTANCE.secondary(getContext())
+                    : ThemeEngine.getInstance().getTheme().getAutoHintTint();
+            int[] iconColor = { selectedTint, hintTint };
             // 文字 Tab 默认选中为主题深色、未选中灰；autoTextTint 开启后与图标 Tab 同色系
             int[] color = autoTextTint ? iconColor : new int[]{
-                    ThemeEngine.getInstance().getTheme().getOpaqueDkColor(),
-                    followTheme ? ThemeEngine.getInstance().getTheme().getAutoTint() : Color.GRAY
+                    gclTheme ? selectedTint : ThemeEngine.getInstance().getTheme().getOpaqueDkColor(),
+                    gclTheme ? hintTint : (followTheme ? ThemeEngine.getInstance().getTheme().getAutoTint() : Color.GRAY)
             };
             int[][] bgState = {
                     {
@@ -63,7 +67,9 @@ public class FCLTabLayout extends TabLayout {
             int[] bgColor = {
                     ThemeEngine.getInstance().getTheme().getLtColor()
             };
-            setSelectedTabIndicatorColor(ThemeEngine.getInstance().getTheme().getOpaqueDkColor());
+            setSelectedTabIndicatorColor(gclTheme
+                    ? selectedTint
+                    : ThemeEngine.getInstance().getTheme().getOpaqueDkColor());
             setTabTextColors(new ColorStateList(state, color));
             setTabIconTint(new ColorStateList(state, iconColor));
             if (followTheme) {
