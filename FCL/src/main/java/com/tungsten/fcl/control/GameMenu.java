@@ -1109,6 +1109,11 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
 
     @Override
     public void onExit(int exitCode) {
+        if (exitCode == 0) {
+            com.tungsten.fcl.util.CrashGuard.recordLaunchHealthy(activity);
+        } else {
+            com.tungsten.fcl.util.CrashGuard.recordLaunchFailure(activity, exitCode);
+        }
         if (exitCode != 0 && fclBridge != null) {
             JVMCrashActivity.startCrashActivity(true, activity, exitCode, fclBridge.getLogPath());
             Logging.LOG.log(Level.INFO, "JVM crashed, start jvm crash activity to show errors now!");

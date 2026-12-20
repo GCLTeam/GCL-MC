@@ -26,6 +26,19 @@
     <string name="splash_runtime_jna" translatable="false">JNA</string>
     <string name="splash_runtime_install">Install / Update</string>
     <string name="splash_runtime_patching">Optimizing runtime…</string>
+    <string name="splash_runtime_lwjgl333" translatable="false">LWJGL 3.3.3</string>
+    <string name="splash_runtime_downloading">Downloading %1$s · %2$d%%</string>
+    <string name="splash_runtime_verifying">Verifying SHA-256…</string>
+    <string name="settings_launcher_runtime">Runtime components (JRE / LWJGL)</string>
+    <string name="settings_launcher_runtime_desc">Download legacy runtimes on demand: JRE 8 / 17 / 25 and LWJGL 3.3.3, SHA-256 verified, GitHub first with Doubao mirror fallback.</string>
+    <string name="settings_launcher_runtime_manage">Manage</string>
+    <string name="runtime_activity_title">Runtime components</string>
+    <string name="safe_mode_message">The game failed to start %1$d times in a row. GCL has entered safe mode: patch injection is disabled. After fixing the issue you may exit safe mode, or keep it to continue.</string>
+    <string name="safe_mode_keep">Keep safe mode</string>
+    <string name="safe_mode_exit">Exit safe mode</string>
+    <string name="settings_launcher_crash_report">Crash report</string>
+    <string name="settings_launcher_crash_report_export">Export</string>
+    <string name="settings_launcher_crash_report_desc">Pack device info, launcher logs and the latest game log into crash-report.zip for feedback.</string>
     <string name="missing_runtime_arch_files">The currently installed launcher is missing the runtime files required for your device\'s architecture(%s). Please download the installation package for the corresponding architecture(%s) or the universal installation package(%s).</string>
 
     <string name="account">Account</string>

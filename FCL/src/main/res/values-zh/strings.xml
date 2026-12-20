@@ -15,6 +15,19 @@
     <string name="splash_runtime_title">安装或更新运行环境</string>
     <string name="splash_runtime_install">安装 / 更新</string>
     <string name="splash_runtime_patching">正在优化运行环境…</string>
+    <string name="splash_runtime_lwjgl333" translatable="false">LWJGL 3.3.3</string>
+    <string name="splash_runtime_downloading">正在下载 %1$s · %2$d%%</string>
+    <string name="splash_runtime_verifying">正在校验 SHA-256…</string>
+    <string name="settings_launcher_runtime">运行环境（JRE / LWJGL）</string>
+    <string name="settings_launcher_runtime_desc">按需下载旧版运行环境：JRE 8 / 17 / 25 与 LWJGL 3.3.3，SHA-256 校验，GitHub 直链为主、豆包镜像兜底。</string>
+    <string name="settings_launcher_runtime_manage">管理</string>
+    <string name="runtime_activity_title">运行环境</string>
+    <string name="safe_mode_message">游戏已连续 %1$d 次启动失败，GCL 已进入安全模式：补丁中心注入已禁用。排查问题后可选择「退出安全模式」，或保持安全模式继续使用。</string>
+    <string name="safe_mode_keep">保持安全模式</string>
+    <string name="safe_mode_exit">退出安全模式</string>
+    <string name="settings_launcher_crash_report">崩溃报告</string>
+    <string name="settings_launcher_crash_report_export">导出</string>
+    <string name="settings_launcher_crash_report_desc">打包设备信息、启动器日志与最新游戏日志为 crash-report.zip，用于反馈排查。</string>
     <string name="missing_runtime_arch_files">当前安装的启动器缺少当前设备架构（%s）所需的运行时文件，请下载对应架构的安装包（%s）或是全架构安装包（%s）。</string>
     <string name="account">账户管理</string>
     <string name="version">版本列表</string>

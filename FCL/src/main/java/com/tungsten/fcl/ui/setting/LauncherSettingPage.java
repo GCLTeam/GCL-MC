@@ -123,6 +123,12 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
                     }
                 }).start();
                 break;
+            case EXPORT_CRASH_REPORT:
+                com.tungsten.fcl.util.CrashGuard.shareCrashReport((androidx.appcompat.app.AppCompatActivity) getActivity());
+                break;
+            case RUNTIME_MANAGE:
+                getContext().startActivity(new Intent(getContext(), com.tungsten.fcl.activity.RuntimeActivity.class));
+                break;
             case EXPORT_LOG:
                 exportLog();
                 break;

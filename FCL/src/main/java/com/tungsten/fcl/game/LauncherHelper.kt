@@ -401,6 +401,8 @@ class LauncherHelper(
             bundle.putString("TERRACOTTA_PLAYER", account.username)
             intent.putExtras(bundle)
             LOG.log(Level.INFO, "Start JVMActivity!")
+            // 崩溃自愈：写入未结束的启动标记，正常退出或崩溃时由 GameMenu.onExit 清除/计数
+            com.tungsten.fcl.util.CrashGuard.recordLaunchStart(context)
             context.startActivity(intent)
             if (MainActivity.getInstance().shouldPlayVideo()) {
                 MainActivity.getInstance().mediaPlayer = null

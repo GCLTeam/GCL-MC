@@ -28,6 +28,7 @@ import com.tungsten.fcl.fragment.EulaFragment
 import com.tungsten.fcl.fragment.RuntimeFragment
 import com.tungsten.fcl.setting.ConfigHolder
 import com.tungsten.fcl.setting.Controllers
+import com.tungsten.fcl.util.CrashGuard
 import com.tungsten.fcl.util.LegalAgreement
 import com.tungsten.fcl.util.RuntimeUtils
 import com.tungsten.fclauncher.utils.FCLPath
@@ -50,6 +51,7 @@ import java.util.logging.Level
 @SuppressLint("CustomSplashScreen")
 class SplashActivity : FCLActivity() {
     var lwjgl: Boolean = false
+    var lwjgl333: Boolean = false
     var cacio: Boolean = false
     var cacio17: Boolean = false
     var java8: Boolean = false
@@ -65,6 +67,8 @@ class SplashActivity : FCLActivity() {
         installSplashScreen()
         binding = ActivitySplashBinding.inflate(layoutInflater)
         sharedPreferences = getSharedPreferences("launcher", MODE_PRIVATE)
+        // 崩溃自愈：统计上次未正常结束的启动，连续 3 次失败自动进入安全模式
+        CrashGuard.onAppStart(this)
         setContentView(binding.root)
         ImageUtil.loadInto(
             binding.background, ThemeEngine.getInstance().getTheme().getBackground(this)
@@ -129,11 +133,36 @@ class SplashActivity : FCLActivity() {
                 Logging.start(Paths.get(FCLPath.LOG_DIR))
                 initState()
             }.await()
-            if (lwjgl && cacio && cacio17 && java8 && java17 && java21 && java25 && jna) {
-                enterLauncher()
+            // 内置运行库（LWJGL 3.4.1、Caciocavallo、JRE 21、JNA）齐备即可进入启动器；
+            // JRE 8/17/25 与 LWJGL 3.3.3 为远程运行环境包（runtime-1.1.0），在「运行环境」页按需下载，不阻塞启动。
+            if (CrashGuard.isSafeMode(this@SplashActivity)) {
+                showSafeModeDialog()
             } else {
-                start()
+                proceedAfterSafeMode()
             }
+        }
+    }
+
+    /** 连续 3 次启动失败后进入安全模式：禁用补丁中心注入并提示用户 */
+    private fun showSafeModeDialog() {
+        FCLAlertDialog.Builder(this).apply {
+            setCancelable(false)
+            setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
+            setMessage(getString(R.string.safe_mode_message, CrashGuard.SAFE_MODE_THRESHOLD))
+            setPositiveButton(getString(R.string.safe_mode_keep)) { proceedAfterSafeMode() }
+            setNegativeButton(getString(R.string.safe_mode_exit)) {
+                CrashGuard.disableSafeMode(this@SplashActivity)
+                proceedAfterSafeMode()
+            }
+            create().show()
+        }
+    }
+
+    private fun proceedAfterSafeMode() {
+        if (lwjgl && cacio && cacio17 && java21 && jna) {
+            enterLauncher()
+        } else {
+            start()
         }
     }
 
@@ -252,22 +281,20 @@ class SplashActivity : FCLActivity() {
     private fun initState() {
         try {
             lwjgl = RuntimeUtils.isLatest(
-                FCLPath.LWJGL_DIR + "/3.3.3",
-                "/assets/app_runtime/lwjgl/3.3.3"
-            ) && RuntimeUtils.isLatest(
                 FCLPath.LWJGL_DIR + "/3.4.1",
                 "/assets/app_runtime/lwjgl/3.4.1"
             )
+            lwjgl333 = RuntimeUtils.isRemoteLwjglInstalled(FCLPath.LWJGL_DIR)
             cacio = RuntimeUtils.isLatest(
                 FCLPath.CACIOCAVALLO_8_DIR, "/assets/app_runtime/caciocavallo"
             )
             cacio17 = RuntimeUtils.isLatest(
                 FCLPath.CACIOCAVALLO_17_DIR, "/assets/app_runtime/caciocavallo17"
             )
-            java8 = RuntimeUtils.isLatest(FCLPath.JAVA_8_PATH, "/assets/app_runtime/java/jre8")
-            java17 = RuntimeUtils.isLatest(FCLPath.JAVA_17_PATH, "/assets/app_runtime/java/jre17")
+            java8 = RuntimeUtils.isRemoteJavaInstalled(FCLPath.JAVA_8_PATH, RuntimeUtils.JRE8)
+            java17 = RuntimeUtils.isRemoteJavaInstalled(FCLPath.JAVA_17_PATH, RuntimeUtils.JRE17)
             java21 = RuntimeUtils.isLatest(FCLPath.JAVA_21_PATH, "/assets/app_runtime/java/jre21")
-            java25 = RuntimeUtils.isLatest(FCLPath.JAVA_25_PATH, "/assets/app_runtime/java/jre25")
+            java25 = RuntimeUtils.isRemoteJavaInstalled(FCLPath.JAVA_25_PATH, RuntimeUtils.JRE25)
             jna = RuntimeUtils.isLatest(FCLPath.JNA_PATH, "/assets/app_runtime/jna")
             val resolvFile = File(FCLPath.JAVA_PATH, "resolv.conf")
             val servers = buildSet {
