@@ -90,6 +90,11 @@ public class LaunchOptions implements Serializable {
         return Collections.unmodifiableList(gameArguments);
     }
 
+    /** GCL 1.7：启动前追加游戏参数（如 --quickPlaySingleplayer <存档>） */
+    public void appendGameArguments(List<String> args) {
+        gameArguments.addAll(args);
+    }
+
     /**
      * User custom additional java virtual machine command line arguments.
      */

@@ -37,6 +37,7 @@ import com.tungsten.fcl.FCLApp
 import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.JVMActivity
 import com.tungsten.fcl.activity.MainActivity
+import com.tungsten.fcl.gclui.GclV17
 import com.tungsten.fcl.control.MenuType
 import com.tungsten.fcl.setting.GameOption
 import com.tungsten.fcl.setting.MenuSetting
@@ -328,6 +329,12 @@ class LauncherHelper(
                 scaleFactor,
                 cursorOffset
             )
+        // GCL 1.7：主页卡片直开时把最近存档以 quickPlay 方式载入；并记录最近游玩时间
+        runCatching {
+            GclV17.consumePendingSave(context, selectedVersion)?.let { save ->
+                launchOptions.appendGameArguments(listOf("--quickPlaySingleplayer", save))
+            }
+        }
         val launcher = FCLGameLauncher(context, repository, version, authInfo, launchOptions, setting)
 
         var jnaVersion: String? = null

@@ -1687,7 +1687,7 @@
     <string name="gcl_home_runtime_sub">Java、内存与渲染器</string>
     <string name="gcl_home_patch">补丁中心</string>
     <string name="gcl_home_patch_sub">补丁签名、回滚与安全模式</string>
-    <string name="gcl_home_footer">GCL 1.5.0 · 非官方 Minecraft 启动器</string>
+    <string name="gcl_home_footer">GCL 1.7.0 · 非官方 Minecraft 启动器</string>
     <string name="gcl_sites_title">站点大全</string>
     <string name="gcl_sites_sub">精选 Minecraft 创作者、社区、地图、光影与交易站点</string>
     <string name="gcl_sites_search_hint">搜索站点…</string>

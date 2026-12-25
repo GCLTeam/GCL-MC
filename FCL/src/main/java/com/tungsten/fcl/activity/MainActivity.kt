@@ -33,7 +33,10 @@ import com.mio.ui.dialog.VulkanCheckDialog
 import com.mio.util.DisplayUtil
 import com.tungsten.fcl.R
 import com.tungsten.fcl.databinding.ActivityMainBinding
+import com.tungsten.fcl.gclui.GclFloatingBall
+import com.tungsten.fcl.gclui.GclLatestSave
 import com.tungsten.fcl.gclui.GclTheme
+import com.tungsten.fcl.gclui.GclV17
 import com.tungsten.fcl.setting.ConfigHolder
 import com.tungsten.fcl.setting.Controllers
 import com.tungsten.fcl.setting.Profile
@@ -297,6 +300,9 @@ class MainActivity : FCLActivity() {
             pendingOpenDownload = true
         }
         setupLiveBackground()
+        // GCL 1.7：每次启动检查「永远最新版本存档」；首次启动询问悬浮球
+        runCatching { GclLatestSave.checkAndPrompt(this) }
+        runCatching { askFloatingBallOnce() }
     }
 
     // ---------- 导航 ----------
@@ -425,6 +431,68 @@ class MainActivity : FCLActivity() {
         launchVersion(Profiles.getSelectedVersion())
     }
 
+    /** GCL 1.7：文件夹管理页 */
+    fun openFolders() {
+        if (!::uiManager.isInitialized) return
+        uiManager.switchUI(uiManager.foldersUI)
+        binding.tabBar.setSelected(-1)
+    }
+
+    /** GCL 1.7：设置主页（分组＋搜索） */
+    fun openSettingsV17() {
+        if (!::uiManager.isInitialized) return
+        uiManager.switchUI(uiManager.settingsUI17)
+        binding.tabBar.setSelected(-1)
+    }
+
+    /** GCL 1.7：主页卡片直开——开启开关时带上最近存档 quickPlay，否则普通启动 */
+    fun launchSelectedVersionWithSave() {
+        val id = Profiles.getSelectedVersion() ?: return
+        launchVersionWithSave(id)
+    }
+
+    /** GCL 1.7：直接启动指定版本；开关开启且有存档时直接加载最近存档 */
+    fun launchVersionWithSave(versionId: String) {
+        runCatching { Profiles.getSelectedProfile().selectedVersion = versionId }
+        if (GclV17.homeCardLaunch(this)) {
+            val runDir = runCatching { Profiles.getSelectedProfile().repository.getRunDirectory(versionId) }.getOrNull()
+            val save = runDir?.let { GclV17.latestSaveName(it) }
+            if (save != null) GclV17.setPendingSave(this, versionId, save) else GclV17.setPendingSave(this, versionId, null)
+        } else {
+            GclV17.setPendingSave(this, versionId, null)
+        }
+        launchVersion(versionId)
+    }
+
+    /** GCL 1.7：首次启动询问是否开启悬浮球 */
+    private fun askFloatingBallOnce() {
+        if (GclV17.ballMode(this) != GclV17.BallMode.ASK) {
+            if (GclV17.ballMode(this) == GclV17.BallMode.ON) GclFloatingBall.show(this)
+            return
+        }
+        val prefs = getSharedPreferences("gcl_v17", MODE_PRIVATE)
+        if (prefs.getBoolean("ball_asked", false)) return
+        prefs.edit().putBoolean("ball_asked", true).apply()
+        com.tungsten.fcllibrary.component.dialog.FCLAlertDialog.Builder(this)
+            .setTitle("开启悬浮球？")
+            .setMessage("悬浮球贴在屏幕右侧，不挡操作：点开可看存档状态、已走过的区块小地图、是否已启动游戏与内存。之后可在「设置 > 悬浮球」随时开关。")
+            .setPositiveButton("开启") {
+                GclV17.setBallMode(this, GclV17.BallMode.ON)
+                if (GclFloatingBall.canShow(this)) {
+                    GclFloatingBall.show(this)
+                } else {
+                    Toast.makeText(this, "请允许 GCL 显示在其他应用上层，授权后自动显示悬浮球", Toast.LENGTH_LONG).show()
+                    runCatching {
+                        startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:$packageName")))
+                    }
+                }
+            }
+            .setNegativeButton("关闭") { GclV17.setBallMode(this, GclV17.BallMode.OFF) }
+            .create()
+            .show()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(DownloadManager.EXTRA_OPEN_PANEL, false)) {
@@ -478,6 +546,12 @@ class MainActivity : FCLActivity() {
         if (shouldPlayVideo() && !binding.videoView.isPlaying) {
             binding.videoView.seekTo(videoPosition)
             binding.videoView.start()
+        }
+        // 授权「显示在其他应用上层」后回到应用时自动挂出悬浮球
+        runCatching {
+            if (GclV17.ballMode(this) == GclV17.BallMode.ON && !GclFloatingBall.isShowing() && GclFloatingBall.canShow(this)) {
+                GclFloatingBall.show(this)
+            }
         }
     }
 

@@ -149,8 +149,8 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         // 偏好设置
         col.addView(sectionTitle(c.getString(R.string.gcl_me_preferences)))
         val g3 = grouped().apply {
-            addRow(R.drawable.ic_gcl_gear, GclTheme.secondary(c), c.getString(R.string.gcl_me_settings), c.getString(R.string.gcl_me_settings_sub)) {
-                main?.openSettings()
+            addRow(R.drawable.ic_gcl_gear, GclTheme.secondary(c), c.getString(R.string.gcl_me_settings), "主页、悬浮球、文件夹与工具") {
+                main?.openSettingsV17()
             }
             addView(GclUi.dividerInset(c, 56))
             addRow(R.drawable.gcl_icon, 0, c.getString(R.string.gcl_me_about), c.getString(R.string.gcl_me_about_sub), isImage = true) {

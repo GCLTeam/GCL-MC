@@ -349,7 +349,7 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         }
         heroStart.addView(heroStartText)
         GclMotion.press(heroStart)
-        GclMotion.tap(heroStart) { main?.launchSelectedVersion() }
+        GclMotion.tap(heroStart) { main?.launchSelectedVersionWithSave() }
         actions.addView(heroStart)
         heroManage = ImageView(c).apply {
             setImageResource(R.drawable.ic_gcl_gear)
@@ -501,7 +501,7 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         heroEyebrow.text = c.getString(R.string.gcl_home_now_playing)
         heroStartText.text = c.getString(R.string.gcl_home_continue)
         heroStartIcon.setImageResource(R.drawable.ic_gcl_play)
-        GclMotion.tap(heroStart) { main?.launchSelectedVersion() }
+        GclMotion.tap(heroStart) { main?.launchSelectedVersionWithSave() }
         val setting = runCatching { profile.getVersionSetting(version) }.getOrNull()
         val mem = setting?.maxMemory ?: 0
         heroMeta.text = c.getString(R.string.gcl_home_ready_meta, mem)
@@ -595,7 +595,12 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             item.addView(label, LinearLayout.LayoutParams(dp(76), ViewGroup.LayoutParams.WRAP_CONTENT))
             GclMotion.press(item)
             GclMotion.tap(item) {
-                Profiles.getSelectedProfile().selectedVersion = entry.id
+                val profile = Profiles.getSelectedProfile()
+                if (GclV17.homeCardLaunch(c)) {
+                    main?.launchVersionWithSave(entry.id)
+                } else {
+                    profile.selectedVersion = entry.id
+                }
             }
             gamesRow.addView(item)
         }

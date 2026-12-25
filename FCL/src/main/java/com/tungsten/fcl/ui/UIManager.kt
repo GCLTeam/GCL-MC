@@ -11,9 +11,11 @@ import com.tungsten.fcl.ui.account.AccountUI
 import com.tungsten.fcl.ui.controller.ControllerUI
 import com.tungsten.fcl.ui.download.DownloadUI
 import com.tungsten.fcl.gclui.GclExtrasUI
+import com.tungsten.fcl.gclui.GclFoldersUI
 import com.tungsten.fcl.gclui.GclHomeUI
 import com.tungsten.fcl.gclui.GclLookUI
 import com.tungsten.fcl.gclui.GclMeUI
+import com.tungsten.fcl.gclui.GclSettingsUI
 import com.tungsten.fcl.gclui.GclSitesUI
 import com.tungsten.fcl.gclui.GclVanillaUI
 import com.tungsten.fcl.ui.manage.ManageUI
@@ -37,7 +39,7 @@ class UIManager(val context: Context, val pager: ViewPager2) {
     }
 
     /** 页面位置 → UI 实例注册表，页面被回收时销毁并清空对应位 */
-    private val uiRegistry = arrayOfNulls<FCLCommonUI>(13)
+    private val uiRegistry = arrayOfNulls<FCLCommonUI>(15)
 
     /** 页面位置 → UI 工厂 */
     private val factories: List<() -> FCLCommonUI> = listOf(
@@ -53,7 +55,9 @@ class UIManager(val context: Context, val pager: ViewPager2) {
         { GclMeUI(context, R.layout.ui_gcl_page) },
         { GclLookUI(context, R.layout.ui_gcl_page) },
         { GclExtrasUI(context, R.layout.ui_gcl_page) },
-        { GclVanillaUI(context, R.layout.ui_gcl_page) }
+        { GclVanillaUI(context, R.layout.ui_gcl_page) },
+        { GclFoldersUI(context, R.layout.ui_gcl_page) },
+        { GclSettingsUI(context, R.layout.ui_gcl_page) }
     )
 
     var currentUI: FCLBaseUI? = null
@@ -104,6 +108,8 @@ class UIManager(val context: Context, val pager: ViewPager2) {
     val lookUI: GclLookUI get() = getUI(10) as GclLookUI
     val extrasUI: GclExtrasUI get() = getUI(11) as GclExtrasUI
     val vanillaUI: GclVanillaUI get() = getUI(12) as GclVanillaUI
+    val foldersUI: GclFoldersUI get() = getUI(13) as GclFoldersUI
+    val settingsUI17: GclSettingsUI get() = getUI(14) as GclSettingsUI
 
     fun init() {
         instance = this

@@ -113,8 +113,8 @@ class GclExtrasUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         }
         for (v in versions) {
             val id = v.id
-            val alias = GclV16.alias(c, id)
-            val loader = GclV16.detectLoader(id)
+            val alias = GclV17.alias(c, id)
+            val loader = GclV17.loaderKey(c, id)
             val selected = profile?.selectedVersion == id
             val row = LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
@@ -174,11 +174,11 @@ class GclExtrasUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         wrap.addView(input)
         AlertDialog.Builder(c).setView(wrap)
             .setPositiveButton("保存") { _, _ ->
-                GclV16.setAlias(c, versionId, input.text.toString())
+                GclV17.setAlias(c, versionId, input.text.toString())
                 refreshVersions()
             }
             .setNeutralButton("清除别名") { _, _ ->
-                GclV16.setAlias(c, versionId, null)
+                GclV17.setAlias(c, versionId, null)
                 refreshVersions()
             }
             .setNegativeButton("取消", null)

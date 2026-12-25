@@ -1840,7 +1840,7 @@
     <string name="gcl_home_runtime_sub">Java, memory and renderer</string>
     <string name="gcl_home_patch">Patch Center</string>
     <string name="gcl_home_patch_sub">Patch signing, rollback and safe mode</string>
-    <string name="gcl_home_footer">GCL 1.5.0 · Unofficial Minecraft launcher</string>
+    <string name="gcl_home_footer">GCL 1.7.0 · Unofficial Minecraft launcher</string>
     <string name="gcl_sites_title">Site Directory</string>
     <string name="gcl_sites_sub">Creators, communities, maps, shaders and marketplace sites</string>
     <string name="gcl_sites_search_hint">Search sites…</string>
