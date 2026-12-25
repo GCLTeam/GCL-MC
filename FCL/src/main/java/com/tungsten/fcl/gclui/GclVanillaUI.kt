@@ -29,7 +29,7 @@ import java.util.concurrent.Executors
 
 /**
  * GCL 1.6.0「全版本列表」页（仿 PCL）：Mojang 全量版本清单（正式 / 快照 / 远古），
- * 搜索筛选、缓存离线可看、点条目走现有安装页完成下载安装；另设 Horizon 外部项目卡片。
+ * 搜索筛选、缓存离线可看；未安装的条目走安装页，已在本地的条目直接显示「启动」并立即启动；另设 Horizon 外部项目卡片。
  */
 class GclVanillaUI(context: Context, id: Int) : FCLCommonUI(context, id) {
     private lateinit var root: FrameLayout
@@ -202,13 +202,17 @@ class GclVanillaUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         }
         val show = filtered.take(200)
         countText.text = "共 ${all.size} 个版本，筛选后 ${filtered.size} 个" + if (filtered.size > show.size) "（仅显示前 200 条，输入关键词缩小范围）" else ""
+        val installed = runCatching {
+            com.tungsten.fcl.setting.Profiles.getSelectedProfile()?.repository?.getVersions()?.toList()?.toSet() ?: emptySet<String>()
+        }.getOrDefault(emptySet())
         for (v in show) {
+            val hasLocal = installed.contains(v.id)
             val row = LinearLayout(c).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 background = GclTheme.groupedBg(c, 16f)
                 setPadding(dp(14), dp(10), dp(12), dp(10))
                 isClickable = true
-                setOnClickListener { openInstall(v) }
+                setOnClickListener { if (hasLocal) launchLocal(v) else openInstall(v) }
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     bottomMargin = dp(6)
                 }
@@ -222,8 +226,17 @@ class GclVanillaUI(context: Context, id: Int) : FCLCommonUI(context, id) {
                 setPadding(0, dp(3), 0, 0)
             })
             row.addView(tcol)
-            row.addView(GclUi.text(c, "安装", 13f, GclTheme.blue(c), true).apply { setPadding(dp(10), dp(6), dp(2), dp(6)) })
+            row.addView(GclUi.text(c, if (hasLocal) "启动" else "安装", 13f, GclTheme.blue(c), true).apply { setPadding(dp(10), dp(6), dp(2), dp(6)) })
             listCol.addView(row)
+        }
+    }
+
+    private fun launchLocal(v: RemoteVer) {
+        val m = act
+        if (m == null) { openInstall(v); return }
+        Toast.makeText(c, "正在启动 ${v.id}", Toast.LENGTH_SHORT).show()
+        runCatching { m.launchVersionById(v.id) }.onFailure {
+            Toast.makeText(c, "启动失败：${it.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
