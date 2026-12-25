@@ -193,7 +193,14 @@ class GclSettingsUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         if (match("系统", "更多", "关于", "运行环境", "内存", "Java", "渲染器", "账户", "账号")) {
             content.addView(section("系统"))
             content.addView(group(
-                row(R.drawable.ic_gcl_gear, GclTheme.secondary(c), "更多系统设置", "运行环境、内存、渲染器与账户") { main?.openSettings() }
+                row(R.drawable.ic_gcl_gear, GclTheme.secondary(c), "更多系统设置", "运行环境、内存、渲染器与账户") { main?.openSettings() },
+                row(R.drawable.ic_gcl_download, GclTheme.green(), "导出配置", "把 GCL 配置与别名、文件夹备注打包到 gcl/backup") {
+                    val f = runCatching { GclV16.exportConfig(c) }.getOrNull()
+                    Toast.makeText(c, if (f != null) "已导出：${f.name}" else "导出失败", Toast.LENGTH_LONG).show()
+                },
+                row(R.drawable.ic_gcl_versions, GclTheme.teal(), "导入配置", "从最近一份备份恢复 GCL 配置") {
+                    Toast.makeText(c, GclV16.importConfig(c), Toast.LENGTH_LONG).show()
+                }
             ))
         }
         if (content.childCount == 0) {

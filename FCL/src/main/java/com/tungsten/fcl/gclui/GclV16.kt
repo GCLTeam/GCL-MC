@@ -195,6 +195,7 @@ object GclV16 {
             "@echo off\r\nrem GCL 自动生成的构建脚本：在装有 JDK 17 的电脑上双击执行，产物在 build\\libs\\\r\ncd /d %~dp0\r\ngradlew.bat build\r\n",
             Charsets.UTF_8
         )
+        writeModCi(dir, modId)
         return dir
     }
 
@@ -483,4 +484,136 @@ object GclV16 {
             conn.disconnect()
         }
     }.getOrNull()
+
+    // ---------- 回炉补做 1：模组工程推 GitHub 自动出 jar ----------
+    fun writeModCi(dir: File, modId: String) {
+        val wf = File(dir, ".github/workflows/build-mod.yml").apply { parentFile?.mkdirs() }
+        wf.writeText(
+            "name: Build Mod Jar\n\n" +
+            "on:\n  push:\n  workflow_dispatch:\n\n" +
+            "jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n" +
+            "      - uses: actions/checkout@v4\n" +
+            "      - uses: actions/setup-java@v4\n        with:\n          distribution: temurin\n          java-version: \"17\"\n" +
+            "      - name: Build\n        run: gradle build --no-daemon\n" +
+            "      - uses: actions/upload-artifact@v4\n        with:\n          name: " + modId + "-jar\n          path: build/libs/*.jar\n",
+            Charsets.UTF_8
+        )
+        File(dir, "README-JAR.md").writeText(
+            "# 出 jar 的两种方式\n\n" +
+            "1. 把整个目录推到 GitHub 仓库，Actions 会自动构建，在运行记录里下载 " + modId + "-jar（解压即得 jar）。\n" +
+            "2. 或在装有 JDK 17 的电脑上执行 build.sh / build.bat，产物在 build/libs/。\n",
+            Charsets.UTF_8
+        )
+    }
+
+    // ---------- 回炉补做 2：皮肤站登录并上传皮肤（Blessing Skin 兼容接口） ----------
+    private fun httpText(conn: HttpURLConnection): String =
+        (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+
+    fun uploadSkinToStation(baseUrl: String, email: String, password: String, playerName: String, file: File): String {
+        val base = baseUrl.trim().trimEnd('/')
+        if (base.isEmpty() || email.isEmpty() || password.isEmpty() || playerName.isEmpty()) return "请填写皮肤站地址、账号、密码与角色名"
+        if (!file.exists()) return "找不到贴图文件"
+        val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
+        // 1. 取 access_token
+        val token: String
+        val tokenErr: String
+        run {
+            var tk = ""; var er = ""
+            runCatching {
+                val conn = URL("$base/oauth/token").openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"; conn.doOutput = true
+                conn.connectTimeout = 15000; conn.readTimeout = 20000
+                conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                conn.setRequestProperty("Accept", "application/json")
+                conn.setRequestProperty("User-Agent", "GCL-Android")
+                val body = "grant_type=password&username=${enc(email)}&password=${enc(password)}&client_id=blessing_skin_client&scope=${enc("User.Read Player.ReadWrite")}"
+                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val text = httpText(conn); conn.disconnect()
+                val j = JSONObject(text)
+                if (j.optString("access_token").isNotEmpty()) tk = j.optString("access_token")
+                else er = j.optString("error_description").ifEmpty { j.optString("message").ifEmpty { "HTTP 登录失败" } }
+            }.onFailure { er = it.message ?: "网络错误" }
+            token = tk; tokenErr = er
+        }
+        if (token.isEmpty()) return "登录失败：$tokenErr"
+        // 2. 找角色 pid
+        var pid = -1
+        runCatching {
+            val conn = URL("$base/api/players?name=${enc(playerName)}").openConnection() as HttpURLConnection
+            conn.connectTimeout = 15000; conn.readTimeout = 20000
+            conn.setRequestProperty("Authorization", "Bearer $token")
+            conn.setRequestProperty("Accept", "application/json")
+            conn.setRequestProperty("User-Agent", "GCL-Android")
+            val text = httpText(conn); conn.disconnect()
+            val root = JSONObject(text)
+            val arr = root.optJSONArray("data") ?: root.optJSONArray("items") ?: JSONArray()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                if (o.optString("name").equals(playerName, ignoreCase = true)) { pid = o.optInt("pid", o.optInt("id", -1)); break }
+            }
+        }
+        if (pid < 0) return "未找到角色「$playerName」，请先在皮肤站创建角色"
+        // 3. 上传皮肤（multipart）
+        val boundary = "----GCL" + System.currentTimeMillis()
+        val bytes = file.readBytes()
+        val head = ("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"skin.png\"\r\nContent-Type: image/png\r\n\r\n").toByteArray(Charsets.UTF_8)
+        val tail = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
+        return runCatching {
+            val conn = URL("$base/api/players/$pid/texture?type=steve").openConnection() as HttpURLConnection
+            conn.requestMethod = "PUT"; conn.doOutput = true
+            conn.connectTimeout = 15000; conn.readTimeout = 30000
+            conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            conn.setRequestProperty("Authorization", "Bearer $token")
+            conn.setRequestProperty("Accept", "application/json")
+            conn.setRequestProperty("User-Agent", "GCL-Android")
+            conn.outputStream.use { it.write(head); it.write(bytes); it.write(tail) }
+            val code = conn.responseCode
+            val text = httpText(conn); conn.disconnect()
+            if (code in 200..299) "上传成功：${file.name} → $playerName" else "上传失败（HTTP $code）"
+        }.getOrElse { "上传出错：${it.message}" }
+    }
+
+    // ---------- 回炉补做 3：配置导出 / 导入 ----------
+    fun configBackupDir(ctx: Context): File = File(gclDir(ctx), "backup").apply { mkdirs() }
+
+    fun exportConfig(ctx: Context): File {
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
+        val out = File(configBackupDir(ctx), "gcl-config-$stamp.zip")
+        val src = gclDir(ctx)
+        ZipOutputStream(FileOutputStream(out)).use { zos ->
+            src.walkTopDown().forEach { f ->
+                if (f.isFile && f.absolutePath != out.absolutePath && !f.absolutePath.contains("/backup/")) {
+                    val rel = f.relativeTo(src).path
+                    zos.putNextEntry(ZipEntry(rel))
+                    f.inputStream().use { it.copyTo(zos) }
+                    zos.closeEntry()
+                }
+            }
+        }
+        return out
+    }
+
+    fun importConfig(ctx: Context): String {
+        val zips = configBackupDir(ctx).listFiles { f -> f.isFile && f.name.endsWith(".zip") }?.sortedByDescending { it.lastModified() } ?: emptyList()
+        val zip = zips.firstOrNull() ?: return "没有可导入的配置备份，请先导出"
+        val dst = gclDir(ctx)
+        return runCatching {
+            java.util.zip.ZipInputStream(zip.inputStream()).use { zis ->
+                var e = zis.nextEntry
+                val root = dst.canonicalPath
+                while (e != null) {
+                    if (!e.isDirectory) {
+                        val f = File(dst, e.name)
+                        if (f.canonicalPath.startsWith(root)) {
+                            f.parentFile?.mkdirs()
+                            f.outputStream().use { zis.copyTo(it) }
+                        }
+                    }
+                    zis.closeEntry(); e = zis.nextEntry
+                }
+            }
+            "已导入配置：${zip.name}"
+        }.getOrElse { "导入失败：${it.message}" }
+    }
 }

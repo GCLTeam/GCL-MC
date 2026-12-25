@@ -94,6 +94,7 @@ class GclLookUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         actions.addView(actionBtn("新建并绘制", GclTheme.blue(c)) { openEditor() })
         actions.addView(actionBtn("导入图片", GclTheme.green()) { main?.pickLookImage(current.key) })
         actions.addView(actionBtn("生成资源包", GclTheme.orange()) { buildPack() })
+        actions.addView(actionBtn("上传皮肤站", GclTheme.purple()) { openSkinStation() })
         col.addView(actions)
 
         hint = GclUi.text(c, "", 12f, GclTheme.tertiary(c)).apply {
@@ -151,6 +152,36 @@ class GclLookUI(context: Context, id: Int) : FCLCommonUI(context, id) {
                 marginEnd = dp(8)
             }
         }
+
+    private fun openSkinStation() {
+        if (current != LookType.SKIN) { Toast.makeText(c, "先切到「皮肤」再上传", Toast.LENGTH_SHORT).show(); return }
+        val sp = c.getSharedPreferences("gcl_skin_station", Context.MODE_PRIVATE)
+        val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
+        fun input(hintText: String, value: String, isPwd: Boolean = false): android.widget.EditText =
+            android.widget.EditText(c).apply {
+                hint = hintText; setText(value); textSize = 14f
+                if (isPwd) inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+        val eBase = input("皮肤站地址，如 https://littleskin.cn", sp.getString("base", "https://littleskin.cn") ?: "")
+        val eMail = input("账号（邮箱）", sp.getString("email", "") ?: "")
+        val ePwd = input("密码", "", true)
+        val eName = input("角色名", sp.getString("player", "") ?: "")
+        listOf(eBase, eMail, ePwd, eName).forEach { box.addView(it) }
+        AlertDialog.Builder(c).setTitle("上传皮肤到皮肤站").setView(box)
+            .setPositiveButton("上传") { _, _ ->
+                val files = GclV16.listLook(c, LookType.SKIN)
+                val active = GclV16.activeName(c, LookType.SKIN)
+                val f = files.firstOrNull { it.name == active } ?: files.firstOrNull()
+                if (f == null) { Toast.makeText(c, "当前没有皮肤贴图，请先新建或导入", Toast.LENGTH_SHORT).show(); return@setPositiveButton }
+                sp.edit().putString("base", eBase.text.toString()).putString("email", eMail.text.toString()).putString("player", eName.text.toString()).apply()
+                Toast.makeText(c, "正在上传…", Toast.LENGTH_SHORT).show()
+                Thread {
+                    val msg = GclV16.uploadSkinToStation(eBase.text.toString(), eMail.text.toString(), ePwd.text.toString(), eName.text.toString(), f)
+                    (main ?: c as? android.app.Activity)?.runOnUiThread { Toast.makeText(c, msg, Toast.LENGTH_LONG).show() }
+                }.start()
+            }
+            .setNegativeButton("取消", null).show()
+    }
 
     fun refresh() {
         if (!::listCol.isInitialized) return
