@@ -724,12 +724,12 @@ $$('.dl-seg button').forEach(b=>b.addEventListener('click',()=>setPlatform(b.dat
 const modal=$('#modalBack');
 function openModal(p){
   mMenu.classList.remove('open'); menuBtn.classList.remove('on'); menuBtn.setAttribute('aria-expanded','false');
-  if(p==='lite'){ p='android'; }
-  if(p) setPlatform(p);
-  if(platform==='ios'){ closeModal(); openPwa(); return; }
-  const d=PLATFORMS[platform];
+  if(p==='ios'||(!p&&platform==='ios')){ openPwa(); return; }
+  if(p&&p!=='lite') setPlatform(p);
+  const key = p==='lite' ? 'lite' : platform;
+  const d=PLATFORMS[key];
   $('#mPlatform').textContent=d.p; $('#mFile').textContent=d.f; $('#mMeta').textContent=d.m; $('#mHash').textContent=d.h;
-  $('#mLink').href=d.u; $('#mLink').textContent=d.b+' ↗'; $('#mStatus').textContent=p==='macos'?'状态：未提供预构建包':'状态：已发布 · v1.7.5';
+  $('#mLink').href=d.u; $('#mLink').textContent=d.b+' ↗'; $('#mStatus').textContent=key==='macos'?'状态：未提供预构建包':'状态：已发布 · v1.7.5';
   modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
   document.documentElement.style.overflow='hidden';
 }
@@ -738,7 +738,7 @@ function closeModal(){
   document.documentElement.style.overflow='';
 }
 $$('[data-dl]').forEach(b=>b.addEventListener('click',()=>openModal(b.dataset.dl)));
-$('#dlBtn').addEventListener('click',()=>{ if(platform==='ios'){ openPwa(); } else { openModal(); } });
+$('#dlBtn').addEventListener('click',()=>openModal());
 $('#dlLite').addEventListener('click',()=>openModal('lite'));
 $('#modalClose').addEventListener('click',closeModal);
 $('#modalOk').addEventListener('click',closeModal);
