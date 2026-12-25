@@ -1,12 +1,14 @@
 package com.tungsten.fcl.gclui
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.MainActivity
+import com.tungsten.fcl.activity.RuntimeActivity
 import com.tungsten.fcl.setting.ConfigHolder
 import com.tungsten.fcl.setting.Profiles
 
@@ -96,8 +98,7 @@ class GclSettingsPage(activity: MainActivity, private val backText: String) : Gc
         val g3 = group()
         val javaVal = vs?.java?.let { if (it == "Auto" || it.isBlank()) "自动" else it } ?: "自动"
         g3.addView(GclKit.row(c, "Java 运行时", null, value = javaVal, minHeightDp = 50) {
-            GclRouter.toast("在系统设置页选择 Java 运行时")
-            leaveTo { activity.openSettings() }
+            leaveTo { activity.startActivity(Intent(activity, RuntimeActivity::class.java)) }
         })
         g3.addView(GclKit.divider(c, 16))
         val args = vs?.javaArgs?.takeIf { it.isNotBlank() } ?: "默认"

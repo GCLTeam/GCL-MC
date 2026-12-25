@@ -354,7 +354,7 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
       <section class="view" id="view-versions">
         <div class="eyebrow">版本管理</div>
         <h2 class="big">选择一个版本</h2>
-        <p class="sub">已列出常见 Java 版正式版本。桌面端启动引擎尚未接入，当前可管理所选版本与配置。</p>
+        <p class="sub">已列出常见 Java 版正式版本。在设置里填好游戏目录与 Java 路径后，点主页「启动游戏」即可按该目录 versions/&lt;版本&gt;/&lt;版本&gt;.json 离线启动。</p>
         <div class="toolbar-row" id="versionChips">
           <button class="chip active" data-filter="all">全部</button>
           <button class="chip" data-filter="release">正式版</button>
@@ -407,6 +407,25 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
         <div style="margin-top:8px"><input id="modDesc" placeholder="模组介绍" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid rgba(128,128,140,.35);background:transparent;color:inherit"></div>
         <button class="btn sm" id="modGenBtn" style="margin-top:10px">生成模组工程文本</button>
         <pre id="modOut" style="display:none;white-space:pre-wrap;margin-top:10px;padding:12px;border-radius:12px;background:rgba(128,128,140,.12);font-size:12px;line-height:1.5"></pre>
+        <h3 style="margin-top:22px">文件管理</h3>
+        <div class="hint" style="padding-left:0">直接管理本机游戏目录：列目录、查看与编辑文本、新建文件夹、重命名、复制、删除。删除根目录与盘符根会被拒绝。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+          <input id="fmPath" placeholder="目录路径，例如 C:\Users\you\AppData\Roaming\.minecraft" style="flex:1;min-width:220px;padding:9px 12px;border-radius:10px;border:1px solid rgba(128,128,140,.35);background:transparent;color:inherit">
+          <button class="btn sm" id="fmGo">打开目录</button>
+          <button class="btn sm ghost" id="fmUp">上一级</button>
+          <button class="btn sm ghost" id="fmMkdir">新建文件夹</button>
+          <button class="btn sm ghost" id="fmRefresh">刷新</button>
+        </div>
+        <div class="list" id="fmList" style="margin-top:10px"><div class="empty">输入目录路径后点「打开目录」</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <input id="fmFile" placeholder="选中文件后显示路径" style="flex:1;min-width:220px;padding:9px 12px;border-radius:10px;border:1px solid rgba(128,128,140,.35);background:transparent;color:inherit" readonly>
+          <button class="btn sm ghost" id="fmView">查看文本</button>
+          <button class="btn sm ghost" id="fmRename">重命名</button>
+          <button class="btn sm ghost" id="fmCopy">复制到…</button>
+          <button class="btn sm ghost" id="fmDelete">删除</button>
+        </div>
+        <textarea id="fmText" style="display:none;width:100%;box-sizing:border-box;height:180px;margin-top:8px;padding:12px;border-radius:12px;border:1px solid rgba(128,128,140,.35);background:rgba(128,128,140,.12);color:inherit;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" spellcheck="false"></textarea>
+        <div style="margin-top:8px;display:none" id="fmSaveRow"><button class="btn sm" id="fmSave">保存文本</button></div>
       </section>
 
       <!-- 设置 -->
@@ -420,7 +439,7 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
               <div class="group-title">账户与游戏</div>
               <div class="field"><label for="cfgAccount">玩家名</label><input id="cfgAccount" type="text" placeholder="Steve" autocomplete="off"></div>
               <div class="field"><label for="cfgGameDir">游戏目录</label><input id="cfgGameDir" type="text" placeholder=".minecraft 路径" autocomplete="off"></div>
-              <div class="field"><label for="cfgJava">Java 路径</label><input id="cfgJava" type="text" placeholder="自动检测" autocomplete="off"></div>
+              <div class="field"><label for="cfgJava">Java 路径</label><input id="cfgJava" type="text" placeholder="自动检测" autocomplete="off"><button class="btn sm ghost" id="cfgDetectJava" style="flex:0 0 auto">检测</button></div>
               <div class="field"><label for="cfgRenderer">渲染器</label>
                 <select id="cfgRenderer"><option value="auto">自动</option><option value="gl4es">GL4ES</option><option value="ltw">LTW</option><option value="angle">ANGLE</option><option value="zink">Zink</option></select></div>
             </div>
@@ -656,8 +675,100 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
     $('#heroTitle').textContent = v.name;
     $('#heroDesc').textContent = 'Java 版 · ' + (v.group === 'release' ? '正式版' : '经典版') + ' · 由 GCL 管理版本、Java 运行环境与游戏目录。';
   }
+  // 桌面启动引擎（Tauri 命令 launch_game；浏览器预览仅提示）
   $('#heroPlay').addEventListener('click', function(){
-    toast('桌面端启动引擎尚未接入，当前版本已保存为 ' + state.version);
+    readForm();
+    if(!hasTauri()){ toast('启动游戏需在桌面端运行；浏览器预览仅用于查看界面'); return; }
+    if(!state.game_dir){ toast('请先在设置里填写游戏目录（.minecraft 路径）'); switchView('settings'); return; }
+    if(!state.java_path){ toast('请先在设置里填写 Java 路径，或点「检测」'); switchView('settings'); return; }
+    saveState();
+    toast('正在启动 ' + state.version + ' …');
+    invoke('launch_game', { opts: {
+      game_dir: state.game_dir, version_id: state.version, java_path: state.java_path,
+      player_name: state.account_name || 'Player', max_memory_mb: 2048, extra_jvm_args: [], extra_game_args: [], dry_run: false
+    }}).then(function(r){
+      toast('已启动 ' + state.version + '（进程 ' + r.pid + '，classpath ' + r.classpath_count + ' 项）');
+    }).catch(function(e){ toast('启动失败：' + e); });
+  });
+
+  $('#cfgDetectJava').addEventListener('click', function(){
+    if(!hasTauri()){ toast('检测 Java 需在桌面端运行'); return; }
+    invoke('detect_java', { extra: $('#cfgJava').value.trim() || null }).then(function(list){
+      if(!list || !list.length){ toast('未找到 Java，请手动填写 java.exe / javaw.exe 路径'); return; }
+      $('#cfgJava').value = list[0].path; state.java_path = list[0].path; saveState();
+      toast('已填入 ' + list[0].path + (list.length > 1 ? '（共找到 ' + list.length + ' 个）' : ''));
+    }).catch(function(e){ toast('检测失败：' + e); });
+  });
+
+  // 文件管理（Tauri 命令 fs_*；浏览器预览不可用）
+  var fmDir = '';
+  function fmJoin(dir, name){
+    if(!dir) return name;
+    return (dir.slice(-1) === '\\' || dir.slice(-1) === '/') ? dir + name : dir + (dir.indexOf('\\') >= 0 ? '\\' : '/') + name;
+  }
+  function fmParent(dir){
+    var d = dir.replace(/[\\/]+$/, '');
+    var i = Math.max(d.lastIndexOf('\\'), d.lastIndexOf('/'));
+    if(i < 0) return d;
+    if(i === 0) return '/';
+    if(i === 2 && d.charAt(1) === ':') return d.slice(0, 3);
+    return d.slice(0, i);
+  }
+  function fmNeed(){
+    if(hasTauri()) return true;
+    toast('文件管理需在桌面端运行');
+    return false;
+  }
+  function fmLoad(dir){
+    if(!fmNeed()) return;
+    invoke('fs_list', { path: dir }).then(function(list){
+      fmDir = dir; $('#fmPath').value = dir;
+      $('#fmList').innerHTML = list.length ? list.map(function(e){
+        var size = e.is_dir ? '文件夹' : (e.size >= 1048576 ? (e.size/1048576).toFixed(1)+' MiB' : e.size >= 1024 ? (e.size/1024).toFixed(1)+' KiB' : e.size+' B');
+        return '<div class="vrow" data-entry="' + encodeURIComponent(e.path) + '" data-dir="' + (e.is_dir ? '1' : '0') + '" style="cursor:pointer">' +
+          '<div class="meta"><b>' + e.name.replace(/</g,'&lt;') + '</b><span>' + size + '</span></div></div>';
+      }).join('') : '<div class="empty">空目录</div>';
+    }).catch(function(e){ $('#fmList').innerHTML = '<div class="empty">' + String(e).replace(/</g,'&lt;') + '</div>'; });
+  }
+  $('#fmGo').addEventListener('click', function(){ var p = $('#fmPath').value.trim(); if(p) fmLoad(p); });
+  $('#fmRefresh').addEventListener('click', function(){ if(fmDir) fmLoad(fmDir); });
+  $('#fmUp').addEventListener('click', function(){ if(fmDir) fmLoad(fmParent(fmDir)); });
+  $('#fmMkdir').addEventListener('click', function(){
+    if(!fmNeed() || !fmDir){ toast('请先打开目录'); return; }
+    var name = prompt('新文件夹名称'); if(!name) return;
+    invoke('fs_mkdir', { path: fmJoin(fmDir, name) }).then(function(){ fmLoad(fmDir); toast('已新建'); }).catch(function(e){ toast('新建失败：' + e); });
+  });
+  $('#fmList').addEventListener('click', function(ev){
+    var row = ev.target.closest('[data-entry]'); if(!row) return;
+    var p = decodeURIComponent(row.dataset.entry);
+    if(row.dataset.dir === '1'){ fmLoad(p); $('#fmFile').value = ''; }
+    else { $('#fmFile').value = p; }
+  });
+  $('#fmView').addEventListener('click', function(){
+    var p = $('#fmFile').value.trim(); if(!p){ toast('请先在列表里选中一个文件'); return; }
+    if(!fmNeed()) return;
+    invoke('fs_read_text', { path: p, maxBytes: 524288 }).then(function(t){
+      $('#fmText').value = t; $('#fmText').style.display = 'block'; $('#fmSaveRow').style.display = 'block';
+    }).catch(function(e){ toast('读取失败：' + e); });
+  });
+  $('#fmSave').addEventListener('click', function(){
+    var p = $('#fmFile').value.trim(); if(!p) return;
+    invoke('fs_write_text', { path: p, content: $('#fmText').value }).then(function(n){ toast('已保存 ' + n + ' 字节'); }).catch(function(e){ toast('保存失败：' + e); });
+  });
+  $('#fmRename').addEventListener('click', function(){
+    var p = $('#fmFile').value.trim(); if(!p){ toast('请先选中文件'); return; }
+    var name = prompt('新名称', p.split(/[\\/]/).pop()); if(!name) return;
+    invoke('fs_rename', { from: p, to: fmJoin(fmParent(p), name) }).then(function(){ fmLoad(fmDir); toast('已重命名'); }).catch(function(e){ toast('重命名失败：' + e); });
+  });
+  $('#fmCopy').addEventListener('click', function(){
+    var p = $('#fmFile').value.trim(); if(!p){ toast('请先选中文件'); return; }
+    var dst = prompt('复制到（目标完整路径）'); if(!dst) return;
+    invoke('fs_copy', { from: p, to: dst }).then(function(n){ toast('已复制 ' + n + ' 个文件'); }).catch(function(e){ toast('复制失败：' + e); });
+  });
+  $('#fmDelete').addEventListener('click', function(){
+    var p = $('#fmFile').value.trim(); if(!p){ toast('请先选中文件'); return; }
+    if(!confirm('确定删除 ' + p + ' ？')) return;
+    invoke('fs_delete', { path: p, recursive: false }).then(function(){ fmLoad(fmDir); toast('已删除'); }).catch(function(e){ toast('删除失败：' + e); });
   });
 
   // 配置表单
@@ -762,10 +873,9 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
   window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function(e){
     if(!localStorage.getItem(storeKey)){ applyTheme(e.matches ? 'light' : 'dark'); }
   });
-})();
 
   // ---------- GCL 1.7 工具 ----------
-  var GCL_CURRENT_VERSION = '1.6.0';
+  var GCL_CURRENT_VERSION = '1.7.5';
   var vanillaAll = [], vanillaFilter = 'all';
   function escHtml(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function compareVer(a, b){
@@ -853,6 +963,7 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
   $$('.nav-item').forEach(function(n){ n.addEventListener('click', function(){ if(n.dataset.view === 'tools'){ loadVanilla(); loadAlias(); } }); });
   checkGclUpdate();
 
+})();
 </script>
 <script>
 (function(){
