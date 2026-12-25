@@ -43,6 +43,7 @@ class GclSettingsUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         }
         val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(col)
+        GclUi.fitSystemBars(scroll, col, 96)
         root.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         val top = LinearLayout(c).apply {
@@ -61,6 +62,7 @@ class GclSettingsUI(context: Context, id: Int) : FCLCommonUI(context, id) {
 
         val search = EditText(c).apply {
             hint = "搜索设置"
+            GclUi.searchIme(this)
             setSingleLine(true); textSize = 14f
             background = GclTheme.rounded(GclTheme.cardHi(c), dp(12).toFloat())
             setPadding(dp(14), dp(10), dp(14), dp(10))

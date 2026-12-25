@@ -46,16 +46,39 @@ class GclSegmentedView @JvmOverloads constructor(
 
     fun getSelectedIndex(): Int = selected
 
+    private var downX = 0f
+    private fun indexAt(x: Float, y: Float, slack: Float): Int {
+        if (width <= 0) return -1
+        if (y < -slack || y > height + slack) return -1
+        val cx = x.coerceIn(0f, (width - 1).toFloat())
+        return (cx / (width.toFloat() / labels.size)).toInt().coerceIn(0, labels.size - 1)
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_UP) {
-            val idx = (event.x / (width.toFloat() / labels.size)).toInt().coerceIn(0, labels.size - 1)
-            performClick()
-            if (idx != selected) {
-                selected = idx
-                invalidate()
-                listener?.onSegmentSelected(selected)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                isPressed = true
+                return true
             }
-            return true
+            MotionEvent.ACTION_CANCEL -> {
+                isPressed = false
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                isPressed = false
+                // GCL 1.7.5：允许 18dp 边缘误差，避免点在分段控件边缘时没反应
+                if (kotlin.math.abs(event.x - downX) > d(28f)) return true
+                val idx = indexAt(event.x, event.y, d(18f))
+                if (idx < 0) return true
+                performClick()
+                if (idx != selected) {
+                    selected = idx
+                    invalidate()
+                    listener?.onSegmentSelected(selected)
+                }
+                return true
+            }
         }
         return true
     }

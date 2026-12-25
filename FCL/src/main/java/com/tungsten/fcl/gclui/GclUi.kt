@@ -124,6 +124,50 @@ object GclUi {
             )
         }
 
+    /**
+     * GCL 1.7.5：竖屏 / 刘海屏 / 手势导航适配。
+     * 把状态栏、挖孔与底部手势条的占用补进页面内容的 padding：
+     * - 顶部让出状态栏与挖孔，标题不再顶到时钟与摄像头；
+     * - 底部至少保留 minBottomDp（默认 96dp，悬浮 tab 栏 62+18dp 再加余量），列表最后一项不再被 tab 栏盖住；
+     * - 软键盘弹出时把输入法高度也算进底部留白，配合 adjustResize 保证输入框可见。
+     */
+    fun fitSystemBars(scroll: View, content: View, minBottomDp: Int = 96) {
+        val ctx = scroll.context
+        val baseL = content.paddingLeft
+        val baseT = content.paddingTop
+        val baseR = content.paddingRight
+        val baseB = content.paddingBottom
+        val minBottom = GclTheme.dp(ctx, minBottomDp)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll) { _, insets ->
+            val bars = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
+            val left = baseL + bars.left
+            val top = baseT + bars.top
+            val right = baseR + bars.right
+            val bottom = maxOf(baseB, minBottom) + bars.bottom + ime.bottom
+            if (content.paddingLeft != left || content.paddingTop != top || content.paddingRight != right || content.paddingBottom != bottom) {
+                content.setPadding(left, top, right, bottom)
+            }
+            insets
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(scroll)
+    }
+
+    /** GCL 1.7.5：搜索框按「搜索/回车」键时收起键盘并清焦点（旧实现按回车无反应，键盘还一直挡着页面） */
+    fun searchIme(edit: android.widget.EditText) {
+        edit.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        edit.setOnEditorActionListener { v, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH || actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE || actionId == 0) {
+                val imm = v.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                imm?.hideSoftInputFromWindow(v.windowToken, 0)
+                v.clearFocus()
+                true
+            } else false
+        }
+    }
+
     /** 32kb → "31.3 KB" 之类的体积文本 */
     fun formatBytes(bytes: Long): String = when {
         bytes <= 0 -> "0 B"

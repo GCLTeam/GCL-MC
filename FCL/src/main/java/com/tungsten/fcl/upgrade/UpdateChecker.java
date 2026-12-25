@@ -22,8 +22,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class UpdateChecker {
 
-    public static final String UPDATE_CHECK_URL = "https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/main/version_map.json";
-    public static final String UPDATE_CHECK_URL_CN = "https://gitee.com/fcl-team/FCL-Repo/raw/main/res/version_map.json";
+    public static final String UPDATE_CHECK_URL = "https://api.github.com/repos/x778891/GCL/releases/latest";
+    public static final String UPDATE_CHECK_URL_CN = "https://api.github.com/repos/x778891/GCL/releases/latest";
 
     private static UpdateChecker instance;
 
@@ -56,26 +56,12 @@ public class UpdateChecker {
      * 拉取版本表并弹出当前版本的更新内容（设置页"查看更新内容"入口）。
      * 版本表中没有当前版本条目（官方下架或自定义构建）时给出提示。
      */
+    /**
+     * GCL 1.7.5：旧的 FCL version_map 更新源已移除，这里改为打开 GCL 自己的发布页查看更新内容。
+     */
     public Task<?> showCurrentChangelog(Context context) {
-        if (!changelogLoading.compareAndSet(false, true)) {
-            return Task.runAsync(() -> {});
-        }
         return Task.runAsync(() -> {
-            try {
-                String res = NetworkUtils.doGet(NetworkUtils.toURL(LocaleUtils.isChinese(context) ? UPDATE_CHECK_URL_CN : UPDATE_CHECK_URL));
-                ArrayList<RemoteVersion> versions = JsonUtils.GSON.fromJson(res, new TypeToken<ArrayList<RemoteVersion>>(){}.getType());
-                RemoteVersion current = versions.stream()
-                        .filter(version -> version.getVersionCode() == getCurrentVersionCode(context))
-                        .findFirst()
-                        .orElse(null);
-                if (current == null || current.getDescription() == null || current.getDescription().isEmpty()) {
-                    Schedulers.androidUIThread().execute(() -> Toast.makeText(context, context.getString(R.string.update_changelog_not_found), Toast.LENGTH_SHORT).show());
-                    return;
-                }
-                Schedulers.androidUIThread().execute(() -> new ChangelogDialog(context, current).show());
-            } finally {
-                changelogLoading.set(false);
-            }
+            com.tungsten.fcl.gclui.GclV16.INSTANCE.openLatestRelease(context, null);
         });
     }
 
@@ -83,36 +69,14 @@ public class UpdateChecker {
         return check(context, false, false);
     }
 
+    /**
+     * GCL 1.7.5：不再读取 FCL 官方 version_map（它会把 GCL 用户引导去装 FCL）。
+     * 手动检查交给 GCL 自己的更新检查（GitHub Releases）；静默检查由主页更新横幅负责。
+     */
     public Task<?> check(Context context, boolean showBeta, boolean showAlert) {
-        if (!checking.compareAndSet(false, true)) {
-            return Task.runAsync(() -> {});
-        }
         return Task.runAsync(() -> {
-            try {
-                if (showAlert) {
-                    Schedulers.androidUIThread().execute(() -> Toast.makeText(context, context.getString(R.string.update_checking), Toast.LENGTH_SHORT).show());
-                }
-                String res = NetworkUtils.doGet(NetworkUtils.toURL(LocaleUtils.isChinese(context) ? UPDATE_CHECK_URL_CN : UPDATE_CHECK_URL));
-                ArrayList<RemoteVersion> versions = JsonUtils.GSON.fromJson(res, new TypeToken<ArrayList<RemoteVersion>>(){}.getType());
-                // 顺带缓存最新网盘链接，供夸克网盘推广弹窗使用；拉取失败不会走到这里，沿用本地缓存
-                versions.stream()
-                        .max(Comparator.comparingInt(RemoteVersion::getVersionCode))
-                        .ifPresent(version -> QuarkPromo.updateNetdiskUrl(context, version.getNetdiskUrl()));
-                for (RemoteVersion version : versions) {
-                    if (version.getVersionCode() > getCurrentVersionCode(context)) {
-                        if (showBeta || !version.isBeta()) {
-                            if (showBeta || !isIgnore(context, version.getVersionCode())) {
-                                showUpdateDialog(context, version);
-                            }
-                            return;
-                        }
-                    }
-                }
-                if (showAlert) {
-                    Schedulers.androidUIThread().execute(() -> Toast.makeText(context, context.getString(R.string.update_not_exist), Toast.LENGTH_SHORT).show());
-                }
-            } finally {
-                checking.set(false);
+            if (showAlert) {
+                com.tungsten.fcl.gclui.GclV16.INSTANCE.checkUpdateUi(context, false);
             }
         });
     }

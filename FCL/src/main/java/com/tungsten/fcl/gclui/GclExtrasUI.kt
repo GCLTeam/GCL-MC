@@ -46,6 +46,7 @@ class GclExtrasUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         }
         val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(col)
+        GclUi.fitSystemBars(scroll, col, 96)
         root.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         val top = LinearLayout(c).apply {
@@ -56,7 +57,7 @@ class GclExtrasUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             setImageResource(R.drawable.ic_gcl_chevron)
             scaleX = -1f
             GclTheme.tintIcon(this, GclTheme.secondary(c))
-            setOnClickListener { main?.openTab(3) }
+            setOnClickListener { main?.backToPreviousTab() }
             layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(6) }
         })
         top.addView(GclUi.text(c, "版本与模组", 32f, GclTheme.label(c), true))

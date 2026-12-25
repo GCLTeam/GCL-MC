@@ -37,7 +37,7 @@
     <string name="plugin_env_config">Configurar</string>
     <string name="about_sponsor">Patrocinadores</string>
     <string name="about_source">Código fonte</string>
-    <string name="about_desc">Fold Craft é um Launcher de Minecraft no Android, que lhe permite jogar Minecraft: Java Edition no seu aparelho Android.\n\nO Fold Craft Launcher é desenvolvido pela FCL-Team.\n\nA maioria das funcionalidades do Fold Craft Launcher são baseadas no HMCLCore.\n\nO aplicativo usa partes do código de PojavLauncher e Boat, então se deseja distribuir este aplicativo, por favor siga as regras da Licença GPL-v3.</string>
+    <string name="about_desc">GCL é um launcher Android para Minecraft: Java Edition. Ele gerencia várias versões do jogo e carregadores de mods, instala mods e modpacks e executa a Java Edition no celular.\n\nO GCL foi reconstruído a partir do Fold Craft Launcher (FCL), licenciado sob GPL-3.0, e inclui o HMCL Core e componentes do backend do PojavLauncher. Ao redistribuir este software, siga a licença GPL-3.0.</string>
     <string name="account_add_server">Adicionar servidor de autenticação</string>
     <string name="account_add_server_url">Endereço do servidor</string>
     <string name="account_add_server_name">Nome do servidor</string>
@@ -586,10 +586,10 @@
     <string name="modpack_type_curse_tolerable_error">Não foi possível baixar as dependências. Você pode tentar continuar o download iniciando esta instância do jogo.</string>
     <string name="modpack_type_curse_error">Não foi possível baixar dependências do CurseForge, tente novamente ou use uma conexão proxy.</string>
     <string name="modpack_type_curse_not_found">Algumas dependências não estão mais disponíveis, tente instalar uma versão mais recente do modpack.</string>
-    <string name="modpack_type_manual_warning">O modpack é feito manualmente pelo autor, que já pode conter um inicializador. Recomenda-se tentar descompactar e rodar o jogo com seu próprio launcher. O FCL ainda pode importá-lo, sem garantia de sua usabilidade, ainda assim continuar?</string>
+    <string name="modpack_type_manual_warning">O modpack é feito manualmente pelo autor, que já pode conter um inicializador. Recomenda-se tentar descompactar e rodar o jogo com seu próprio launcher. O GCL ainda pode importá-lo, sem garantia de sua usabilidade, ainda assim continuar?</string>
     <string name="modpack_type_mcbbs">Tipo MCBBS</string>
     <string name="modpack_type_hmcl">Tipo HMCL</string>
-    <string name="modpack_type_mcbbs_export">Pode ser importado por FCL, HMCL e MultiMC</string>
+    <string name="modpack_type_mcbbs_export">Pode ser importado por GCL, HMCL e MultiMC</string>
     <string name="modpack_type_modrinth">Modrinth</string>
     <string name="modpack_type_multimc">MultiMC</string>
     <string name="modpack_type_server">Atualizar automaticamente o modpack do servidor</string>

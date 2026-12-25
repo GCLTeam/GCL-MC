@@ -46,7 +46,6 @@ import com.tungsten.fcl.ui.download.common.DownloadSearchViewModel
 import com.tungsten.fcl.ui.download.modpack.LocalModpackPage
 import com.tungsten.fcl.ui.version.VersionListViewModel
 import com.tungsten.fcl.ui.version.Versions
-import com.tungsten.fcl.upgrade.UpdateChecker
 import com.tungsten.fcl.util.LegalAgreement
 import com.tungsten.fclauncher.utils.FCLPath
 import com.tungsten.fclcore.auth.Account
@@ -104,6 +103,10 @@ class MainActivity : FCLActivity() {
     private var configImportLauncher: ActivityResultLauncher<Array<String>>? = null
     private var lookImportLauncher: ActivityResultLauncher<Array<String>>? = null
     private var lookImportType: String? = null
+
+    /** GCL 1.7.5：返回键「再按一次才退出」的计时与二级页回到来源 tab 的记录 */
+    private var lastBackAt = 0L
+    private var lastTab = TAB_HOME
 
     private val themeRefreshListener = Runnable {
         GclTheme.applySystemBars(window, this)
@@ -250,17 +253,7 @@ class MainActivity : FCLActivity() {
         pager.post {
             uiManager = UIManager(this@MainActivity, pager)
             _uiManager = uiManager
-            uiManager.registerDefaultBackEvent {
-                if (uiManager.currentUI === uiManager.mainUI) {
-                    val i = Intent(Intent.ACTION_MAIN)
-                    i.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    i.addCategory(Intent.CATEGORY_HOME)
-                    startActivity(i)
-                    exitProcess(0)
-                } else {
-                    openTab(TAB_HOME)
-                }
-            }
+            uiManager.registerDefaultBackEvent { handleBack() }
             uiManager.init()
             uiManager.pageSelectedListener = { position ->
                 val tab = when (position) {
@@ -274,7 +267,6 @@ class MainActivity : FCLActivity() {
             }
             uiManager.switchUI(uiManager.mainUI)
             binding.tabBar.setSelected(TAB_HOME)
-            UpdateChecker.getInstance().checkAuto(this@MainActivity).start()
             if (!checkNotificationPermission() && sharedPreferences.getBoolean("check_notification_permission", true)) {
                 sharedPreferences.edit { putBoolean("check_notification_permission", false) }
                 FCLAlertDialog.Builder(this@MainActivity)
@@ -310,6 +302,7 @@ class MainActivity : FCLActivity() {
     /** 底部四 tab：0 游戏 1 版本 2 站点 3 我的 */
     fun openTab(index: Int) {
         if (!::uiManager.isInitialized) return
+        if (index in TAB_HOME..TAB_ME) lastTab = index
         val ui = when (index) {
             TAB_HOME -> uiManager.mainUI
             TAB_VERSIONS -> uiManager.versionUI
@@ -509,21 +502,51 @@ class MainActivity : FCLActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (_uiManager == null) return super.onKeyDown(keyCode, event)
-            val ui = uiManager.currentUI
-            if (ui === uiManager.mainUI) {
+            // 长按连发只算一次，避免按住返回键时连续弹提示/连续退出
+            if ((event?.repeatCount ?: 0) > 0) return true
+            handleBack()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        handleBack()
+    }
+
+    /**
+     * GCL 1.7.5 统一返回逻辑：
+     * - 主页：2 秒内再按一次才退出，首次按弹「再按一次返回键退出 GCL」；
+     * - 版本/站点/我的：回到主页；
+     * - 其余二级页（设置、文件夹、外观、全版本、下载、账号等）：回到进入它之前的那个 tab。
+     */
+    private fun handleBack() {
+        if (!::uiManager.isInitialized) { finish(); return }
+        val ui = uiManager.currentUI
+        if (ui === null) { finish(); return }
+        if (ui === uiManager.mainUI) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - lastBackAt in 0..2000) {
+                lastBackAt = 0L
                 val i = Intent(Intent.ACTION_MAIN)
                 i.flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 i.addCategory(Intent.CATEGORY_HOME)
                 startActivity(i)
                 exitProcess(0)
             } else {
-                uiManager.onBackPressed()
-                openTab(TAB_HOME)
+                lastBackAt = now
+                Toast.makeText(this, "再按一次返回键退出 GCL", Toast.LENGTH_SHORT).show()
             }
-            return true
+            return
         }
-        return super.onKeyDown(keyCode, event)
+        val isTab = ui === uiManager.versionUI || ui === uiManager.sitesUI || ui === uiManager.meUI
+        openTab(if (isTab) TAB_HOME else lastTab)
+    }
+
+    /** 供二级页顶部返回按钮调用：回到来源 tab */
+    fun backToPreviousTab() {
+        openTab(if (lastTab in TAB_HOME..TAB_ME) lastTab else TAB_HOME)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

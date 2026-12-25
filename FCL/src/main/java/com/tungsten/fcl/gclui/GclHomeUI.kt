@@ -110,8 +110,12 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(scroll)
+        // GCL 1.7.5：竖屏 / 刘海屏 / 底部手势条适配（顶部让出状态栏与挖孔，底部让出悬浮 tab 栏）
+        GclUi.fitSystemBars(scroll, col, 96)
 
-        col.addView(buildHero(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(468)))
+        // Hero 高度保持 468dp：内部标题/按钮按此高度排布，竖屏下整页可滚动，不缩高度以免文字相撞
+        val heroH = dp(468)
+        col.addView(buildHero(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, heroH))
 
         // GCL 1.6：新版本提醒横幅（默认隐藏，检测到新版才显示）
         col.addView(buildUpdateBanner())

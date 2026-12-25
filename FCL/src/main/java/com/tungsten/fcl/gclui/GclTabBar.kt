@@ -123,10 +123,17 @@ class GclTabBar @JvmOverloads constructor(
         setMeasuredDimension(w, MeasureSpec.getSize(heightMeasureSpec))
     }
 
-    private fun indexAt(x: Float, y: Float): Int {
-        if (y < 0 || y > height) return -1
+    /**
+     * 命中检测（GCL 1.7.5）：手指落在胶囊边缘外 18dp 内也算命中。
+     * 旧实现要求落点严格在 View 内，竖屏贴底时手指略滑出上沿就整次点击丢失（表现为「点了没反应」）。
+     */
+    private fun indexAt(x: Float, y: Float, slack: Float = 0f): Int {
+        if (width <= 0) return -1
+        if (y < -slack || y > height + slack) return -1
+        if (x < -slack || x > width + slack) return -1
         val n = labels.size
-        val idx = (x / (width.toFloat() / n)).toInt()
+        val cx = x.coerceIn(0f, (width - 1).toFloat())
+        val idx = (cx / (width.toFloat() / n)).toInt()
         return if (idx in 0 until n) idx else -1
     }
 
@@ -146,7 +153,7 @@ class GclTabBar @JvmOverloads constructor(
                 }
             }
             MotionEvent.ACTION_UP -> {
-                val up = if (kotlin.math.abs(event.x - downX) < d(24f)) indexAt(event.x, event.y) else -1
+                val up = if (kotlin.math.abs(event.x - downX) < d(28f)) indexAt(event.x, event.y, d(18f)) else -1
                 pressed = -1
                 invalidate()
                 if (up >= 0) {

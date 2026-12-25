@@ -57,6 +57,7 @@ class GclVanillaUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         }
         val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(col)
+        GclUi.fitSystemBars(scroll, col, 96)
         root.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         val top = LinearLayout(c).apply {
@@ -67,7 +68,7 @@ class GclVanillaUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             setImageResource(R.drawable.ic_gcl_chevron)
             scaleX = -1f
             GclTheme.tintIcon(this, GclTheme.secondary(c))
-            setOnClickListener { act?.openTab(3) }
+            setOnClickListener { act?.backToPreviousTab() }
             layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(6) }
         })
         top.addView(GclUi.text(c, "全版本", 32f, GclTheme.label(c), true))
@@ -79,6 +80,7 @@ class GclVanillaUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         // 搜索框
         search = EditText(c).apply {
             hint = "搜索版本号，如 1.20.1"
+            GclUi.searchIme(this)
             setSingleLine(true)
             textSize = 15f
             setPadding(dp(14), dp(11), dp(14), dp(11))
@@ -113,7 +115,7 @@ class GclVanillaUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             background = GclTheme.groupedBg(c, 18f)
             setPadding(dp(14), dp(12), dp(14), dp(12))
             isClickable = true
-            setOnClickListener { runCatching { openLink(c, "https://v.douyin.com/Fpu80cAShu8/") } }
+            setOnClickListener { runCatching { openLink(c, "https://playhorizon.dev/") } }
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 setMargins(dp(16), dp(8), dp(16), dp(2))
             }

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="icon_background_color">@android:color/system_accent1_0</color>
+    <!-- GCL 1.7.5：图标底色固定品牌蓝，不再跟随系统壁纸取色 -->
+    <color name="icon_background_color">#0B5CFF</color>
 </resources>

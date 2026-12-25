@@ -6,7 +6,7 @@
     <color name="white">#FFFFFFFF</color>
     <color name="ui_bg_color">#F2F2F7</color>
     <color name="right_menu_color">#E6F2F2F7</color>
-    <color name="icon_background_color">#0A84FF</color>
+    <color name="icon_background_color">#0B5CFF</color>
     <color name="primary_text">#000000</color>
     <color name="dialog_background">#FFFFFF</color>
 </resources>

@@ -92,6 +92,7 @@ class GclSitesUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         }
         val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(col)
+        GclUi.fitSystemBars(scroll, col, 96)
         root.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         // 大标题 + 副标题
@@ -131,6 +132,7 @@ class GclSitesUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(8) }
         }
+        GclUi.searchIme(search)
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}

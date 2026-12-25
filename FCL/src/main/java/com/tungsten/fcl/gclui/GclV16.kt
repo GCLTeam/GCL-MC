@@ -51,6 +51,7 @@ object GclV16 {
     data class UpdateInfo(val latest: String, val url: String, val notes: String, val newer: Boolean)
 
     private const val UPDATE_API = "https://api.github.com/repos/x778891/GCL/releases/latest"
+    const val RELEASES_LATEST = "https://github.com/x778891/GCL/releases/latest"
     private const val MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
     private const val MANIFEST_FALLBACK = "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
 
@@ -258,7 +259,7 @@ object GclV16 {
                 plugins { id 'org.quiltmc.loom' version '1.7-SNAPSHOT' }
                 group = 'com.gcl'
                 version = '$version'
-                repositories { mavenCentral(); maven { url 'https://maven.quiltmc.org/repository/release' } }
+                repositories { mavenCentral(); maven { url 'https://maven.quiltmc.org/repository/release/' } }
                 dependencies { minecraft 'com.mojang:minecraft:1.20.1' }
                 """.trimIndent()
             } else {
@@ -397,6 +398,48 @@ object GclV16 {
             )
         }
         return info
+    }
+
+    /**
+     * GCL 1.7.5：手动「检查更新」的界面入口（旧 FCL UpdateChecker 已停用）。
+     * 联网检查 GCL 自己的 GitHub Releases，弹窗告知结果；有新版本可直接跳到发布页。
+     */
+    fun checkUpdateUi(ctx: Context, silentIfLatest: Boolean = false) {
+        Thread {
+            val info = runCatching { checkUpdate(ctx) }.getOrNull()
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                runCatching {
+                    val b = android.app.AlertDialog.Builder(ctx)
+                    if (info == null) {
+                        b.setTitle("检查更新").setMessage("无法连接到 GitHub Releases，请检查网络后重试。")
+                            .setPositiveButton(android.R.string.ok, null).show()
+                        return@post
+                    }
+                    if (info.newer) {
+                        b.setTitle("发现 GCL 新版本 ${info.latest}")
+                            .setMessage("当前版本 ${currentVersion(ctx)}。\n\n" +
+                                (if (info.notes.isNotBlank()) info.notes.take(300) + "\n\n" else "") +
+                                "要前往 GitHub Release 下载更新吗？")
+                            .setPositiveButton("去下载") { _, _ -> openLatestRelease(ctx, info.url) }
+                            .setNegativeButton("以后再说", null)
+                            .show()
+                    } else if (!silentIfLatest) {
+                        b.setTitle("检查更新").setMessage("当前已是最新版本 ${currentVersion(ctx)}。")
+                            .setPositiveButton(android.R.string.ok, null).show()
+                    }
+                }
+            }
+        }.start()
+    }
+
+    /** 打开 GCL 发布页（默认最新 Release，可传具体地址） */
+    fun openLatestRelease(ctx: Context, url: String? = null) {
+        runCatching {
+            ctx.startActivity(
+                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url?.takeIf { it.isNotBlank() } ?: RELEASES_LATEST))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
     }
 
     // ---------------------------------------------------------------- 版本清单
