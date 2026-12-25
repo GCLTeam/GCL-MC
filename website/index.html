@@ -546,10 +546,10 @@ requestAnimationFrame(()=>movePill(0));
           </div>
           <div class="dl-actions">
             <button class="btn-dark" id="dlBtn"><svg class="svg" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11.5L12 16l4.5-4.5M5 20h14"></path></svg>下载安装包</button>
-            <button class="btn-lite" id="dlLite" data-dl="lite"><svg class="svg" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11.5L12 16l4.5-4.5M5 20h14"></path></svg><span>GCL Lite</span></button>
+            <button class="btn-lite" id="dlLite" data-dl="lite"><svg class="svg" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11.5L12 16l4.5-4.5M5 20h14"></path></svg><span>下载 GCL Lite（32 位）</span></button>
           </div>
         </div>
-        <div class="dl-fine" id="dlFine"><b>普通下载仅支持 64 位</b>（arm64-v8a）；32 位旧机型请点旁边的 <b>GCL Lite</b>（armeabi-v7a，86.4 MiB）。</div>
+        <div class="dl-fine" id="dlFine"><b>普通下载仅支持 64 位</b>（arm64-v8a）；32 位旧机型请点旁边的 <b>下载 GCL Lite（32 位）</b>（armeabi-v7a，86.4 MiB）。</div>
         <div class="dl-foot">
           <span id="dlNote">安装包已发布到 GitHub Releases，下载前可核对 SHA-256。</span>
           <a href="https://github.com/GCLTeam/GCL-MC" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
@@ -668,7 +668,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const PLATFORMS={
   android:{p:'Android · arm64-v8a',f:'GCL-1.7.5-arm64-v8a.apk',m:'版本 1.7.5 · 90.0 MiB（94,379,393 字节）· 适用于 Android 9 及以上',h:'dc4ba8ab4d9bdba2146311541c99286d3507431410e145536c721d434906acb7',n:'普通下载仅支持 64 位；32 位旧机型请下载 GCL Lite。安装包已发布到 GitHub Releases，下载前可核对 SHA-256。',u:'https://github.com/GCLTeam/GCL-MC/releases/download/v1.7.5/GCL-1.7.5-arm64-v8a.apk',b:'下载安装包'},
-  lite:{p:'Android · armeabi-v7a（GCL Lite）',f:'GCL-Lite-1.7.5-armeabi-v7a.apk',m:'版本 1.7.5 · 86.4 MiB（90,555,917 字节）· 32 位旧机型专用，适用于 Android 9 及以上',h:'1f09bebbb9577ceb0e5d001aeee7460617b926b34f2e380b6b960a381e848595',n:'GCL Lite 是 32 位（armeabi-v7a）安装包，功能与普通下载一致，仅适用旧机型。',u:'https://github.com/GCLTeam/GCL-MC/releases/download/v1.7.5/GCL-Lite-1.7.5-armeabi-v7a.apk',b:'下载 GCL Lite'},
+  lite:{p:'Android · armeabi-v7a（GCL Lite）',f:'GCL-Lite-1.7.5-armeabi-v7a.apk',m:'版本 1.7.5 · 86.4 MiB（90,555,917 字节）· 32 位旧机型专用，适用于 Android 9 及以上',h:'1f09bebbb9577ceb0e5d001aeee7460617b926b34f2e380b6b960a381e848595',n:'GCL Lite 是 32 位（armeabi-v7a）安装包，功能与普通下载一致，仅适用旧机型。',u:'https://github.com/GCLTeam/GCL-MC/releases/download/v1.7.5/GCL-Lite-1.7.5-armeabi-v7a.apk',b:'下载 GCL Lite（32 位）'},
   windows:{p:'Windows · x64',f:'GCL-Desktop-1.7.5-x64.msi',m:'版本 1.7.5 · 3.26 MiB（3,416,064 字节）· 适用于 Windows 10 / 11 x64',h:'1a7b13f81dec078f721878d492c8ed739dfaaff85e3dd3c894e9a870dc100218',n:'Windows 安装包由 GitHub Actions 构建并发布到 GitHub Releases。',u:'https://github.com/GCLTeam/GCL-MC/releases/download/v1.7.5/GCL-Desktop-1.7.5-x64.msi',b:'下载安装包'},
   macos:{p:'macOS · 源码',f:'暂未提供 macOS 安装包',m:'版本 1.7.5 · Tauri 2 桌面端源码',h:'暂未提供预构建 DMG',n:'macOS 版本保留 Tauri 2 源码能力，暂未提供 DMG；可在 GitHub 查看源码自行构建。',u:'https://github.com/GCLTeam/GCL-MC/tree/main/desktop',b:'查看桌面端源码'},
   ios:{p:'iOS · 添加到主屏幕',f:'iOS 暂不支持运行 Java 版游戏',m:'Minecraft: Java 版需要 JVM，iOS 不允许运行 JVM，因此 GCL 暂无 iOS 版。',h:'可把官网添加为 PWA 网页应用',n:'点右侧按钮查看「添加到主屏幕」的三个步骤。',u:'#pwa',b:'如何添加到主屏幕'}
