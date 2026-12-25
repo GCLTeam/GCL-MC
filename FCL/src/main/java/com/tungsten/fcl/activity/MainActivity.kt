@@ -99,6 +99,8 @@ class MainActivity : FCLActivity() {
     private var lastDark: Boolean? = null
     private var configExportLauncher: ActivityResultLauncher<String>? = null
     private var configImportLauncher: ActivityResultLauncher<Array<String>>? = null
+    private var lookImportLauncher: ActivityResultLauncher<Array<String>>? = null
+    private var lookImportType: String? = null
 
     private val themeRefreshListener = Runnable {
         GclTheme.applySystemBars(window, this)
@@ -170,6 +172,29 @@ class MainActivity : FCLActivity() {
         }
         configImportLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) runConfigImport(uri)
+        }
+        // 外观贴图导入（SAF 选择图片 → 复制进 GCL 外观库并设为当前）
+        lookImportLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val typeKey = lookImportType
+            lookImportType = null
+            if (uri != null && typeKey != null) {
+                runCatching {
+                    var name = "import_${System.currentTimeMillis() % 100000}.png"
+                    contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cur ->
+                        if (cur.moveToFirst()) {
+                            val idx = cur.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                            if (idx >= 0) cur.getString(idx)?.takeIf { it.isNotBlank() }?.let { name = it }
+                        }
+                    }
+                    val bytes = contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+                    val t = com.tungsten.fcl.gclui.GclV16.LookType.of(typeKey)
+                    val f = com.tungsten.fcl.gclui.GclV16.saveLookFile(this@MainActivity, t, name, bytes)
+                    com.tungsten.fcl.gclui.GclV16.setActive(this@MainActivity, t, f.name)
+                    Toast.makeText(this@MainActivity, "已导入并设为当前${t.title}：${f.name}", Toast.LENGTH_SHORT).show()
+                }.onFailure {
+                    Toast.makeText(this@MainActivity, "导入失败：${it.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
         }
 
         val pager = binding.uiLayout
@@ -366,6 +391,33 @@ class MainActivity : FCLActivity() {
         if (!::uiManager.isInitialized) return
         uiManager.switchUI(uiManager.multiplayerUI)
         binding.tabBar.setSelected(-1)
+    }
+
+    /** GCL 1.6：外观与贴图页（皮肤 / 图腾 / 披风 / 鞘翅 / 潜影盒） */
+    fun openLook() {
+        if (!::uiManager.isInitialized) return
+        uiManager.switchUI(uiManager.lookUI)
+        binding.tabBar.setSelected(-1)
+    }
+
+    /** GCL 1.6：版本与模组页（版本别名 / 加载器识别 / 模组工程生成） */
+    fun openExtras() {
+        if (!::uiManager.isInitialized) return
+        uiManager.switchUI(uiManager.extrasUI)
+        binding.tabBar.setSelected(-1)
+    }
+
+    /** GCL 1.6：全版本列表页（Mojang 全量清单） */
+    fun openVanilla() {
+        if (!::uiManager.isInitialized) return
+        uiManager.switchUI(uiManager.vanillaUI)
+        binding.tabBar.setSelected(-1)
+    }
+
+    /** GCL 1.6：选一张本地图片导入外观贴图库 */
+    fun pickLookImage(typeKey: String) {
+        lookImportType = typeKey
+        lookImportLauncher?.launch(arrayOf("image/png", "image/jpeg", "image/*"))
     }
 
     /** 首页主卡「启动游戏」 */

@@ -276,12 +276,14 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
       <svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9h11v-9"/></svg>游戏</button>
     <button class="nav-item" data-view="versions">
       <svg viewBox="0 0 24 24"><path d="M4 7.5 12 4l8 3.5-8 3.5-8-3.5Z"/><path d="M4 12l8 3.5 8-3.5"/><path d="M4 16.5 12 20l8-3.5"/></svg>版本</button>
+    <button class="nav-item" data-view="tools">
+      <svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5.6 4.9L4 16.3V20h3.7l4.9-4.9a4 4 0 0 0 4.9-5.6l-2.7 2.7-2.3-2.3 2.7-2.7Z"/></svg>工具</button>
     <button class="nav-item" data-view="sites">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5S14.6 18.1 12 20.5C9.4 18.1 8.2 15.2 8.2 12S9.4 5.9 12 3.5Z"/></svg>站点</button>
     <div class="nav-label">系统</div>
     <button class="nav-item" data-view="settings">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l1.8-1.4-1.8-3.1-2.2.9A7 7 0 0 0 15 5.8L14.6 3.5H9.4L9 5.8a7 7 0 0 0-1.7 1.4l-2.2-.9-1.8 3.1 1.8 1.4A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-1.8 1.4 1.8 3.1 2.2-.9c.5.5 1.1 1 1.7 1.4l.4 2.3h5.2l.4-2.3c.6-.4 1.2-.9 1.7-1.4l2.2.9 1.8-3.1-1.8-1.4c.1-.4.1-.8.1-1.2Z"/></svg>设置</button>
-    <div class="sidebar-foot"><b>GCL 1.5.0</b> · GPL-3.0<br>macOS 26 风格桌面端</div>
+    <div class="sidebar-foot"><b>GCL 1.6.0</b> · GPL-3.0<br>macOS 26 风格桌面端</div>
   </aside>
 
   <main class="main">
@@ -375,6 +377,36 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
           <button class="chip" data-cat="百科">百科</button>
         </div>
         <div class="sites-grid" id="siteGrid"></div>
+      </section>
+
+      <!-- 工具（GCL 1.6） -->
+      <section class="view" id="view-tools">
+        <div class="eyebrow">GCL 1.6</div>
+        <h2 class="big">工具</h2>
+        <p class="sub">更新检查、全版本《我的世界》列表、版本别名与模组工程。</p>
+        <div id="updateBanner" style="display:none;margin:14px 0;padding:12px 16px;border-radius:14px;background:rgba(10,132,255,.14);border:1px solid rgba(10,132,255,.35);cursor:pointer"></div>
+        <h3 style="margin-top:22px">全版本列表（Mojang 官方清单）</h3>
+        <div class="toolbar-row" id="vanillaChips">
+          <button class="chip active" data-vfilter="all">全部</button>
+          <button class="chip" data-vfilter="release">正式版</button>
+          <button class="chip" data-vfilter="snapshot">快照</button>
+          <button class="chip" data-vfilter="old">远古</button>
+        </div>
+        <div class="list" id="vanillaList"><div class="empty">正在读取版本清单…</div></div>
+        <h3 style="margin-top:22px">版本别名</h3>
+        <div class="list" id="aliasList"></div>
+        <h3 style="margin-top:22px">模组工程生成</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="modName" placeholder="模组名称" style="flex:1;min-width:130px;padding:9px 12px;border-radius:10px;border:1px solid rgba(128,128,140,.35);background:transparent;color:inherit">
+          <input id="modId" placeholder="模组 ID（小写/下划线）" style="flex:1;min-width:130px;padding:9px 12px;border-radius:10px;border:1px solid rgba(128,128,140,.35);background:transparent;color:inherit">
+          <input id="modVer" placeholder="版本号 1.0.0" style="width:120px;padding:9px 12px;border-radius:10px;border:1px solid rgba(128,128,140,.35);background:transparent;color:inherit">
+          <select id="modLoader" style="padding:9px 12px;border-radius:10px;border:1px solid rgba(128,128,140,.35);background:transparent;color:inherit">
+            <option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option>
+          </select>
+        </div>
+        <div style="margin-top:8px"><input id="modDesc" placeholder="模组介绍" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid rgba(128,128,140,.35);background:transparent;color:inherit"></div>
+        <button class="btn sm" id="modGenBtn" style="margin-top:10px">生成模组工程文本</button>
+        <pre id="modOut" style="display:none;white-space:pre-wrap;margin-top:10px;padding:12px;border-radius:12px;background:rgba(128,128,140,.12);font-size:12px;line-height:1.5"></pre>
       </section>
 
       <!-- 设置 -->
@@ -502,7 +534,7 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
   applyTheme(state.theme);
 
   // 导航
-  var titles = {home:'游戏', versions:'版本', sites:'站点', settings:'设置'};
+  var titles = {home:'游戏', versions:'版本', sites:'站点', tools:'工具', settings:'设置'};
   var currentView = 'home';
   function switchView(v){
     if(!titles[v]) return;
@@ -723,6 +755,96 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
     if(!localStorage.getItem(storeKey)){ applyTheme(e.matches ? 'light' : 'dark'); }
   });
 })();
+
+  // ---------- GCL 1.6 工具 ----------
+  var GCL_CURRENT_VERSION = '1.6.0';
+  var vanillaAll = [], vanillaFilter = 'all';
+  function escHtml(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function compareVer(a, b){
+    var pa = String(a || '').replace(/^v/i,'').split('-')[0].split('.').map(Number);
+    var pb = String(b || '').replace(/^v/i,'').split('-')[0].split('.').map(Number);
+    for(var i = 0; i < Math.max(pa.length, pb.length); i++){ var x = pa[i] || 0, y = pb[i] || 0; if(x !== y) return x - y; }
+    return 0;
+  }
+  function typeLabel(t){ return t === 'release' ? '正式版' : (t === 'snapshot' ? '快照' : (t === 'old_beta' ? '远古 β' : (t === 'old_alpha' ? '远古 α' : t))); }
+  function renderVanilla(){
+    var box = $('#vanillaList'); if(!box) return;
+    var q = search.value.trim().toLowerCase();
+    var list = vanillaAll.filter(function(v){
+      var okT = vanillaFilter === 'all' || (vanillaFilter === 'old' ? v.type.indexOf('old') === 0 : v.type === vanillaFilter);
+      return okT && (!q || v.id.toLowerCase().indexOf(q) >= 0);
+    }).slice(0, 200);
+    box.innerHTML = list.length ? list.map(function(v){
+      return '<div class="vrow"><div class="badge">' + escHtml(v.type === 'release' ? '正' : (v.type === 'snapshot' ? '快' : '远')) + '</div>' +
+        '<div class="meta"><b>' + escHtml(v.id) + '</b><span>' + typeLabel(v.type) + ' · ' + escHtml((v.releaseTime || '').slice(0, 10)) + '</span></div></div>';
+    }).join('') : '<div class="empty">没有匹配的版本</div>';
+  }
+  function loadVanilla(){
+    if(vanillaAll.length) return renderVanilla();
+    fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json').then(function(r){ return r.json(); }).then(function(d){
+      vanillaAll = d.versions || []; renderVanilla();
+    }).catch(function(){ var b = $('#vanillaList'); if(b) b.innerHTML = '<div class="empty">拉取失败，请检查网络</div>'; });
+  }
+  function checkGclUpdate(){
+    fetch('https://api.github.com/repos/x778891/GCL/releases/latest', {headers:{'Accept':'application/vnd.github+json'}}).then(function(r){ return r.json(); }).then(function(o){
+      var tag = String(o.tag_name || '').replace(/^v/i, ''); if(!tag) return;
+      if(compareVer(tag, GCL_CURRENT_VERSION) > 0){
+        var b = $('#updateBanner'); if(!b) return;
+        b.style.display = 'block';
+        b.innerHTML = '<b>发现 GCL 新版本 ' + escHtml(tag) + '</b>　当前 ' + GCL_CURRENT_VERSION + '　<span style="color:var(--blue)">前往 GitHub Release 下载</span>';
+        b.onclick = function(){ if(o.html_url) window.open(o.html_url, '_blank'); };
+      }
+    }).catch(function(){});
+  }
+  function loadAlias(){
+    var box = $('#aliasList'); if(!box) return;
+    var map = {}; try { map = JSON.parse(localStorage.getItem('gcl_alias') || '{}') || {}; } catch(e){ map = {}; }
+    box.innerHTML = (window.versions || []).slice(0, 30).map(function(v){
+      return '<div class="vrow"><div class="meta"><b>' + escHtml(v.name) + '</b><span>ID：' + escHtml(v.id) + (map[v.id] ? ' · 别名：' + escHtml(map[v.id]) : '') + '</span></div>' +
+        '<input data-alias-for="' + escHtml(v.id) + '" value="' + escHtml(map[v.id] || '') + '" placeholder="显示别名" style="width:120px;padding:7px 10px;border-radius:9px;border:1px solid rgba(128,128,140,.35);background:transparent;color:inherit">' +
+        '<button class="btn ghost sm" data-alias-save="' + escHtml(v.id) + '">保存</button></div>';
+    }).join('') || '<div class="empty">暂无本地版本</div>';
+  }
+  document.addEventListener('click', function(e){
+    var vc = e.target.closest('[data-vfilter]');
+    if(vc){ vanillaFilter = vc.dataset.vfilter; $$('#vanillaChips .chip').forEach(function(c){ c.classList.toggle('active', c === vc); }); renderVanilla(); }
+    var as = e.target.closest('[data-alias-save]');
+    if(as){
+      var id = as.dataset.aliasSave;
+      var inp = document.querySelector('[data-alias-for="' + id + '"]');
+      var map = {}; try { map = JSON.parse(localStorage.getItem('gcl_alias') || '{}') || {}; } catch(err){ map = {}; }
+      var val = (inp && inp.value || '').trim();
+      if(val) map[id] = val; else delete map[id];
+      try { localStorage.setItem('gcl_alias', JSON.stringify(map)); } catch(err){}
+      loadAlias();
+      return;
+    }
+    var mg = e.target.closest('#modGenBtn');
+    if(mg){
+      var name = ($('#modName') && $('#modName').value || '').trim() || 'GCL 自定义模组';
+      var id = (($('#modId') && $('#modId').value || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_')) || 'gcl_custom_mod';
+      var ver = ($('#modVer') && $('#modVer').value || '').trim() || '1.0.0';
+      var desc = ($('#modDesc') && $('#modDesc').value || '').trim() || '由 GCL 生成的示例模组';
+      var loader = $('#modLoader') ? $('#modLoader').value : 'fabric';
+      var camel = id.split('_').filter(Boolean).map(function(x){ return x.charAt(0).toUpperCase() + x.slice(1); }).join('') || 'GclMod';
+      var out = '';
+      if(loader === 'fabric' || loader === 'quilt'){
+        out = '// src/main/resources/fabric.mod.json\n' + JSON.stringify({schemaVersion:1, id:id, version:ver, name:name, description:desc, entrypoints:{main:['com.gcl.' + id + '.' + camel + 'Mod']}, depends: (loader === 'quilt' ? {'quilt_loader':'*'} : {'fabricloader':'*'})}, null, 2) +
+          '\n\n// src/main/java/com/gcl/' + id + '/' + camel + 'Mod.java\npackage com.gcl.' + id + ';\n\npublic class ' + camel + 'Mod {\n    public static final String MOD_ID = "' + id + '";\n    public static final String MOD_NAME = "' + name + '";\n    public static final String MOD_VERSION = "' + ver + '";\n\n    public void onInitialize() {\n        System.out.println("[" + MOD_NAME + "] v" + MOD_VERSION + " loaded");\n    }\n}\n';
+      } else {
+        out = '// src/main/resources/META-INF/mods.toml\nmodLoader="javafml"\nloaderVersion="' + (loader === 'neoforge' ? '[20.4,)' : '[47,)') + '"\nlicense="GPL-3.0-or-later"\n\n[[mods]]\nmodId="' + id + '"\nversion="' + ver + '"\ndisplayName="' + name + '"\ndescription="' + desc + '"\n\n// src/main/java/com/gcl/' + id + '/' + camel + 'Mod.java\npackage com.gcl.' + id + ';\n\npublic class ' + camel + 'Mod {\n    public static final String MOD_ID = "' + id + '";\n    public static final String MOD_VERSION = "' + ver + '";\n\n    public ' + camel + 'Mod() {\n        System.out.println("[' + name + '] v" + MOD_VERSION + " loaded");\n    }\n}\n';
+      }
+      var pre = $('#modOut'); if(pre){ pre.style.display = 'block'; pre.textContent = out; }
+    }
+  });
+  var origSwitchTools = switchView;
+  switchView = function(v){
+    origSwitchTools(v);
+    if(v === 'tools'){ loadVanilla(); loadAlias(); }
+  };
+  $$('.nav-item').forEach(function(n){ n.addEventListener('click', function(){ if(n.dataset.view === 'tools'){ loadVanilla(); loadAlias(); } }); });
+  checkGclUpdate();
+
 </script>
 </body>
 </html>

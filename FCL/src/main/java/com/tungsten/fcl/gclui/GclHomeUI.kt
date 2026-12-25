@@ -68,6 +68,9 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
     private lateinit var featuredCard: FrameLayout
     private lateinit var quickGroup: LinearLayout
     private lateinit var footer: TextView
+    private lateinit var updateBanner: LinearLayout
+    private lateinit var updateTitle: TextView
+    private lateinit var updateSub: TextView
 
     private var scope: CoroutineScope? = null
     private var entries: List<VersionCache.Entry> = emptyList()
@@ -109,6 +112,10 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         root.addView(scroll)
 
         col.addView(buildHero(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(468)))
+
+        // GCL 1.6：新版本提醒横幅（默认隐藏，检测到新版才显示）
+        col.addView(buildUpdateBanner())
+        refreshUpdateBanner()
 
         // 我的游戏
         col.addView(sectionHeader(c.getString(R.string.gcl_home_your_games), c.getString(R.string.gcl_home_see_all)) {
@@ -182,6 +189,56 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             heroImage.translationY = scrollY * 0.32f
             heroTitle.alpha = (1f - scrollY / dpf(170f)).coerceIn(0f, 1f)
         }
+    }
+
+    private fun buildUpdateBanner(): LinearLayout {
+        updateBanner = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GclTheme.roundedStroke(GclTheme.withAlpha(GclTheme.blue(c), 0x1F), GclTheme.withAlpha(GclTheme.blue(c), 0x55), dp(1), dp(20).toFloat())
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            visibility = View.GONE
+            isClickable = true
+            setOnClickListener { openUpdateLink() }
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(dp(16), dp(14), dp(16), 0)
+            }
+        }
+        val tcol = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        updateTitle = GclUi.text(c, "发现 GCL 新版本", 15f, GclTheme.label(c), true)
+        updateSub = GclUi.text(c, "", 12.5f, GclTheme.secondary(c))
+        tcol.addView(updateTitle)
+        tcol.addView(updateSub.apply { setPadding(0, dp(3), 0, 0) })
+        updateBanner.addView(tcol)
+        updateBanner.addView(GclUi.text(c, "去下载", 13f, GclTheme.blue(c), true).apply { setPadding(dp(10), dp(4), dp(2), dp(4)) })
+        return updateBanner
+    }
+
+    private fun refreshUpdateBanner() {
+        applyUpdateInfo(GclV16.cachedUpdate(c))
+        Thread {
+            val fresh = runCatching { GclV16.checkUpdate(c) }.getOrNull()
+            if (fresh != null) main?.runOnUiThread { applyUpdateInfo(fresh) }
+        }.start()
+    }
+
+    private fun applyUpdateInfo(info: GclV16.UpdateInfo?) {
+        if (!::updateBanner.isInitialized) return
+        if (info == null || !info.newer) {
+            updateBanner.visibility = View.GONE
+            return
+        }
+        updateBanner.visibility = View.VISIBLE
+        updateTitle.text = "发现 GCL 新版本 ${info.latest}"
+        updateSub.text = "当前版本 ${GclV16.currentVersion(c)}，点此前往 GitHub Release 下载更新。"
+    }
+
+    private fun openUpdateLink() {
+        val url = GclV16.cachedUpdate(c)?.url?.takeIf { it.isNotBlank() } ?: "https://github.com/x778891/GCL/releases/latest"
+        runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
     }
 
     private fun sectionHeader(title: String, action: String?, onAction: (() -> Unit)?): View {

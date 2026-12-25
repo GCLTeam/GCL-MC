@@ -116,6 +116,23 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         }.apply { layoutParams = groupLp() }
         col.addView(g1); groups.add(g1)
 
+        // GCL 1.6 外观与工具
+        col.addView(sectionTitle("外观与工具"))
+        val g16 = grouped().apply {
+            addRow(R.drawable.ic_gcl_cube, GclTheme.purple(), "外观与贴图", "皮肤、图腾、披风、鞘翅、潜影盒") {
+                main?.openLook()
+            }
+            addView(GclUi.dividerInset(c, 56))
+            addRow(R.drawable.ic_gcl_versions, GclTheme.blue(c), "版本与模组", "版本别名、四加载器识别、模组生成") {
+                main?.openExtras()
+            }
+            addView(GclUi.dividerInset(c, 56))
+            addRow(R.drawable.ic_gcl_download, GclTheme.green(), "全版本列表", "《我的世界》全量版本，搜索与安装") {
+                main?.openVanilla()
+            }
+        }.apply { layoutParams = groupLp() }
+        col.addView(g16); groups.add(g16)
+
         // 运行体验
         col.addView(sectionTitle(c.getString(R.string.gcl_me_experience)))
         val g2 = grouped().apply {

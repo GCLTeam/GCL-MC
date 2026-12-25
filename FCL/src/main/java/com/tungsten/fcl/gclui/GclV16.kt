@@ -1,0 +1,443 @@
+package com.tungsten.fcl.gclui
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import com.tungsten.fclauncher.utils.FCLPath
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/**
+ * GCL 1.6.0 新增能力的本地存储与数据工具（全部落在 GCL 配置目录，不污染游戏目录）：
+ * - 外观贴图库（皮肤 / 图腾 / 披风 / 鞘翅 / 潜影盒）
+ * - 版本别名
+ * - 模组工程生成
+ * - 更新检测与版本清单缓存
+ */
+object GclV16 {
+    /** 外观类别：key、中文名、导出尺寸（宽×高）、是否走资源包 */
+    enum class LookType(val key: String, val title: String, val w: Int, val h: Int, val packPath: String?) {
+        SKIN("skin", "皮肤", 64, 64, null),
+        TOTEM("totem", "图腾", 16, 16, "assets/minecraft/textures/item/totem_of_undying.png"),
+        CAPE("cape", "披风", 64, 32, null),
+        ELYTRA("elytra", "鞘翅", 64, 32, "assets/minecraft/textures/entity/elytra.png"),
+        SHULKER("shulker", "潜影盒", 64, 64, "assets/minecraft/textures/entity/shulker/shulker_purple.png");
+
+        companion object {
+            fun of(key: String?): LookType = values().firstOrNull { it.key == key } ?: SKIN
+        }
+    }
+
+    enum class Loader(val key: String, val title: String, val id: String) {
+        FABRIC("fabric", "Fabric", "fabric"),
+        QUILT("quilt", "Quilt", "quilt"),
+        FORGE("forge", "Forge", "forge"),
+        NEOFORGE("neoforge", "NeoForge", "neoforge");
+
+        companion object {
+            fun of(key: String?): Loader = values().firstOrNull { it.key == key } ?: FABRIC
+        }
+    }
+
+    data class RemoteVer(val id: String, val type: String, val releaseTime: String)
+
+    data class UpdateInfo(val latest: String, val url: String, val notes: String, val newer: Boolean)
+
+    private const val UPDATE_API = "https://api.github.com/repos/x778891/GCL/releases/latest"
+    private const val MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+    private const val MANIFEST_FALLBACK = "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
+
+    fun gclDir(ctx: Context): File = File(FCLPath.FILES_DIR, "gcl").apply { mkdirs() }
+
+    // ---------------------------------------------------------------- 外观贴图
+
+    fun lookDir(ctx: Context, type: LookType): File =
+        File(gclDir(ctx), "look/${type.key}").apply { mkdirs() }
+
+    /** 当前选中的贴图文件名（prefs 中记录，例如 "skin_active"） */
+    private fun activePref(ctx: Context): android.content.SharedPreferences =
+        ctx.applicationContext.getSharedPreferences("gcl_look", Context.MODE_PRIVATE)
+
+    fun activeName(ctx: Context, type: LookType): String? = activePref(ctx).getString(type.key, null)
+
+    fun setActive(ctx: Context, type: LookType, name: String?) {
+        activePref(ctx).edit().apply {
+            if (name == null) remove(type.key) else putString(type.key, name)
+        }.apply()
+    }
+
+    fun listLook(ctx: Context, type: LookType): List<File> =
+        lookDir(ctx, type).listFiles { f -> f.isFile && f.name.endsWith(".png", true) }
+            ?.sortedByDescending { it.lastModified() } ?: emptyList()
+
+    fun saveLookBitmap(ctx: Context, type: LookType, name: String, bmp: Bitmap): File {
+        val file = File(lookDir(ctx, type), if (name.endsWith(".png", true)) name else "$name.png")
+        val scaled = if (bmp.width == type.w && bmp.height == type.h) bmp
+        else Bitmap.createScaledBitmap(bmp, type.w, type.h, false)
+        FileOutputStream(file).use { out -> scaled.compress(Bitmap.CompressFormat.PNG, 100, out) }
+        if (scaled !== bmp) scaled.recycle()
+        return file
+    }
+
+    fun saveLookFile(ctx: Context, type: LookType, name: String, bytes: ByteArray): File {
+        val file = File(lookDir(ctx, type), if (name.endsWith(".png", true)) name else "$name.png")
+        file.writeBytes(bytes)
+        return file
+    }
+
+    fun loadBitmap(file: File): Bitmap? = runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
+
+    /**
+     * 用「当前选中」的贴图生成资源包 zip（图腾 / 鞘翅 / 潜影盒），放到指定 .minecraft 目录的 resourcepacks/ 下。
+     * 皮肤与披风由账号皮肤体系承载，不进资源包；未选中的类别跳过。
+     */
+    fun buildLookPack(ctx: Context, gameDir: File): Pair<File, List<String>> {
+        val packDir = File(gameDir, "resourcepacks").apply { mkdirs() }
+        val target = File(packDir, "GCL-Look.zip")
+        val packed = mutableListOf<String>()
+        ZipOutputStream(FileOutputStream(target)).use { zos ->
+            zos.putNextEntry(ZipEntry("pack.mcmeta"))
+            val meta = JSONObject().put(
+                "pack",
+                JSONObject().put("pack_format", 34).put("description", "GCL 外观贴图资源包（由 GCL 用户自绘/导入贴图生成）")
+            )
+            zos.write(meta.toString().toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+            for (type in LookType.values()) {
+                val path = type.packPath ?: continue
+                val active = activeName(ctx, type) ?: continue
+                val src = File(lookDir(ctx, type), active)
+                if (!src.isFile) continue
+                zos.putNextEntry(ZipEntry(path))
+                zos.write(src.readBytes())
+                zos.closeEntry()
+                packed.add(type.title)
+            }
+        }
+        if (packed.isEmpty()) {
+            target.delete()
+            return Pair(File(packDir, ""), packed)
+        }
+        return Pair(target, packed)
+    }
+
+    // ---------------------------------------------------------------- 版本别名
+
+    fun aliasFile(ctx: Context): File = File(gclDir(ctx), "version-alias.json")
+
+    fun aliasMap(ctx: Context): MutableMap<String, String> {
+        val map = mutableMapOf<String, String>()
+        runCatching {
+            if (aliasFile(ctx).isFile) {
+                val obj = JSONObject(aliasFile(ctx).readText(Charsets.UTF_8))
+                obj.keys().forEach { k -> map[k] = obj.optString(k, "") }
+            }
+        }
+        return map
+    }
+
+    fun alias(ctx: Context, versionId: String): String? =
+        aliasMap(ctx)[versionId]?.takeIf { it.isNotBlank() }
+
+    fun setAlias(ctx: Context, versionId: String, alias: String?) {
+        val map = aliasMap(ctx)
+        if (alias.isNullOrBlank()) map.remove(versionId) else map[versionId] = alias.trim()
+        val obj = JSONObject()
+        map.forEach { (k, v) -> obj.put(k, v) }
+        aliasFile(ctx).writeText(obj.toString(2), Charsets.UTF_8)
+    }
+
+    /** 按版本 id / json 中的加载器特征识别四个模组加载器 */
+    fun detectLoader(versionId: String): String? {
+        val s = versionId.lowercase()
+        return when {
+            s.contains("neoforge") -> "NeoForge"
+            s.contains("forge") -> "Forge"
+            s.contains("quilt") -> "Quilt"
+            s.contains("fabric") -> "Fabric"
+            else -> null
+        }
+    }
+
+    // ---------------------------------------------------------------- 模组工程生成
+
+    /**
+     * 生成示例模组源码＋构建脚本（不联网），已存在则整体覆盖。
+     * 目录：<gcl>/modgen/<modid>/，返回工程目录。
+     */
+    fun generateMod(ctx: Context, loader: Loader, modName: String, modIdRaw: String, version: String, desc: String): File {
+        val modId = modIdRaw.lowercase().replace(Regex("[^a-z0-9_]"), "_").ifBlank { "gcl_custom_mod" }
+        val dir = File(gclDir(ctx), "modgen/$modId")
+        if (dir.exists()) dir.deleteRecursively()
+        dir.mkdirs()
+        val safeDesc = desc.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")
+        val safeName = modName.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")
+        when (loader) {
+            Loader.FABRIC, Loader.QUILT -> writeFabricLike(dir, loader, modId, safeName, version, safeDesc)
+            Loader.FORGE -> writeForgeLike(dir, false, modId, safeName, version, safeDesc)
+            Loader.NEOFORGE -> writeForgeLike(dir, true, modId, safeName, version, safeDesc)
+        }
+        File(dir, "build.sh").apply {
+            writeText(
+                "#!/usr/bin/env sh\n# GCL 自动生成的构建脚本：在装有 JDK 17 的电脑上执行，产物在 build/libs/\ncd \"\$(dirname \"\$0\")\" && ./gradlew build\n",
+                Charsets.UTF_8
+            )
+        }
+        File(dir, "build.bat").writeText(
+            "@echo off\r\nrem GCL 自动生成的构建脚本：在装有 JDK 17 的电脑上双击执行，产物在 build\\libs\\\r\ncd /d %~dp0\r\ngradlew.bat build\r\n",
+            Charsets.UTF_8
+        )
+        return dir
+    }
+
+    private fun writeFabricLike(dir: File, loader: Loader, modId: String, name: String, version: String, desc: String) {
+        val srcDir = File(dir, "src/main/java/com/gcl/$modId").apply { mkdirs() }
+        val resDir = File(dir, "src/main/resources").apply { mkdirs() }
+        val loaderId = if (loader == Loader.QUILT) "quilt_loader" else "fabricloader"
+        // fabric.mod.json（Quilt 兼容 fabric.mod.json；Quilt 额外写 quilt.mod.json）
+        File(resDir, "fabric.mod.json").writeText(
+            """
+            {
+              "schemaVersion": 1,
+              "id": "$modId",
+              "version": "$version",
+              "name": "$name",
+              "description": "$desc",
+              "environment": "*",
+              "entrypoints": { "main": ["com.gcl.$modId.${modId.toCamel()}Mod"] },
+              "depends": { "$loaderId": "*" }
+            }
+            """.trimIndent(), Charsets.UTF_8
+        )
+        if (loader == Loader.QUILT) {
+            File(resDir, "quilt.mod.json").writeText(
+                """
+                {
+                  "schema_version": 1,
+                  "quilt_loader": {
+                    "group": "com.gcl",
+                    "id": "$modId",
+                    "version": "$version",
+                    "metadata": { "name": "$name", "description": "$desc" },
+                    "entrypoints": { "init": "com.gcl.$modId.${modId.toCamel()}Mod" }
+                  }
+                }
+                """.trimIndent(), Charsets.UTF_8
+            )
+        }
+        File(srcDir, "${modId.toCamel()}Mod.java").writeText(
+            """
+            package com.gcl.$modId;
+
+            /** $name — 由 GCL 生成的基础模组入口。 */
+            public class ${modId.toCamel()}Mod {
+                public static final String MOD_ID = "$modId";
+                public static final String MOD_NAME = "$name";
+                public static final String MOD_VERSION = "$version";
+
+                public void onInitialize() {
+                    System.out.println("[" + MOD_NAME + "] v" + MOD_VERSION + " loaded");
+                }
+            }
+            """.trimIndent(), Charsets.UTF_8
+        )
+        File(dir, "settings.gradle").writeText(
+            "pluginManagement { repositories { mavenCentral(); maven { url 'https://maven.fabricmc.net/' } } }\nrootProject.name = '$modId'\n",
+            Charsets.UTF_8
+        )
+        File(dir, "build.gradle").writeText(
+            if (loader == Loader.QUILT) {
+                """
+                plugins { id 'org.quiltmc.loom' version '1.7-SNAPSHOT' }
+                group = 'com.gcl'
+                version = '$version'
+                repositories { mavenCentral(); maven { url 'https://maven.quiltmc.org/repository/release' } }
+                dependencies { minecraft 'com.mojang:minecraft:1.20.1' }
+                """.trimIndent()
+            } else {
+                """
+                plugins { id 'fabric-loom' version '1.7-SNAPSHOT' }
+                group = 'com.gcl'
+                version = '$version'
+                repositories { mavenCentral() }
+                dependencies { minecraft 'com.mojang:minecraft:1.20.1' }
+                """.trimIndent()
+            }, Charsets.UTF_8
+        )
+        File(dir, "gradle.properties").writeText(
+            "org.gradle.jvmargs=-Xmx2G\nmod_id=$modId\nmod_name=$name\nmod_version=$version\n",
+            Charsets.UTF_8
+        )
+    }
+
+    private fun writeForgeLike(dir: File, neo: Boolean, modId: String, name: String, version: String, desc: String) {
+        val srcDir = File(dir, "src/main/java/com/gcl/$modId").apply { mkdirs() }
+        val resDir = File(dir, "src/main/resources/META-INF").apply { mkdirs() }
+        val loaderRange = if (neo) "[20.4,)" else "[47,)"
+        val modsToml = if (neo) {
+            """
+            modLoader="javafml"
+            loaderVersion="$loaderRange"
+            license="GPL-3.0-or-later"
+
+            [[mods]]
+            modId="$modId"
+            version="$version"
+            displayName="$name"
+            description="$desc"
+            """.trimIndent()
+        } else {
+            """
+            modLoader="javafml"
+            loaderVersion="$loaderRange"
+            license="GPL-3.0-or-later"
+
+            [[mods]]
+            modId="$modId"
+            version="$version"
+            displayName="$name"
+            description="$desc"
+            """.trimIndent()
+        }
+        File(resDir, "mods.toml").writeText(modsToml, Charsets.UTF_8)
+        File(srcDir, "${modId.toCamel()}Mod.java").writeText(
+            """
+            package com.gcl.$modId;
+
+            /** $name — 由 GCL 生成的基础模组入口（${if (neo) "NeoForge" else "Forge"}）。 */
+            public class ${modId.toCamel()}Mod {
+                public static final String MOD_ID = "$modId";
+                public static final String MOD_NAME = "$name";
+                public static final String MOD_VERSION = "$version";
+
+                public ${modId.toCamel()}Mod() {
+                    System.out.println("[" + MOD_NAME + "] v" + MOD_VERSION + " loaded");
+                }
+            }
+            """.trimIndent(), Charsets.UTF_8
+        )
+        File(dir, "settings.gradle").writeText("rootProject.name = '$modId'\n", Charsets.UTF_8)
+        if (neo) {
+            File(dir, "build.gradle").writeText(
+                """
+                plugins { id 'net.neoforged.gradle.userdev' version '7.0.145' }
+                group = 'com.gcl'
+                version = '$version'
+                repositories { mavenCentral() }
+                dependencies { implementation 'net.neoforged:neoforge:21.1.1' }
+                """.trimIndent(), Charsets.UTF_8
+            )
+        } else {
+            File(dir, "build.gradle").writeText(
+                """
+                plugins { id 'net.minecraftforge.gradle' version '[6.0,6.2)' }
+                group = 'com.gcl'
+                version = '$version'
+                repositories { mavenCentral() }
+                minecraft { mappings channel: 'official' }
+                dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.2.0' }
+                """.trimIndent(), Charsets.UTF_8
+            )
+        }
+        File(dir, "gradle.properties").writeText("org.gradle.jvmargs=-Xmx2G\nmod_id=$modId\nmod_version=$version\n", Charsets.UTF_8)
+    }
+
+    private fun String.toCamel(): String =
+        split("_").filter { it.isNotEmpty() }.joinToString("") { it.replaceFirstChar { c -> c.uppercase() } }
+            .ifBlank { "GclMod" }
+
+    // ---------------------------------------------------------------- 更新检测
+
+    fun currentVersion(ctx: Context): String = runCatching {
+        ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "0.0.0"
+    }.getOrDefault("0.0.0")
+
+    fun updateCacheFile(ctx: Context): File = File(gclDir(ctx), "update-check.json")
+
+    /** 比较语义化版本：a > b 返回正数 */
+    fun compareVersion(a: String, b: String): Int {
+        fun parts(s: String) = s.trim().trimStart('v', 'V').split("-")[0].split(".").mapNotNull { it.toIntOrNull() }
+        val pa = parts(a); val pb = parts(b)
+        for (i in 0 until maxOf(pa.size, pb.size)) {
+            val x = pa.getOrElse(i) { 0 }; val y = pb.getOrElse(i) { 0 }
+            if (x != y) return x - y
+        }
+        return 0
+    }
+
+    /** 读缓存结果（每次启动先用缓存显示），联网后再刷新 */
+    fun cachedUpdate(ctx: Context): UpdateInfo? = runCatching {
+        val f = updateCacheFile(ctx)
+        if (!f.isFile) return null
+        val o = JSONObject(f.readText(Charsets.UTF_8))
+        val latest = o.optString("latest")
+        val cur = currentVersion(ctx)
+        if (latest.isNullOrBlank()) null else UpdateInfo(latest, o.optString("url"), o.optString("notes"), compareVersion(latest, cur) > 0)
+    }.getOrNull()
+
+    /** 联网检查 GitHub Releases 最新版本（阻塞，需在 IO 线程调用） */
+    fun checkUpdate(ctx: Context): UpdateInfo? {
+        val body = httpGet(UPDATE_API, 6000) ?: return null
+        val o = JSONObject(body)
+        val tag = o.optString("tag_name").trimStart('v', 'V')
+        val url = o.optString("html_url")
+        val notes = o.optString("body").take(400)
+        if (tag.isBlank()) return null
+        val info = UpdateInfo(tag, url, notes, compareVersion(tag, currentVersion(ctx)) > 0)
+        runCatching {
+            updateCacheFile(ctx).writeText(
+                JSONObject().put("latest", tag).put("url", url).put("notes", notes).toString(), Charsets.UTF_8
+            )
+        }
+        return info
+    }
+
+    // ---------------------------------------------------------------- 版本清单
+
+    fun manifestCache(ctx: Context): File = File(gclDir(ctx), "vanilla-manifest.json")
+
+    /** 拉取 Mojang 版本清单并缓存（阻塞，需在 IO 线程调用） */
+    fun fetchManifest(ctx: Context): List<RemoteVer>? {
+        val body = httpGet(MANIFEST_URL, 8000) ?: httpGet(MANIFEST_FALLBACK, 8000) ?: return null
+        runCatching { manifestCache(ctx).writeText(body, Charsets.UTF_8) }
+        return parseManifest(body)
+    }
+
+    fun cachedManifest(ctx: Context): List<RemoteVer>? = runCatching {
+        val f = manifestCache(ctx)
+        if (f.isFile) parseManifest(f.readText(Charsets.UTF_8)) else null
+    }.getOrNull()
+
+    private fun parseManifest(body: String): List<RemoteVer>? = runCatching {
+        val arr: JSONArray = JSONObject(body).getJSONArray("versions")
+        val list = ArrayList<RemoteVer>(arr.length())
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            list.add(RemoteVer(o.getString("id"), o.optString("type", "release"), o.optString("releaseTime", "")))
+        }
+        list
+    }.getOrNull()
+
+    private fun httpGet(url: String, timeoutMs: Int): String? = runCatching {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = timeoutMs
+            readTimeout = timeoutMs
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "GCL-Android")
+            setRequestProperty("Accept", "application/json, */*")
+        }
+        try {
+            if (conn.responseCode !in 200..299) return null
+            conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+    }.getOrNull()
+}
