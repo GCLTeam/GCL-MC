@@ -71,3 +71,105 @@ jobs:
           files: |
             desktop/dist-desktop/GCL-Desktop-*-x64.msi
             desktop/dist-desktop/SHA256SUMS-desktop.txt
+
+  build-portable:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+      - name: Install Tauri CLI
+        run: npm install
+      - name: Build release exe
+        run: npm run tauri build -- --no-bundle
+      - name: Zip portable folder
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path "src-tauri/target/release" -Filter "*.exe" | Where-Object { $_.Name -notmatch "build-script|build_script" } | Select-Object -First 1
+          if (-not $exe) { Write-Error "exe not found"; exit 1 }
+          $out = "dist-portable\GCL-Desktop-portable"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item $exe.FullName (Join-Path $out "GCL-Desktop.exe")
+          Copy-Item "README.md" (Join-Path $out "README.md") -ErrorAction SilentlyContinue
+          $ver = (Get-Content "src-tauri/tauri.conf.json" | ConvertFrom-Json).version
+          $zip = "dist-portable\GCL-Desktop-$ver-x64-portable.zip"
+          Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  $(Split-Path $zip -Leaf)" | Set-Content -Encoding ascii "dist-portable\SHA256SUMS-portable.txt"
+          Write-Output "Portable: $zip ($((Get-Item $zip).Length) bytes) SHA-256 $hash"
+      - name: Upload portable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gcl-desktop-portable
+          path: desktop/dist-portable/*
+      - name: Upload portable to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: |
+            desktop/dist-portable/GCL-Desktop-*-portable.zip
+            desktop/dist-portable/SHA256SUMS-portable.txt
+
+  build-dmg:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+      - name: Install Tauri CLI and generate icns
+        run: |
+          npm install
+          npx tauri icon src-tauri/icons/icon.png
+      - name: Build DMG
+        run: npm run tauri build -- --target aarch64-apple-darwin --bundles dmg
+      - name: Collect DMG and checksum
+        run: |
+          set -e
+          dmg=$(find src-tauri/target/aarch64-apple-darwin/release/bundle/dmg -name "*.dmg" | head -n 1)
+          [ -n "$dmg" ] || { echo "dmg not found"; exit 1; }
+          ver=$(python3 -c "import json;print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
+          mkdir -p dist-dmg
+          cp "$dmg" "dist-dmg/GCL-Desktop-$ver-arm64.dmg"
+          cd dist-dmg && shasum -a 256 "GCL-Desktop-$ver-arm64.dmg" | awk '{print $1"  "$2}' > SHA256SUMS-macos.txt
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gcl-desktop-dmg
+          path: desktop/dist-dmg/*
+      - name: Upload DMG to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: |
+            desktop/dist-dmg/GCL-Desktop-*-arm64.dmg
+            desktop/dist-dmg/SHA256SUMS-macos.txt
