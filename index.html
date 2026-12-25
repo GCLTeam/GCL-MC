@@ -160,6 +160,24 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
 .specs p{font-size:13px;line-height:1.7;color:var(--lt-gray);margin-top:8px}
 .specs-note{text-align:center;font-size:11.5px;color:var(--lt-fine);margin-top:26px}
 
+/* pwa guide */
+const pwa=$('#pwaBack');
+function openPwa(){ pwa.classList.add('open'); pwa.setAttribute('aria-hidden','false'); document.documentElement.style.overflow='hidden'; }
+function closePwa(){ pwa.classList.remove('open'); pwa.setAttribute('aria-hidden','true'); document.documentElement.style.overflow=''; }
+$('#pwaClose').addEventListener('click',closePwa); $('#pwaOk').addEventListener('click',closePwa);
+pwa.addEventListener('click',e=>{ if(e.target===pwa) closePwa(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&pwa.classList.contains('open')) closePwa(); });
+
+/* dock: iOS-like sliding pill */
+const dock=$('#dock'), pill=$('#dockPill'), dItems=$$('.dock-item');
+function movePill(i){ const el=dItems[i]; if(!el) return; pill.style.width=el.offsetWidth+'px'; pill.style.transform='translateX('+(el.offsetLeft-6)+'px)'; }
+function setDock(i){ dItems.forEach((a,j)=>a.classList.toggle('on',j===i)); movePill(i); }
+dItems.forEach((a,i)=>a.addEventListener('click',()=>setDock(i)));
+const dockIO=new IntersectionObserver(entries=>{ entries.forEach(en=>{ if(en.isIntersecting){ const id=en.target.id; const idx=dItems.findIndex(a=>a.dataset.dock===id); if(idx>=0) setDock(idx); } }); },{rootMargin:'-45% 0px -50% 0px',threshold:0});
+['design','versions','download'].map(id=>document.getElementById(id)).filter(Boolean).forEach(sec=>dockIO.observe(sec));
+window.addEventListener('resize',()=>{ const on=dItems.findIndex(a=>a.classList.contains('on')); movePill(on<0?0:on); },{passive:true});
+requestAnimationFrame(()=>movePill(0));
+
 /* faq */
 .faq{padding:10px 0 120px}
 .faq h2{font-size:36px;font-weight:800;letter-spacing:-1px}
@@ -311,6 +329,33 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
   .dl-seg button{padding:0 12px;font-size:12.5px}
   .btn-dark{font-size:14px}
 }
+
+/* v1.7.5: 32-bit Lite, iOS PWA, iOS-like motion */
+.dl-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.btn-lite{flex:0 0 auto;height:48px;padding:0 22px;border-radius:24px;background:#fff;color:#1d1d1f;border:1.5px solid #1d1d1f;font-size:15.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:background .2s,color .2s,transform .15s}
+.btn-lite:hover{background:#1d1d1f;color:#fff}
+.btn-lite:active{transform:scale(.97)}
+.btn-lite .svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dl-fine{font-size:12px;line-height:1.55;color:var(--lt-fine);padding:0 36px 14px}
+.dl-fine b{font-weight:600;color:var(--lt-gray)}
+.dl-fine a{color:var(--link);font-weight:500}
+.reveal{transform:translateY(26px) scale(.985);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .95s cubic-bezier(.2,1.18,.32,1);transition-delay:var(--d,0s)}
+.reveal.in{transform:none}
+.steps{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.step{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.55;color:#3a3a3c}
+.step b{flex:0 0 26px;height:26px;border-radius:50%;background:#0B5CFF;color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+/* bottom dock: 仿 iOS 底栏，胶囊滑块 + 图标轻弹 + 标签淡入 */
+.dock{display:none;position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:79;padding:6px;border-radius:26px;background:rgba(28,28,30,.72);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:.5px solid rgba(255,255,255,.16);box-shadow:0 12px 40px rgba(0,0,0,.4);width:min(340px,calc(100vw - 32px))}
+.dock-pill{position:absolute;top:6px;left:6px;height:calc(100% - 12px);border-radius:20px;background:rgba(255,255,255,.16);transition:transform .46s cubic-bezier(.3,1.35,.4,1),width .46s cubic-bezier(.3,1.2,.4,1);pointer-events:none}
+.dock-item{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:50px;color:rgba(245,245,247,.62);z-index:1;transition:color .25s}
+.dock-item svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .46s cubic-bezier(.3,1.6,.4,1)}
+.dock-item span{font-size:10px;font-weight:600;letter-spacing:.2px;opacity:.55;transform:translateY(3px);transition:opacity .3s,transform .4s cubic-bezier(.3,1.3,.4,1)}
+.dock-item.on{color:#fff}
+.dock-item.on svg{transform:translateY(-2px) scale(1.16)}
+.dock-item.on span{opacity:1;transform:none}
+@media(max-width:900px){.dock{display:flex} .foot{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
+@media(max-width:520px){.dl-fine{padding:0 16px 12px} .dl-actions{width:100%} .dl-actions .btn-dark,.dl-actions .btn-lite{flex:1 1 100%;width:100%}}
+@media(prefers-reduced-motion:reduce){.reveal{transform:none;transition:none} .dock-pill,.dock-item svg,.dock-item span{transition:none}}
 </style>
 </head>
 <body>
@@ -339,6 +384,14 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
 </header>
 
 <main id="top">
+<nav class="dock" id="dock" aria-label="快捷导航">
+  <i class="dock-pill" id="dockPill"></i>
+  <a class="dock-item on" href="#top" data-dock="top"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>首页</span></a>
+  <a class="dock-item" href="#design" data-dock="design"><svg viewBox="0 0 24 24"><path d="M4 5h16v12H4zM8 21h8M12 17v4"/></svg><span>设计</span></a>
+  <a class="dock-item" href="#versions" data-dock="versions"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg><span>版本</span></a>
+  <a class="dock-item" href="#download" data-dock="download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 11.5L12 16l4.5-4.5M5 20h14"/></svg><span>下载</span></a>
+</nav>
+
   <section class="hero">
     <div class="hero-bg"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ng8dbAdZqofawsx8DkKc2kLknEh" alt=""></div>
     <div class="hero-inner">
@@ -482,6 +535,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
           <button class="on" data-platform="android" role="tab" aria-selected="true">Android</button>
           <button data-platform="windows" role="tab" aria-selected="false">Windows</button>
           <button data-platform="macos" role="tab" aria-selected="false">macOS</button>
+          <button data-platform="ios" role="tab" aria-selected="false">iOS</button>
         </div>
         <div class="dl-body">
           <div class="dl-info">
@@ -490,17 +544,22 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
             <p id="dlMeta">版本 1.7.5 · 90.0 MiB（94,379,393 字节）· 适用于 Android 9 及以上</p>
             <div class="dl-hash"><span>SHA-256</span><code id="dlHash">dc4ba8ab4d9bdba2146311541c99286d3507431410e145536c721d434906acb7</code></div>
           </div>
-          <button class="btn-dark" id="dlBtn"><svg class="svg" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11.5L12 16l4.5-4.5M5 20h14"></path></svg>下载安装包</button>
+          <div class="dl-actions">
+            <button class="btn-dark" id="dlBtn"><svg class="svg" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11.5L12 16l4.5-4.5M5 20h14"></path></svg>下载安装包</button>
+            <button class="btn-lite" id="dlLite" data-dl="lite"><svg class="svg" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11.5L12 16l4.5-4.5M5 20h14"></path></svg><span>GCL Lite</span></button>
+          </div>
         </div>
+        <div class="dl-fine" id="dlFine"><b>普通下载仅支持 64 位</b>（arm64-v8a）；32 位旧机型请点旁边的 <b>GCL Lite</b>（armeabi-v7a，86.4 MiB）。</div>
         <div class="dl-foot">
           <span id="dlNote">安装包已发布到 GitHub Releases，下载前可核对 SHA-256。</span>
           <a href="https://github.com/GCLTeam/GCL-MC" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
         </div>
       </div>
       <div class="specs">
-        <div class="reveal"><h4>Android</h4><p>Android 9 及以上<br>arm64-v8a<br>APK 安装包</p></div>
+        <div class="reveal"><h4>Android</h4><p>Android 9 及以上<br>arm64-v8a（普通下载）<br>armeabi-v7a（GCL Lite）</p></div>
         <div class="reveal"><h4>Windows</h4><p>Windows 10 / 11 x64<br>Tauri 2 桌面端<br>MSI 安装包</p></div>
         <div class="reveal"><h4>macOS</h4><p>macOS 26 风格源码<br>Tauri 2 桌面端<br>暂未提供 DMG</p></div>
+        <div class="reveal"><h4>iOS</h4><p>暂不支持运行 Java 版<br>可添加主屏幕当 PWA 用<br>详见「如何添加到主屏幕」</p></div>
       </div>
       <div class="specs-note reveal">Android 与 Windows 安装包由 GitHub Actions 构建并发布；macOS 暂未提供预构建安装包。</div>
     </div>
@@ -566,6 +625,28 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
   </div>
 </div>
 
+
+<!-- pwa guide modal -->
+<div class="modal-back" id="pwaBack" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="如何添加到主屏幕">
+    <div class="modal-top">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D40fbCIXWopDGXxLncQclJtxneh" alt="">
+      <div class="txt"><h3>iOS 怎么用 GCL</h3><p>iOS · 添加到主屏幕</p></div>
+      <button class="modal-close" id="pwaClose" aria-label="关闭">×</button>
+    </div>
+    <p>Minecraft: Java 版需要 JVM，而 iOS 不允许在 App 里运行 JVM，所以 GCL 暂无 iOS 版。你可以把官网「添加到主屏幕」，像普通 App 一样打开。</p>
+    <div class="steps">
+      <div class="step"><b>1</b><span>用 Safari 打开 <b style="background:none;color:var(--link);width:auto;height:auto;border-radius:0;display:inline">gclteam.github.io/GCL-MC</b></span></div>
+      <div class="step"><b>2</b><span>点底部工具栏的「分享」按钮（方框加向上箭头）</span></div>
+      <div class="step"><b>3</b><span>往下滑，选「添加到主屏幕」，再点右上角「添加」</span></div>
+    </div>
+    <div class="modal-btns">
+      <button class="soft" id="pwaOk">知道了</button>
+    </div>
+    <div class="modal-note">添加到主屏幕后会显示 GCL 图标，点开即为全屏页面</div>
+  </div>
+</div>
+
 <!-- launch -->
 <div class="launch" id="launch" aria-hidden="true">
   <img class="bg" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/P6A0bWKgAoEI9HxYxW6caOytnUA" alt="">
@@ -585,9 +666,11 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const PLATFORMS={
-  android:{p:'Android · arm64-v8a',f:'GCL-1.7.5-arm64-v8a.apk',m:'版本 1.7.5 · 90.0 MiB（94,379,393 字节）· 适用于 Android 9 及以上',h:'dc4ba8ab4d9bdba2146311541c99286d3507431410e145536c721d434906acb7',n:'安装包已发布到 GitHub Releases，下载前可核对 SHA-256。',u:'https://github.com/GCLTeam/GCL-MC/releases/download/v1.7.5/GCL-1.7.5-arm64-v8a.apk',b:'下载安装包'},
+  android:{p:'Android · arm64-v8a',f:'GCL-1.7.5-arm64-v8a.apk',m:'版本 1.7.5 · 90.0 MiB（94,379,393 字节）· 适用于 Android 9 及以上',h:'dc4ba8ab4d9bdba2146311541c99286d3507431410e145536c721d434906acb7',n:'普通下载仅支持 64 位；32 位旧机型请下载 GCL Lite。安装包已发布到 GitHub Releases，下载前可核对 SHA-256。',u:'https://github.com/GCLTeam/GCL-MC/releases/download/v1.7.5/GCL-1.7.5-arm64-v8a.apk',b:'下载安装包'},
+  lite:{p:'Android · armeabi-v7a（GCL Lite）',f:'GCL-Lite-1.7.5-armeabi-v7a.apk',m:'版本 1.7.5 · 86.4 MiB（90,555,917 字节）· 32 位旧机型专用，适用于 Android 9 及以上',h:'1f09bebbb9577ceb0e5d001aeee7460617b926b34f2e380b6b960a381e848595',n:'GCL Lite 是 32 位（armeabi-v7a）安装包，功能与普通下载一致，仅适用旧机型。',u:'https://github.com/GCLTeam/GCL-MC/releases/download/v1.7.5/GCL-Lite-1.7.5-armeabi-v7a.apk',b:'下载 GCL Lite'},
   windows:{p:'Windows · x64',f:'GCL-Desktop-1.7.5-x64.msi',m:'版本 1.7.5 · 3.26 MiB（3,416,064 字节）· 适用于 Windows 10 / 11 x64',h:'1a7b13f81dec078f721878d492c8ed739dfaaff85e3dd3c894e9a870dc100218',n:'Windows 安装包由 GitHub Actions 构建并发布到 GitHub Releases。',u:'https://github.com/GCLTeam/GCL-MC/releases/download/v1.7.5/GCL-Desktop-1.7.5-x64.msi',b:'下载安装包'},
-  macos:{p:'macOS · 源码',f:'暂未提供 macOS 安装包',m:'版本 1.7.5 · Tauri 2 桌面端源码',h:'暂未提供预构建 DMG',n:'macOS 版本保留 Tauri 2 源码能力，暂未提供 DMG；可在 GitHub 查看源码自行构建。',u:'https://github.com/GCLTeam/GCL-MC/tree/main/desktop',b:'查看桌面端源码'}
+  macos:{p:'macOS · 源码',f:'暂未提供 macOS 安装包',m:'版本 1.7.5 · Tauri 2 桌面端源码',h:'暂未提供预构建 DMG',n:'macOS 版本保留 Tauri 2 源码能力，暂未提供 DMG；可在 GitHub 查看源码自行构建。',u:'https://github.com/GCLTeam/GCL-MC/tree/main/desktop',b:'查看桌面端源码'},
+  ios:{p:'iOS · 添加到主屏幕',f:'iOS 暂不支持运行 Java 版游戏',m:'Minecraft: Java 版需要 JVM，iOS 不允许运行 JVM，因此 GCL 暂无 iOS 版。',h:'可把官网添加为 PWA 网页应用',n:'点右侧按钮查看「添加到主屏幕」的三个步骤。',u:'#pwa',b:'如何添加到主屏幕'}
 };
 let platform='android', toastTimer=null, launchTimer=null;
 
@@ -612,7 +695,7 @@ $$('.hero .reveal').forEach((el,i)=>setTimeout(()=>el.classList.add('in'),120+i*
 const io=new IntersectionObserver(entries=>{
   entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
 },{threshold:.12,rootMargin:'0px 0px -6% 0px'});
-$$('.reveal').forEach(el=>{ if(!el.closest('.hero')) io.observe(el); });
+$$('.reveal').forEach(el=>{ if(!el.closest('.hero')){ const sibs=[...el.parentElement.children].filter(c=>c.classList.contains('reveal')); el.style.setProperty('--d', Math.min(sibs.indexOf(el),6)*0.07+'s'); io.observe(el); } });
 
 /* active nav */
 const secs=['design','versions','sites','download'].map(id=>document.getElementById(id)).filter(Boolean);
@@ -627,6 +710,10 @@ function setPlatform(p,fromTab){
   platform=p;
   const d=PLATFORMS[p];
   $('#dlPlatform').textContent=d.p; $('#dlFile').textContent=d.f; $('#dlMeta').textContent=d.m; $('#dlHash').textContent=d.h; $('#dlNote').textContent=d.n; $('#dlBtn').lastChild.textContent=d.b;
+  const liteBtn=$('#dlLite'), fine=$('#dlFine');
+  if(p==='ios'){ liteBtn.style.display='none'; fine.style.display='none'; }
+  else if(p==='android'){ liteBtn.style.display=''; fine.style.display=''; }
+  else { liteBtn.style.display='none'; fine.style.display='none'; }
   $$('.dl-seg button').forEach(b=>{ const on=b.dataset.platform===p; b.classList.toggle('on',on); b.setAttribute('aria-selected',String(on)); });
   if(fromTab){// scroll stays; no-op
   }
@@ -637,7 +724,9 @@ $$('.dl-seg button').forEach(b=>b.addEventListener('click',()=>setPlatform(b.dat
 const modal=$('#modalBack');
 function openModal(p){
   mMenu.classList.remove('open'); menuBtn.classList.remove('on'); menuBtn.setAttribute('aria-expanded','false');
+  if(p==='lite'){ p='android'; }
   if(p) setPlatform(p);
+  if(platform==='ios'){ closeModal(); openPwa(); return; }
   const d=PLATFORMS[platform];
   $('#mPlatform').textContent=d.p; $('#mFile').textContent=d.f; $('#mMeta').textContent=d.m; $('#mHash').textContent=d.h;
   $('#mLink').href=d.u; $('#mLink').textContent=d.b+' ↗'; $('#mStatus').textContent=p==='macos'?'状态：未提供预构建包':'状态：已发布 · v1.7.5';
@@ -649,7 +738,8 @@ function closeModal(){
   document.documentElement.style.overflow='';
 }
 $$('[data-dl]').forEach(b=>b.addEventListener('click',()=>openModal(b.dataset.dl)));
-$('#dlBtn').addEventListener('click',()=>openModal());
+$('#dlBtn').addEventListener('click',()=>{ if(platform==='ios'){ openPwa(); } else { openModal(); } });
+$('#dlLite').addEventListener('click',()=>openModal('lite'));
 $('#modalClose').addEventListener('click',closeModal);
 $('#modalOk').addEventListener('click',closeModal);
 modal.addEventListener('click',e=>{ if(e.target===modal) closeModal(); });
