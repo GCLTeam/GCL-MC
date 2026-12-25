@@ -13,6 +13,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewOutlineProvider;
 import android.widget.Toast;
 
@@ -64,8 +65,55 @@ public class ControlButton extends AppCompatButton implements CustomView {
     private final GameMenu menu;
     private Path boundaryPath;
     private final Paint boundaryPaint;
-    private final int screenWidth;
-    private final int screenHeight;
+    // 屏幕可用区域取父容器（base_layout）实测尺寸：菜单在 onCreate 早期创建时系统仍处于竖屏，
+    // 缓存的屏幕尺寸会过期，旋转后按键按旧尺寸摆放导致重叠（见 1.8.0 键位重叠修复）。
+    private int screenWidth() {
+        ViewParent parent = getParent();
+        if (parent instanceof View && ((View) parent).getWidth() > 0) {
+            return ((View) parent).getWidth();
+        }
+        return AndroidUtilKt.getScreenWidth();
+    }
+
+    private int screenHeight() {
+        ViewParent parent = getParent();
+        if (parent instanceof View && ((View) parent).getHeight() > 0) {
+            return ((View) parent).getHeight();
+        }
+        return AndroidUtilKt.getScreenHeight();
+    }
+
+    private int lastAreaWidth = -1;
+    private int lastAreaHeight = -1;
+
+    // 窗口尺寸变化（旋转/分屏/小窗）后按新尺寸重算按键大小与位置
+    private final View.OnLayoutChangeListener areaLayoutListener = (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+        int w = right - left;
+        int h = bottom - top;
+        if (w > 0 && h > 0 && (w != lastAreaWidth || h != lastAreaHeight)) {
+            lastAreaWidth = w;
+            lastAreaHeight = h;
+            applyGeometry(getData());
+        }
+    };
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        ViewParent parent = getParent();
+        if (parent instanceof ViewGroup) {
+            ((ViewGroup) parent).addOnLayoutChangeListener(areaLayoutListener);
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        ViewParent parent = getParent();
+        if (parent instanceof ViewGroup) {
+            ((ViewGroup) parent).removeOnLayoutChangeListener(areaLayoutListener);
+        }
+        super.onDetachedFromWindow();
+    }
     private int cursorMode;
 
     private BooleanProperty visibilityProperty;
@@ -160,8 +208,6 @@ public class ControlButton extends AppCompatButton implements CustomView {
         selectedPaint.setStrokeWidth(4);
         handlePaint.setAntiAlias(true);
         handlePaint.setStyle(Paint.Style.FILL);
-        screenWidth = AndroidUtilKt.getScreenWidth();
-        screenHeight = AndroidUtilKt.getScreenHeight();
 
         notifyListener = invalidate -> Schedulers.androidUIThread().execute(() -> {
             notifyData();
@@ -215,7 +261,13 @@ public class ControlButton extends AppCompatButton implements CustomView {
         });
     }
 
-    private void refreshBaseInfo(ControlButtonData data) {
+    /** 按当前画面区域尺寸重算按键大小与位置（数据变化、窗口尺寸变化时调用） */
+    private void applyGeometry(ControlButtonData data) {
+        if (data == null || data.getBaseInfo() == null) {
+            return;
+        }
+        int sw = screenWidth();
+        int sh = screenHeight();
         // Size
         int width;
         int height;
@@ -224,26 +276,36 @@ public class ControlButton extends AppCompatButton implements CustomView {
             height = ConvertUtils.dip2px(getContext(), data.getBaseInfo().getAbsoluteHeight());
         } else {
             width = data.getBaseInfo().getPercentageWidth().getReference() == BaseInfoData.PercentageSize.Reference.SCREEN_WIDTH ?
-                    (int) (screenWidth * (data.getBaseInfo().getPercentageWidth().getSize() / 1000f)) :
-                    (int) (screenHeight * (data.getBaseInfo().getPercentageWidth().getSize() / 1000f));
+                    (int) (sw * (data.getBaseInfo().getPercentageWidth().getSize() / 1000f)) :
+                    (int) (sh * (data.getBaseInfo().getPercentageWidth().getSize() / 1000f));
             height = data.getBaseInfo().getPercentageHeight().getReference() == BaseInfoData.PercentageSize.Reference.SCREEN_WIDTH ?
-                    (int) (screenWidth * (data.getBaseInfo().getPercentageHeight().getSize() / 1000f)) :
-                    (int) (screenHeight * (data.getBaseInfo().getPercentageHeight().getSize() / 1000f));
+                    (int) (sw * (data.getBaseInfo().getPercentageHeight().getSize() / 1000f)) :
+                    (int) (sh * (data.getBaseInfo().getPercentageHeight().getSize() / 1000f));
         }
         ViewGroup.LayoutParams layoutParams = getLayoutParams();
-        layoutParams.width = width;
-        layoutParams.height = height;
-        setLayoutParams(layoutParams);
+        if (layoutParams != null) {
+            layoutParams.width = width;
+            layoutParams.height = height;
+            setLayoutParams(layoutParams);
+        }
 
         // Position
         post(() -> {
             int x;
             int y;
-            x = Math.round((screenWidth - width) * (data.getBaseInfo().getXPosition() / 1000f));
-            y = Math.round((screenHeight - height) * (data.getBaseInfo().getYPosition() / 1000f));
+            int cx = screenWidth();
+            int cy = screenHeight();
+            int cw = getLayoutParams() != null ? getLayoutParams().width : width;
+            int ch2 = getLayoutParams() != null ? getLayoutParams().height : height;
+            x = Math.round((cx - cw) * (data.getBaseInfo().getXPosition() / 1000f));
+            y = Math.round((cy - ch2) * (data.getBaseInfo().getYPosition() / 1000f));
             setX(x);
             setY(y);
         });
+    }
+
+    private void refreshBaseInfo(ControlButtonData data) {
+        applyGeometry(data);
 
         // Visibility
         visibilityProperty().unbind();
@@ -457,8 +519,8 @@ public class ControlButton extends AppCompatButton implements CustomView {
                     } else {
                         // 写回前记录撤销点：此刻数据仍是拖动前状态
                         menu.getViewManager().recordForUndo(getData());
-                        getData().getBaseInfo().setXPosition(Math.round((1000 * getX()) / (screenWidth - getMeasuredWidth())));
-                        getData().getBaseInfo().setYPosition(Math.round((1000 * getY()) / (screenHeight - getMeasuredHeight())));
+                        getData().getBaseInfo().setXPosition(Math.round((1000 * getX()) / (screenWidth() - getMeasuredWidth())));
+                        getData().getBaseInfo().setYPosition(Math.round((1000 * getY()) / (screenHeight() - getMeasuredHeight())));
                         menu.getViewManager().saveController();
                     }
                     menu.getViewManager().showEditBar(this);
@@ -583,8 +645,8 @@ public class ControlButton extends AppCompatButton implements CustomView {
         int width = getWidth();
         int height = getHeight();
         // 位置夹到屏内后与尺寸一起写回，保证刷新后视觉位置不变
-        float x = Math.max(0, Math.min(screenWidth - width, getX()));
-        float y = Math.max(0, Math.min(screenHeight - height, getY()));
+        float x = Math.max(0, Math.min(screenWidth() - width, getX()));
+        float y = Math.max(0, Math.min(screenHeight() - height, getY()));
         setX(x);
         setY(y);
         if (baseInfo.getSizeType() == BaseInfoData.SizeType.ABSOLUTE) {
@@ -595,14 +657,14 @@ public class ControlButton extends AppCompatButton implements CustomView {
             baseInfo.getPercentageWidth().setSize(pixelToPermille(width, baseInfo.getPercentageWidth().getReference()));
             baseInfo.getPercentageHeight().setSize(pixelToPermille(height, baseInfo.getPercentageHeight().getReference()));
         }
-        baseInfo.setXPosition(Math.round((1000 * x) / (screenWidth - width)));
-        baseInfo.setYPosition(Math.round((1000 * y) / (screenHeight - height)));
+        baseInfo.setXPosition(Math.round((1000 * x) / (screenWidth() - width)));
+        baseInfo.setYPosition(Math.round((1000 * y) / (screenHeight() - height)));
         notifyData();
         menu.getViewManager().saveController();
     }
 
     private int pixelToPermille(int pixel, BaseInfoData.PercentageSize.Reference reference) {
-        int base = reference == BaseInfoData.PercentageSize.Reference.SCREEN_WIDTH ? screenWidth : screenHeight;
+        int base = reference == BaseInfoData.PercentageSize.Reference.SCREEN_WIDTH ? screenWidth() : screenHeight();
         return Math.max(1, Math.min(1000, Math.round(pixel * 1000f / base)));
     }
 
@@ -628,8 +690,8 @@ public class ControlButton extends AppCompatButton implements CustomView {
             float deltaX = (event.getX() - downX) * (float) menu.getMenuSetting().getMouseSensitivity();
             float deltaY = (event.getY() - downY) * (float) menu.getMenuSetting().getMouseSensitivity();
             if (menu.getCursorMode() == FCLBridge.CursorEnabled) {
-                float targetX = Math.max(0, Math.min(screenWidth, initialX + deltaX));
-                float targetY = Math.max(0, Math.min(screenHeight, initialY + deltaY));
+                float targetX = Math.max(0, Math.min(screenWidth(), initialX + deltaX));
+                float targetY = Math.max(0, Math.min(screenHeight(), initialY + deltaY));
                 menu.getInput().setPointerId(getData().getId());
                 menu.getInput().setPointer(targetX, targetY, getData().getId());
             } else if (menu.getBridge() != null) {
@@ -651,8 +713,8 @@ public class ControlButton extends AppCompatButton implements CustomView {
         if (getData().getEvent().isMovable()) {
             int deltaX = (int) (event.getX() - downX);
             int deltaY = (int) (event.getY() - downY);
-            float targetX = Math.max(0, Math.min(screenWidth - getWidth(), getX() + deltaX));
-            float targetY = Math.max(0, Math.min(screenHeight - getHeight(), getY() + deltaY));
+            float targetX = Math.max(0, Math.min(screenWidth() - getWidth(), getX() + deltaX));
+            float targetY = Math.max(0, Math.min(screenHeight() - getHeight(), getY() + deltaY));
             setX(targetX);
             setY(targetY);
         }

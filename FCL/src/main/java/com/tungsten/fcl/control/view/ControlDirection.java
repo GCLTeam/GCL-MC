@@ -14,6 +14,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.RelativeLayout;
 
 import androidx.annotation.Nullable;
@@ -57,8 +58,53 @@ public class ControlDirection extends RelativeLayout implements CustomView {
     private final boolean displayMode;
     private Path boundaryPath;
     private final Paint boundaryPaint;
-    private final int screenWidth;
-    private final int screenHeight;
+    // 屏幕可用区域取父容器实测尺寸，避免 onCreate 早期缓存的竖屏尺寸在旋转后过期（1.8.0 键位重叠修复）
+    private int screenWidth() {
+        ViewParent parent = getParent();
+        if (parent instanceof View && ((View) parent).getWidth() > 0) {
+            return ((View) parent).getWidth();
+        }
+        return AndroidUtilKt.getScreenWidth();
+    }
+
+    private int screenHeight() {
+        ViewParent parent = getParent();
+        if (parent instanceof View && ((View) parent).getHeight() > 0) {
+            return ((View) parent).getHeight();
+        }
+        return AndroidUtilKt.getScreenHeight();
+    }
+
+    private int lastAreaWidth = -1;
+    private int lastAreaHeight = -1;
+
+    private final View.OnLayoutChangeListener areaLayoutListener = (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+        int w = right - left;
+        int h = bottom - top;
+        if (w > 0 && h > 0 && (w != lastAreaWidth || h != lastAreaHeight)) {
+            lastAreaWidth = w;
+            lastAreaHeight = h;
+            applyGeometry(getData());
+        }
+    };
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        ViewParent parent = getParent();
+        if (parent instanceof ViewGroup) {
+            ((ViewGroup) parent).addOnLayoutChangeListener(areaLayoutListener);
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        ViewParent parent = getParent();
+        if (parent instanceof ViewGroup) {
+            ((ViewGroup) parent).removeOnLayoutChangeListener(areaLayoutListener);
+        }
+        super.onDetachedFromWindow();
+    }
 
     private static final double ANGLE_0 = 0;
     private static final double ANGLE_360 = 360;
@@ -159,8 +205,6 @@ public class ControlDirection extends RelativeLayout implements CustomView {
         selectedPaint.setStrokeWidth(4);
         handlePaint.setAntiAlias(true);
         handlePaint.setStyle(Paint.Style.FILL);
-        screenWidth = AndroidUtilKt.getScreenWidth();
-        screenHeight = AndroidUtilKt.getScreenHeight();
 
         setWillNotDraw(false);
 
@@ -218,8 +262,6 @@ public class ControlDirection extends RelativeLayout implements CustomView {
         boundaryPaint.setColor(Color.RED);
         boundaryPaint.setStyle(Paint.Style.STROKE);
         boundaryPaint.setStrokeWidth(3);
-        screenWidth = AndroidUtilKt.getScreenWidth();
-        screenHeight = AndroidUtilKt.getScreenHeight();
 
         notifyListener = invalidate -> Schedulers.androidUIThread().execute(this::notifyData);
         dataChangeListener = invalidate -> Schedulers.androidUIThread().execute(() -> {
@@ -265,13 +307,17 @@ public class ControlDirection extends RelativeLayout implements CustomView {
             viewSize = ConvertUtils.dip2px(getContext(), getData().getBaseInfo().getAbsoluteWidth());
         } else {
             viewSize = getData().getBaseInfo().getPercentageWidth().getReference() == BaseInfoData.PercentageSize.Reference.SCREEN_WIDTH ?
-                    (int) (screenWidth * (getData().getBaseInfo().getPercentageWidth().getSize() / 1000f)) :
-                    (int) (screenHeight * (getData().getBaseInfo().getPercentageWidth().getSize() / 1000f));
+                    (int) (screenWidth() * (getData().getBaseInfo().getPercentageWidth().getSize() / 1000f)) :
+                    (int) (screenHeight() * (getData().getBaseInfo().getPercentageWidth().getSize() / 1000f));
         }
         return viewSize;
     }
 
-    private void refreshBaseInfo(ControlDirectionData data) {
+    /** 按当前画面区域尺寸重算控件大小与位置（数据变化、窗口尺寸变化时调用） */
+    private void applyGeometry(ControlDirectionData data) {
+        if (data == null || data.getBaseInfo() == null) {
+            return;
+        }
         // Size
         setSize(getSize());
 
@@ -279,13 +325,18 @@ public class ControlDirection extends RelativeLayout implements CustomView {
         post(() -> {
             int x;
             int y;
-            x = Math.round((screenWidth - getSize()) * (data.getBaseInfo().getXPosition() / 1000f));
-            y = Math.round((screenHeight - getSize()) * (data.getBaseInfo().getYPosition() / 1000f));
+            int size = getSize();
+            x = Math.round((screenWidth() - size) * (data.getBaseInfo().getXPosition() / 1000f));
+            y = Math.round((screenHeight() - size) * (data.getBaseInfo().getYPosition() / 1000f));
             if (!displayMode) {
                 setX(x);
                 setY(y);
             }
         });
+    }
+
+    private void refreshBaseInfo(ControlDirectionData data) {
+        applyGeometry(data);
 
         // Visibility
         if (!displayMode && menu != null) {
@@ -608,8 +659,8 @@ public class ControlDirection extends RelativeLayout implements CustomView {
                     } else {
                         // 写回前记录撤销点：此刻数据仍是拖动前状态
                         menu.getViewManager().recordForUndo(getData());
-                        getData().getBaseInfo().setXPosition(Math.round((1000 * getX()) / (screenWidth - getSize())));
-                        getData().getBaseInfo().setYPosition(Math.round((1000 * getY()) / (screenHeight - getSize())));
+                        getData().getBaseInfo().setXPosition(Math.round((1000 * getX()) / (screenWidth() - getSize())));
+                        getData().getBaseInfo().setYPosition(Math.round((1000 * getY()) / (screenHeight() - getSize())));
                         menu.getViewManager().saveController();
                     }
                     menu.getViewManager().showEditBar(this);
@@ -761,8 +812,8 @@ public class ControlDirection extends RelativeLayout implements CustomView {
         BaseInfoData baseInfo = getData().getBaseInfo();
         int pixel = Math.max(ConvertUtils.dip2px(getContext(), 5), getWidth());
         // 位置夹到屏内后与尺寸一起写回，保证刷新后视觉位置不变
-        float x = Math.max(0, Math.min(screenWidth - pixel, getX()));
-        float y = Math.max(0, Math.min(screenHeight - pixel, getY()));
+        float x = Math.max(0, Math.min(screenWidth() - pixel, getX()));
+        float y = Math.max(0, Math.min(screenHeight() - pixel, getY()));
         setX(x);
         setY(y);
         if (baseInfo.getSizeType() == BaseInfoData.SizeType.ABSOLUTE) {
@@ -774,15 +825,15 @@ public class ControlDirection extends RelativeLayout implements CustomView {
             baseInfo.getPercentageWidth().setSize(size);
             baseInfo.getPercentageHeight().setSize(size);
         }
-        baseInfo.setXPosition(Math.round((1000 * x) / (screenWidth - pixel)));
-        baseInfo.setYPosition(Math.round((1000 * y) / (screenHeight - pixel)));
+        baseInfo.setXPosition(Math.round((1000 * x) / (screenWidth() - pixel)));
+        baseInfo.setYPosition(Math.round((1000 * y) / (screenHeight() - pixel)));
         resizingSize = -1;
         notifyData();
         menu.getViewManager().saveController();
     }
 
     private int pixelToPermille(int pixel, BaseInfoData.PercentageSize.Reference reference) {
-        int base = reference == BaseInfoData.PercentageSize.Reference.SCREEN_WIDTH ? screenWidth : screenHeight;
+        int base = reference == BaseInfoData.PercentageSize.Reference.SCREEN_WIDTH ? screenWidth() : screenHeight();
         return Math.max(1, Math.min(1000, Math.round(pixel * 1000f / base)));
     }
 
@@ -1040,8 +1091,8 @@ public class ControlDirection extends RelativeLayout implements CustomView {
             } else {
                 int x;
                 int y;
-                x = Math.round((screenWidth - getSize()) * (getData().getBaseInfo().getXPosition() / 1000f));
-                y = Math.round((screenHeight - getSize()) * (getData().getBaseInfo().getYPosition() / 1000f));
+                x = Math.round((screenWidth() - getSize()) * (getData().getBaseInfo().getXPosition() / 1000f));
+                y = Math.round((screenHeight() - getSize()) * (getData().getBaseInfo().getYPosition() / 1000f));
                 if (!displayMode) {
                     setX(x);
                     setY(y);

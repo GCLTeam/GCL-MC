@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- GCL 1.7.5：图标底色固定品牌蓝，不再跟随系统壁纸取色 -->
-    <color name="icon_background_color">#0B5CFF</color>
+    <!-- GCL 1.8.0：图标与关于页 gcl_icon 统一（白底黑 G + 绿点），底色固定白 -->
+    <color name="icon_background_color">#FFFFFF</color>
 </resources>

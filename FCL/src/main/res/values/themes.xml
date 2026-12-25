@@ -21,7 +21,7 @@
         <item name="postSplashScreenTheme">@style/Theme.FoldCraftLauncher</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
         <item name="windowSplashScreenAnimationDuration">200</item>
-        <item name="windowSplashScreenBackground">#0B5CFF</item>
+        <item name="windowSplashScreenBackground">#FFFFFF</item>
     </style>
 
     <style name="TabTextAppearance">
