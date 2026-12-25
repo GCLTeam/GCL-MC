@@ -8,7 +8,7 @@ GCL 用戶協議
 一、軟件授權
 
 1. GCL 是自由軟件，以 GNU 通用公共授權條款第 3 版（GPL-3.0）發佈。本協議不限制你依據 GPL-3.0 享有的任何權利；如本協議與 GPL-3.0 衝突，以 GPL-3.0 為準。源代碼地址：
-https://github.com/x778891/GCL
+https://github.com/GCLTeam/GCL-MC
 2. GCL 免費提供，GCL 项目不會向你收取任何使用費用。你可以自願贊助本項目。
 3. GCL 使用的第三方組件分別受其各自的授權條款約束。
 
@@ -65,4 +65,4 @@ https://github.com/x778891/GCL
 2. 如本協議的任何條款被認定無效，不影響其餘條款的效力。
 3. 本協議提供多種語言版本。如不同語言版本之間存在差異，以簡體中文版本為準。
 4. 如有疑問，請前往以下地址反饋：
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues

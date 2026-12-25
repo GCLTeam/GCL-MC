@@ -456,8 +456,8 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
             <div class="ver">版本 1.7.5（17050）</div>
             <p>Graphite Craft Launcher，一款面向 Minecraft Java 版的启动器。Android 端与桌面端共享同一套设计语言与配置格式。</p>
             <div class="about-links">
-              <a class="btn sm ghost" href="https://github.com/x778891/GCL" target="_blank" rel="noreferrer">GitHub</a>
-              <a class="btn sm ghost" href="https://x778891.github.io/GCL/" target="_blank" rel="noreferrer">官网</a>
+              <a class="btn sm ghost" href="https://github.com/GCLTeam/GCL-MC" target="_blank" rel="noreferrer">GitHub</a>
+              <a class="btn sm ghost" href="https://gclteam.github.io/GCL-MC/" target="_blank" rel="noreferrer">官网</a>
               <span class="pill gray">GPL-3.0</span>
             </div>
           </div>
@@ -794,7 +794,7 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
     }).catch(function(){ var b = $('#vanillaList'); if(b) b.innerHTML = '<div class="empty">拉取失败，请检查网络</div>'; });
   }
   function checkGclUpdate(){
-    fetch('https://api.github.com/repos/x778891/GCL/releases/latest', {headers:{'Accept':'application/vnd.github+json'}}).then(function(r){ return r.json(); }).then(function(o){
+    fetch('https://api.github.com/repos/GCLTeam/GCL-MC/releases/latest', {headers:{'Accept':'application/vnd.github+json'}}).then(function(r){ return r.json(); }).then(function(o){
       var tag = String(o.tag_name || '').replace(/^v/i, ''); if(!tag) return;
       if(compareVer(tag, GCL_CURRENT_VERSION) > 0){
         var b = $('#updateBanner'); if(!b) return;

@@ -8,7 +8,7 @@ Welcome to GCL, a free and open-source launcher for Minecraft: Java Edition deve
 1. Software license
 
 1) GCL is free software released under the GNU General Public License version 3 (GPL-3.0). This agreement does not limit any rights you have under GPL-3.0. If this agreement conflicts with GPL-3.0, GPL-3.0 prevails. Source code:
-https://github.com/x778891/GCL
+https://github.com/GCLTeam/GCL-MC
 2) GCL is provided free of charge, and GCL Project never charges you for using it. You may sponsor the project voluntarily.
 3) Third-party components used by GCL are subject to their own licenses.
 
@@ -65,4 +65,4 @@ To the maximum extent permitted by applicable law, GCL Project and its contribut
 2) If any provision of this agreement is held invalid, the remaining provisions remain in effect.
 3) This agreement is available in several languages. If the language versions differ, the Simplified Chinese version prevails.
 4) If you have any questions, please let us know at:
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues

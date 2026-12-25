@@ -8,7 +8,7 @@ GCL'a ("GCL") hoş geldiniz. GCL, GCL Project tarafından geliştirilen, Minecra
 1. Yazılım lisansı
 
 1) GCL, GNU Genel Kamu Lisansı sürüm 3 (GPL-3.0) kapsamında yayımlanan özgür bir yazılımdır. Bu sözleşme, GPL-3.0 kapsamında sahip olduğunuz hakları sınırlamaz. Bu sözleşme ile GPL-3.0 arasında çelişki olması durumunda GPL-3.0 geçerlidir. Kaynak kodu:
-https://github.com/x778891/GCL
+https://github.com/GCLTeam/GCL-MC
 2) GCL ücretsiz olarak sunulur ve GCL Project kullanımı için hiçbir zaman ücret talep etmez. Projeyi isteğe bağlı olarak destekleyebilirsiniz.
 3) GCL'nin kullandığı üçüncü taraf bileşenler kendi lisanslarına tabidir.
 
@@ -65,4 +65,4 @@ Yürürlükteki hukukun izin verdiği azami ölçüde, GCL Project ve katkıda b
 2) Bu sözleşmenin herhangi bir hükmünün geçersiz sayılması, diğer hükümlerin geçerliliğini etkilemez.
 3) Bu sözleşme birden fazla dilde sunulmaktadır. Dil sürümleri arasında farklılık olması durumunda Basitleştirilmiş Çince sürüm esas alınır.
 4) Sorularınız varsa bize şu adresten ulaşın:
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues

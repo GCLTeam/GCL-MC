@@ -76,6 +76,6 @@ Kebijakan ini dapat diperbarui seiring perubahan fitur GCL. Setelah pembaruan, G
 9. Hubungi kami
 
 Jika Anda memiliki pertanyaan tentang kebijakan ini, silakan hubungi kami di:
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues
 
 Kebijakan ini tersedia dalam beberapa bahasa. Jika terdapat perbedaan antarversi bahasa, yang berlaku adalah versi bahasa Tionghoa Sederhana.

@@ -50,8 +50,8 @@ object GclV16 {
 
     data class UpdateInfo(val latest: String, val url: String, val notes: String, val newer: Boolean)
 
-    private const val UPDATE_API = "https://api.github.com/repos/x778891/GCL/releases/latest"
-    const val RELEASES_LATEST = "https://github.com/x778891/GCL/releases/latest"
+    private const val UPDATE_API = "https://api.github.com/repos/GCLTeam/GCL-MC/releases/latest"
+    const val RELEASES_LATEST = "https://github.com/GCLTeam/GCL-MC/releases/latest"
     private const val MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
     private const val MANIFEST_FALLBACK = "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
 

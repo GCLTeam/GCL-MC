@@ -8,7 +8,7 @@ Chào mừng bạn đến với GCL, một trình khởi chạy miễn phí và 
 1. Giấy phép phần mềm
 
 1) GCL là phần mềm tự do được phát hành theo Giấy phép Công cộng GNU phiên bản 3 (GPL-3.0). Thỏa thuận này không giới hạn bất kỳ quyền nào bạn có theo GPL-3.0. Nếu thỏa thuận này mâu thuẫn với GPL-3.0, GPL-3.0 sẽ được ưu tiên áp dụng. Mã nguồn:
-https://github.com/x778891/GCL
+https://github.com/GCLTeam/GCL-MC
 2) GCL được cung cấp miễn phí và GCL Project không bao giờ thu phí sử dụng. Bạn có thể tự nguyện ủng hộ dự án.
 3) Các thành phần của bên thứ ba mà GCL sử dụng tuân theo giấy phép riêng của chúng.
 
@@ -65,4 +65,4 @@ Trong phạm vi tối đa mà pháp luật hiện hành cho phép, GCL Project v
 2) Nếu bất kỳ điều khoản nào của thỏa thuận này bị coi là vô hiệu, các điều khoản còn lại vẫn có hiệu lực.
 3) Thỏa thuận này được cung cấp bằng nhiều ngôn ngữ. Nếu các phiên bản ngôn ngữ có sự khác biệt, phiên bản tiếng Trung giản thể sẽ được ưu tiên.
 4) Nếu có thắc mắc, vui lòng liên hệ với chúng tôi tại:
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues

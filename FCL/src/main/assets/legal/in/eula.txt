@@ -8,7 +8,7 @@ Selamat datang di GCL, peluncur gratis dan sumber terbuka untuk Minecraft: Java 
 1. Lisensi perangkat lunak
 
 1) GCL adalah perangkat lunak bebas yang dirilis di bawah GNU General Public License versi 3 (GPL-3.0). Perjanjian ini tidak membatasi hak apa pun yang Anda miliki berdasarkan GPL-3.0. Jika perjanjian ini bertentangan dengan GPL-3.0, yang berlaku adalah GPL-3.0. Kode sumber:
-https://github.com/x778891/GCL
+https://github.com/GCLTeam/GCL-MC
 2) GCL disediakan secara gratis, dan GCL Project tidak pernah memungut biaya atas penggunaannya. Anda dapat mendukung proyek ini secara sukarela.
 3) Komponen pihak ketiga yang digunakan oleh GCL tunduk pada lisensinya masing-masing.
 
@@ -65,4 +65,4 @@ Sejauh diizinkan oleh hukum yang berlaku, GCL Project dan para kontributornya ti
 2) Jika ada ketentuan dalam perjanjian ini yang dinyatakan tidak sah, ketentuan lainnya tetap berlaku.
 3) Perjanjian ini tersedia dalam beberapa bahasa. Jika terdapat perbedaan antarversi bahasa, yang berlaku adalah versi bahasa Tionghoa Sederhana.
 4) Jika ada pertanyaan, silakan hubungi kami di:
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues

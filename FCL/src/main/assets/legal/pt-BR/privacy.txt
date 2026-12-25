@@ -76,6 +76,6 @@ Esta política pode ser atualizada conforme os recursos do GCL mudarem. Após um
 9. Contato
 
 Se tiver dúvidas sobre esta política, fale conosco em:
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues
 
 Esta política está disponível em vários idiomas. Em caso de divergência entre as versões, prevalece a versão em chinês simplificado.

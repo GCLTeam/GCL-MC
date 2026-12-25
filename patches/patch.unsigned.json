@@ -12,7 +12,7 @@
       "min_gcl": "1.3.0",
       "jvm_args": ["-Djava.net.preferIPv4Stack=true"],
       "files": [
-        {"path": "notes.txt", "url": "https://x778891.github.io/GCL/patches/files/jvm-ipv4-prefer/notes.txt"}
+        {"path": "notes.txt", "url": "https://gclteam.github.io/GCL-MC/patches/files/jvm-ipv4-prefer/notes.txt"}
       ]
     },
     {
@@ -24,7 +24,7 @@
       "min_gcl": "1.3.0",
       "jvm_args": [],
       "files": [
-        {"path": "overlay/zh-extra.properties", "url": "https://x778891.github.io/GCL/patches/files/zh-strings-overlay/overlay/zh-extra.properties"}
+        {"path": "overlay/zh-extra.properties", "url": "https://gclteam.github.io/GCL-MC/patches/files/zh-strings-overlay/overlay/zh-extra.properties"}
       ]
     }
   ]

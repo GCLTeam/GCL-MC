@@ -16,7 +16,7 @@
       "files": [
         {
           "path": "notes.txt",
-          "url": "https://x778891.github.io/GCL/patches/files/jvm-ipv4-prefer/notes.txt",
+          "url": "https://gclteam.github.io/GCL-MC/patches/files/jvm-ipv4-prefer/notes.txt",
           "size": 401,
           "sha256": "d7d61a88b98450aa5f7f679c601846f6b37e1968a5f3b36e3819435833ac8fb9"
         }
@@ -33,7 +33,7 @@
       "files": [
         {
           "path": "overlay/zh-extra.properties",
-          "url": "https://x778891.github.io/GCL/patches/files/zh-strings-overlay/overlay/zh-extra.properties",
+          "url": "https://gclteam.github.io/GCL-MC/patches/files/zh-strings-overlay/overlay/zh-extra.properties",
           "size": 340,
           "sha256": "15840a9b40fb3505213a5d1fbc6230b47e449d3b0c9a283134251baf0976740e"
         }

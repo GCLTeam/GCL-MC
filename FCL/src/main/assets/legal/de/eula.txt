@@ -8,7 +8,7 @@ Willkommen bei GCL („GCL“), einem kostenlosen Open-Source-Launcher für Mine
 1. Softwarelizenz
 
 1) GCL ist freie Software und wird unter der GNU General Public License Version 3 (GPL-3.0) veröffentlicht. Diese Vereinbarung schränkt keine Rechte ein, die Ihnen die GPL-3.0 gewährt. Bei Widersprüchen zwischen dieser Vereinbarung und der GPL-3.0 hat die GPL-3.0 Vorrang. Quellcode:
-https://github.com/x778891/GCL
+https://github.com/GCLTeam/GCL-MC
 2) GCL wird kostenlos bereitgestellt, und GCL Project verlangt für die Nutzung niemals eine Gebühr. Sie können das Projekt freiwillig unterstützen.
 3) Komponenten von Drittanbietern, die GCL verwendet, unterliegen ihren eigenen Lizenzen.
 
@@ -65,4 +65,4 @@ Soweit nach geltendem Recht zulässig, haften GCL Project und seine Mitwirkenden
 2) Sollte eine Bestimmung dieser Vereinbarung unwirksam sein, bleiben die übrigen Bestimmungen davon unberührt.
 3) Diese Vereinbarung ist in mehreren Sprachen verfügbar. Bei Abweichungen zwischen den Sprachfassungen ist die Fassung in vereinfachtem Chinesisch maßgeblich.
 4) Wenn Sie Fragen haben, wenden Sie sich bitte an uns:
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues

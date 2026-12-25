@@ -7,8 +7,8 @@
 <div align="center">
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/x778891/GCL?color=0071e3)](https://github.com/x778891/GCL/releases)
-[![Website](https://img.shields.io/badge/website-x778891.github.io%2FGCL-0071e3)](https://x778891.github.io/GCL/)
+[![Latest release](https://img.shields.io/github/v/release/GCLTeam/GCL-MC?color=0071e3)](https://github.com/GCLTeam/GCL-MC/releases)
+[![Website](https://img.shields.io/badge/website-gclteam.github.io%2FGCL-MC-0071e3)](https://gclteam.github.io/GCL-MC/)
 
 </div>
 
@@ -22,14 +22,14 @@
 |---|---|---|
 | GCL 1.0.0 | Released | Brand baseline on FCL 1.3.5.3: GCL name, icon, iOS blue palette, application id `com.gcl.launcher`; arm64-v8a, minSdk 28, ~172 MB, 7 loaders, 6 renderers, premium & offline sign-in |
 | GCL 1.1.0-alpha | In development | Goals: APK ≤ 90 MB (runtime downloaded on demand), light / dark / auto themes, English & Chinese, Patch Center (signed manifests, rollback), crash self-healing and safe mode, phone ↔ Windows handoff, GCL Desktop (Tauri 2) |
-| Website | Live | [x778891.github.io/GCL](https://x778891.github.io/GCL/) (GitHub Pages; source in [`website/`](website/)) |
+| Website | Live | [gclteam.github.io/GCL-MC](https://gclteam.github.io/GCL-MC/) (GitHub Pages; source in [`website/`](website/)) |
 | GCL Desktop | Not started | Windows 10 / 11 x64, planned for 1.1 |
 
 > 1.0.0 is only the brand baseline: the iOS 26 style UI rebuild, Patch Center and desktop app are **not implemented yet**; app screens on the website are design concepts. The site and changelog only list what has shipped.
 
 ## Download & verify
 
-- GitHub Releases: <https://github.com/x778891/GCL/releases>
+- GitHub Releases: <https://github.com/GCLTeam/GCL-MC/releases>
 - Doubao share link (the developer has no server; files are provided via Doubao share links — thanks for understanding): <https://aka.doubaocdn.com/s/UpHtJd2MXK>
 - QQ Channel: **GCLCRAFT2026** (latest builds mirrored to channel files; feedback welcome)
 
@@ -78,7 +78,7 @@ GitHub Actions: pushing a `v*` tag runs [`.github/workflows/gcl-release.yml`](.g
 
 ## Links
 
-- Website: <https://x778891.github.io/GCL/>
-- Releases: <https://github.com/x778891/GCL/releases>
-- Feedback: QQ Channel **GCLCRAFT2026** or [GitHub Issues](https://github.com/x778891/GCL/issues)
+- Website: <https://gclteam.github.io/GCL-MC/>
+- Releases: <https://github.com/GCLTeam/GCL-MC/releases>
+- Feedback: QQ Channel **GCLCRAFT2026** or [GitHub Issues](https://github.com/GCLTeam/GCL-MC/issues)
 - Upstream: [FCL-Team/FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher)

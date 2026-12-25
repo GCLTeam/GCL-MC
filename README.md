@@ -7,8 +7,8 @@
 <div align="center">
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/x778891/GCL?color=0071e3)](https://github.com/x778891/GCL/releases)
-[![Website](https://img.shields.io/badge/website-x778891.github.io%2FGCL-0071e3)](https://x778891.github.io/GCL/)
+[![Latest release](https://img.shields.io/github/v/release/GCLTeam/GCL-MC?color=0071e3)](https://github.com/GCLTeam/GCL-MC/releases)
+[![Website](https://img.shields.io/badge/website-gclteam.github.io%2FGCL-MC-0071e3)](https://gclteam.github.io/GCL-MC/)
 
 </div>
 
@@ -25,14 +25,14 @@
 | GCL 1.3.0 | 已发布 | iOS 26 深色玻璃界面重写（启动页、运行环境页、主界面、版本列表、设置页四 tab、崩溃页，仅用 FCL 自研 view）；补丁中心（Ed25519 验签、SHA-256 校验、事务写入与失败回滚、安全模式禁用注入）；SAF 导出 / 导入 `gcl-config.json`；GCL Desktop MSI CI |
 | GCL 1.2.0 | 已发布 | 运行环境按需下载（JRE 8/17/25、LWJGL 3.3.3）、崩溃自愈 / 安全模式、crash-report.zip |
 | GCL 1.1.0 | 已发布 | APK 压到 89.4 MiB：仅内置 JRE 21；浅 / 深 / 自动主题与中英双语；GCL Desktop（Tauri 2）源码骨架 |
-| 官网 | 已上线 | [x778891.github.io/GCL](https://x778891.github.io/GCL/)（GitHub Pages，源码在 [`website/`](website/)） |
+| 官网 | 已上线 | [gclteam.github.io/GCL-MC](https://gclteam.github.io/GCL-MC/)（GitHub Pages，源码在 [`website/`](website/)） |
 | GCL Desktop | 未开始 | Windows 10 / 11 x64，随 1.1 规划 |
 
 > 1.0.0 只是品牌基线，**还没有实现** iOS 26 风格界面重做、补丁中心、桌面端；官网中的界面图为设计概念稿。网站与更新日志只写已交付的内容。
 
 ## 下载与校验
 
-- GitHub Releases：<https://github.com/x778891/GCL/releases>
+- GitHub Releases：<https://github.com/GCLTeam/GCL-MC/releases>
 - 豆包分享链接（开发者没有自己的服务器，文件通过豆包分享链接提供，请用户不要介意）：<https://aka.doubaocdn.com/s/UpHtJd2MXK>
 - QQ 频道：**GCLCRAFT2026**（群文件同步最新版，问题反馈也在这里）
 
@@ -81,7 +81,7 @@ GitHub Actions：推送 `v*` 标签触发 [`.github/workflows/gcl-release.yml`](
 
 ## 链接
 
-- 官网：<https://x778891.github.io/GCL/>
-- Releases：<https://github.com/x778891/GCL/releases>
-- 问题反馈：QQ 频道 **GCLCRAFT2026** 或 [GitHub Issues](https://github.com/x778891/GCL/issues)
+- 官网：<https://gclteam.github.io/GCL-MC/>
+- Releases：<https://github.com/GCLTeam/GCL-MC/releases>
+- 问题反馈：QQ 频道 **GCLCRAFT2026** 或 [GitHub Issues](https://github.com/GCLTeam/GCL-MC/issues)
 - 上游项目：[FCL-Team/FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher)

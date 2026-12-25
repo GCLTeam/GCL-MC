@@ -22,8 +22,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class UpdateChecker {
 
-    public static final String UPDATE_CHECK_URL = "https://api.github.com/repos/x778891/GCL/releases/latest";
-    public static final String UPDATE_CHECK_URL_CN = "https://api.github.com/repos/x778891/GCL/releases/latest";
+    public static final String UPDATE_CHECK_URL = "https://api.github.com/repos/GCLTeam/GCL-MC/releases/latest";
+    public static final String UPDATE_CHECK_URL_CN = "https://api.github.com/repos/GCLTeam/GCL-MC/releases/latest";
 
     private static UpdateChecker instance;
 

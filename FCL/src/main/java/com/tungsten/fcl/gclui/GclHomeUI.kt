@@ -241,7 +241,7 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
     }
 
     private fun openUpdateLink() {
-        val url = GclV16.cachedUpdate(c)?.url?.takeIf { it.isNotBlank() } ?: "https://github.com/x778891/GCL/releases/latest"
+        val url = GclV16.cachedUpdate(c)?.url?.takeIf { it.isNotBlank() } ?: "https://github.com/GCLTeam/GCL-MC/releases/latest"
         runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
     }
 

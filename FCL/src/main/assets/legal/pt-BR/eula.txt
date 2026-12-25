@@ -8,7 +8,7 @@ Boas-vindas ao GCL, um launcher gratuito e de código aberto para Minecraft: Jav
 1. Licença do software
 
 1) O GCL é um software livre distribuído sob a GNU General Public License versão 3 (GPL-3.0). Este contrato não limita nenhum direito que você tenha sob a GPL-3.0. Se este contrato entrar em conflito com a GPL-3.0, prevalece a GPL-3.0. Código-fonte:
-https://github.com/x778891/GCL
+https://github.com/GCLTeam/GCL-MC
 2) O GCL é oferecido gratuitamente, e a GCL Project nunca cobra pelo seu uso. Você pode apoiar o projeto voluntariamente.
 3) Os componentes de terceiros usados pelo GCL estão sujeitos às suas próprias licenças.
 
@@ -65,4 +65,4 @@ Na extensão máxima permitida pela legislação aplicável, a GCL Project e seu
 2) Se alguma disposição deste contrato for considerada inválida, as demais disposições continuam em vigor.
 3) Este contrato está disponível em vários idiomas. Em caso de divergência entre as versões, prevalece a versão em chinês simplificado.
 4) Se tiver dúvidas, fale conosco em:
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues

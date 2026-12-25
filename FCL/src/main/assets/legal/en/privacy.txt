@@ -76,6 +76,6 @@ This policy may be updated as the features of GCL change. After an update, GCL s
 9. Contact us
 
 If you have any questions about this policy, please let us know at:
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues
 
 This policy is available in several languages. If the language versions differ, the Simplified Chinese version prevails.

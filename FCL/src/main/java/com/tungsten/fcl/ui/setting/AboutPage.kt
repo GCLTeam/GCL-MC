@@ -333,9 +333,9 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
 
     private fun buildProjectGroup(): View {
         val group = card()
-        addLinkRow(group, R.drawable.ic_gcl_globe, GclTheme.secondary(c), c.getString(R.string.gcl_about_github), "https://github.com/x778891/GCL")
+        addLinkRow(group, R.drawable.ic_gcl_globe, GclTheme.secondary(c), c.getString(R.string.gcl_about_github), "https://github.com/GCLTeam/GCL-MC")
         group.addView(GclUi.dividerInset(c, 56))
-        addLinkRow(group, R.drawable.ic_gcl_globe, GclTheme.blue(c), c.getString(R.string.gcl_about_website), "https://x778891.github.io/GCL")
+        addLinkRow(group, R.drawable.ic_gcl_globe, GclTheme.blue(c), c.getString(R.string.gcl_about_website), "https://gclteam.github.io/GCL-MC")
         group.addView(GclUi.dividerInset(c, 56))
         addActionRow(group, R.drawable.ic_gcl_person, GclTheme.green(), c.getString(R.string.gcl_about_group), c.getString(R.string.gcl_about_group_value)) { joinQQGroup(QQ_GROUP_KEY) }
         group.addView(GclUi.dividerInset(c, 56))

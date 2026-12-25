@@ -285,7 +285,7 @@ public class RuntimeUtils {
         }
     }
 
-    private static final String RUNTIME_PACK_BASE = "https://github.com/x778891/GCL/releases/download/runtime-1.1.0/";
+    private static final String RUNTIME_PACK_BASE = "https://github.com/GCLTeam/GCL-MC/releases/download/runtime-1.1.0/";
 
     public static final RemotePack JRE8 = new RemotePack("jre8", "runtime-jre8.zip",
             new String[]{RUNTIME_PACK_BASE + "runtime-jre8.zip", "https://aka.doubaocdn.com/s/3BPvv1wjGq"},

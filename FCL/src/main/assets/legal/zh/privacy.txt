@@ -76,6 +76,6 @@ GCL是由 GCL 项目开发的开源 Minecraft Java 版启动器。我们重视�
 九、联系我们
 
 如果你对本政策有任何疑问，请前往以下地址反馈：
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues
 
 本政策提供多种语言版本。如不同语言版本之间存在差异，以简体中文版本为准。

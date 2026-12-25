@@ -23,8 +23,8 @@ import java.security.MessageDigest
  * 安全模式（CrashGuard.isSafeMode）生效时 getLaunchArgs() 恒为空：补丁注入被禁用。
  */
 object PatchManager {
-    const val MANIFEST_URL = "https://x778891.github.io/GCL/patches/patch.json"
-    const val MANIFEST_FALLBACK_URL = "https://raw.githubusercontent.com/x778891/GCL/main/patches/patch.json"
+    const val MANIFEST_URL = "https://gclteam.github.io/GCL-MC/patches/patch.json"
+    const val MANIFEST_FALLBACK_URL = "https://raw.githubusercontent.com/GCLTeam/GCL-MC/main/patches/patch.json"
 
     /** Ed25519 公钥（raw 32 字节，base64）；对应私钥只保存在发布机 _secrets 目录，不入库 */
     const val PUBLIC_KEY_B64 = "jgd1JZFae1hYSf7uSxLjXtRkBY5uAIlAwYeb6VmzQYk="

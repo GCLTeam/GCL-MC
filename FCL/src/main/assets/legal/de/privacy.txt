@@ -76,6 +76,6 @@ Diese Erklärung kann aktualisiert werden, wenn sich die Funktionen von GCL änd
 9. Kontakt
 
 Wenn Sie Fragen zu dieser Erklärung haben, wenden Sie sich bitte an uns:
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues
 
 Diese Erklärung ist in mehreren Sprachen verfügbar. Bei Abweichungen zwischen den Sprachfassungen ist die Fassung in vereinfachtem Chinesisch maßgeblich.

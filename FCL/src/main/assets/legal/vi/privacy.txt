@@ -76,6 +76,6 @@ Chính sách này có thể được cập nhật khi các tính năng của GCL
 9. Liên hệ
 
 Nếu bạn có thắc mắc về chính sách này, vui lòng liên hệ với chúng tôi tại:
-https://github.com/x778891/GCL/issues
+https://github.com/GCLTeam/GCL-MC/issues
 
 Chính sách này được cung cấp bằng nhiều ngôn ngữ. Nếu các phiên bản ngôn ngữ có sự khác biệt, phiên bản tiếng Trung giản thể sẽ được ưu tiên.
