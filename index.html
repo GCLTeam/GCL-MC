@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark light">
-<title>GCL 1.7 — Minecraft，从这里开始。</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="GCL">
+<title>GCL 1.7.5 — Minecraft，从这里开始。</title>
 <style>
 :root{
   --black:#000;--ink:#f5f5f7;--gray:#86868b;--gray2:#a1a1a6;--blue:#2997ff;--link:#0066cc;
@@ -262,6 +268,49 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
   .foot-cols{grid-template-columns:1fr 1fr;gap:26px 32px}
   .d-only{display:none}
 }
+
+/* GCL 1.7.5：竖屏 / 刘海屏 / 小屏适配 */
+@supports(padding:max(0px)){
+  #nav{padding-top:env(safe-area-inset-top);height:calc(48px + env(safe-area-inset-top));padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  .m-menu{top:calc(48px + env(safe-area-inset-top));padding-left:max(22px,env(safe-area-inset-left));padding-right:max(22px,env(safe-area-inset-right))}
+  .hero{padding-top:calc(48px + env(safe-area-inset-top))}
+  .foot{padding-bottom:max(28px,env(safe-area-inset-bottom))}
+  .modal-back{padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
+}
+@media(max-width:520px){
+  .wrap{padding-left:18px;padding-right:18px}
+  .nav-inner{padding:0 14px}
+  .hero-inner{padding-left:18px;padding-right:18px}
+  .hero h1{font-size:clamp(38px,12.4vw,56px);letter-spacing:-1.2px;overflow-wrap:anywhere}
+  .hero-product{padding:0 10px}
+  .statement{padding:84px 18px}
+  .statement h2,.sec-head h2{font-size:clamp(30px,8.8vw,44px);letter-spacing:-.8px}
+  .sec-head p,.statement p{font-size:16px}
+  .dl{padding:76px 0 64px}
+  .dl-card{margin-left:10px;margin-right:10px}
+  .dl-seg{max-width:calc(100vw - 64px);overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .dl-seg button{padding:0 16px;flex:0 0 auto}
+  .dl-body{padding:22px 16px;gap:16px}
+  .dl-info{min-width:0;width:100%}
+  .dl-info h3{font-size:18px;word-break:break-all}
+  .dl-hash code{font-size:11px;word-break:break-all}
+  .specs{padding-left:4px;padding-right:4px}
+  .faq{padding-left:18px;padding-right:18px}
+  .foot-cols{grid-template-columns:1fr}
+  .three-col,.v16-grid{gap:22px}
+  .immersive{height:auto;min-height:0;padding:72px 18px}
+  .feature{padding:76px 0}
+  .showcase{padding:76px 0 70px}
+  .product-frame,.feature-shot,.dl-card{max-width:100%}
+  .modal{padding:22px 18px 20px;border-radius:20px}
+  .m-menu a,.btn-primary,.btn-dark{min-height:44px}
+  code,pre{white-space:pre-wrap;word-break:break-all}
+}
+@media(max-width:360px){
+  .hero h1{font-size:34px}
+  .dl-seg button{padding:0 12px;font-size:12.5px}
+  .btn-dark{font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -370,7 +419,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
         <div class="v16-card"><h3>外观与贴图</h3><p>自定义皮肤、图腾、披风、鞘翅与潜影盒贴图。可导入图片、内置 16×16 像素画板，一键生成资源包。</p></div>
         <div class="v16-card"><h3>版本与模组</h3><p>给本地版本起别名并识别 Fabric、Quilt、Forge、NeoForge 加载器；按填写的名称、ID、版本号与介绍生成模组工程源码和构建脚本。</p></div>
         <div class="v16-card"><h3>全版本列表</h3><p>正式版、快照、远古版本与社区项目集中浏览，支持搜索与筛选；列表拉取后缓存，离线也能看。</p></div>
-        <div class="v16-card"><h3>更新提醒</h3><p>主页自动检查 GCL 新版本，发现更新时显示横幅，点一下即可前往发布页。旧版从 1.5.0 直升 1.7.0。</p></div>
+        <div class="v16-card"><h3>更新提醒</h3><p>主页自动检查 GCL 新版本，发现更新时显示横幅，点一下即可前往发布页。旧版从 1.5.0 直升 1.7.5。</p></div>
       </div>
     </div>
   </section>
@@ -388,6 +437,24 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
         <h2 class="reveal">顺手，<br>再进一步。</h2>
         <p class="reveal">统一版本数据层，增加文件夹管理、永远最新版本存档、悬浮球与设置主页。版本号采用语义化＋构建号：1.7.0+17000。</p>
         <div class="reveal"><a class="link-blue" href="#download">下载 GCL 1.7 <span>›</span></a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="light" id="new175" style="padding:96px 0 72px">
+    <div class="wrap">
+      <div class="sec-head center">
+        <div class="eyebrow dark reveal">GCL 1.7.5 · 修补</div>
+        <h2 class="reveal">五个老毛病，<br>一次修完。</h2>
+        <p class="reveal">1.7.5 不堆新功能，只把用起来别扭的地方逐个理顺。</p>
+      </div>
+      <div class="v16-grid reveal" style="margin-top:44px">
+        <div class="v16-card"><h3>图标重做</h3><p>自适应图标改为透明底白 G，不再露白边、双圆角；底色固定品牌蓝，不随系统壁纸变色。官网补齐浏览器标签图标与手机主屏图标。</p></div>
+        <div class="v16-card"><h3>竖屏适配</h3><p>全部页面接入状态栏、挖孔与手势条留白；竖屏下底部标签栏不再盖住列表最后一项；官网在刘海屏与 360px 小屏上不再横向溢出。</p></div>
+        <div class="v16-card"><h3>文案去旧名</h3><p>14 个语言的界面与协议提示清理 132 处旧启动器名称；关于页改为正式项目介绍，GPL 上游署名保留在关于页与许可页。</p></div>
+        <div class="v16-card"><h3>按键与点击</h3><p>主页返回改为再按一次退出；二级页返回回到进入前的标签；标签栏与分段控件边缘也能点中；键盘弹出不再挡住输入框，回车可收起键盘。</p></div>
+        <div class="v16-card"><h3>链接体检</h3><p>Horizon 卡片改回官方站点；停用会把用户引去装旧启动器的更新源，统一走 GCL 自己的发布页；发布前自动扫描全部外链。</p></div>
+        <div class="v16-card"><h3>更新版本号</h3><p>版本 1.7.5（17050），Android 与 Windows 安装包由同一标签重新构建；详情见 GitHub Releases 更新说明。</p></div>
       </div>
     </div>
   </section>
@@ -419,9 +486,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
         <div class="dl-body">
           <div class="dl-info">
             <div class="dl-platform" id="dlPlatform">Android · arm64-v8a</div>
-            <h3 id="dlFile">GCL-1.7.0-arm64-v8a.apk</h3>
-            <p id="dlMeta">版本 1.7.0 · 90.4 MiB（94,745,509 字节）· 适用于 Android 9 及以上</p>
-            <div class="dl-hash"><span>SHA-256</span><code id="dlHash">10019a01eabc2049ab9d1c164619981cb3b3163608afc6be7b68338f6d001a07</code></div>
+            <h3 id="dlFile">GCL-1.7.5-arm64-v8a.apk</h3>
+            <p id="dlMeta">版本 1.7.5 · 90.0 MiB（94,379,393 字节）· 适用于 Android 9 及以上</p>
+            <div class="dl-hash"><span>SHA-256</span><code id="dlHash">dc4ba8ab4d9bdba2146311541c99286d3507431410e145536c721d434906acb7</code></div>
           </div>
           <button class="btn-dark" id="dlBtn"><svg class="svg" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11.5L12 16l4.5-4.5M5 20h14"></path></svg>下载安装包</button>
         </div>
@@ -457,7 +524,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
         </div>
         <div class="faq-item">
           <button class="faq-q">GCL 1.7 安装包从哪里下载？<span>+</span></button>
-          <div class="faq-a"><p>Android APK 与 Windows MSI 通过 GitHub Releases 的 v1.7.0 版本发布，页面下载按钮会跳转到对应安装包；macOS 暂未提供 DMG，可在 GitHub 查看 Tauri 2 桌面端源码自行构建。</p></div>
+          <div class="faq-a"><p>Android APK 与 Windows MSI 通过 GitHub Releases 的 v1.7.5 版本发布，页面下载按钮会跳转到对应安装包；macOS 暂未提供 DMG，可在 GitHub 查看 Tauri 2 桌面端源码自行构建。</p></div>
         </div>
       </div>
     </div>
@@ -490,9 +557,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
       <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
     </div>
     <p>GCL 1.7 安装包已发布到 GitHub Releases。点击下方按钮前往下载，文件大小与 SHA-256 见上方信息。</p>
-    <div class="modal-file"><b id="mFile">GCL-1.7.0-arm64-v8a.apk</b><br><span id="mMeta">版本 1.7.0 · 90.4 MiB（94,745,509 字节）· 适用于 Android 9 及以上</span><br><span id="mHash">10019a01eabc2049ab9d1c164619981cb3b3163608afc6be7b68338f6d001a07</span><br><span id="mStatus">状态：已发布 · v1.7.0</span></div>
+    <div class="modal-file"><b id="mFile">GCL-1.7.5-arm64-v8a.apk</b><br><span id="mMeta">版本 1.7.5 · 90.0 MiB（94,379,393 字节）· 适用于 Android 9 及以上</span><br><span id="mHash">dc4ba8ab4d9bdba2146311541c99286d3507431410e145536c721d434906acb7</span><br><span id="mStatus">状态：已发布 · v1.7.5</span></div>
     <div class="modal-btns">
-      <a class="dark" id="mLink" href="https://github.com/x778891/GCL/releases/download/v1.7.0/GCL-1.7.0-arm64-v8a.apk" target="_blank" rel="noopener">下载安装包 ↗</a>
+      <a class="dark" id="mLink" href="https://github.com/x778891/GCL/releases/download/v1.7.5/GCL-1.7.5-arm64-v8a.apk" target="_blank" rel="noopener">下载安装包 ↗</a>
       <button class="soft" id="modalOk">知道了</button>
     </div>
     <div class="modal-note">下载将前往 GitHub Releases 官方仓库</div>
@@ -518,9 +585,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offse
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const PLATFORMS={
-  android:{p:'Android · arm64-v8a',f:'GCL-1.7.0-arm64-v8a.apk',m:'版本 1.7.0 · 90.4 MiB（94,745,509 字节）· 适用于 Android 9 及以上',h:'10019a01eabc2049ab9d1c164619981cb3b3163608afc6be7b68338f6d001a07',n:'安装包已发布到 GitHub Releases，下载前可核对 SHA-256。',u:'https://github.com/x778891/GCL/releases/download/v1.7.0/GCL-1.7.0-arm64-v8a.apk',b:'下载安装包'},
-  windows:{p:'Windows · x64',f:'GCL-Desktop-1.7.0-x64.msi',m:'版本 1.7.0 · 3.26 MiB（3,416,064 字节）· 适用于 Windows 10 / 11 x64',h:'c54e1326e165d088ed7a4f298a525db30df5d14b19b12917854a32adb0032d8b',n:'Windows 安装包由 GitHub Actions 构建并发布到 GitHub Releases。',u:'https://github.com/x778891/GCL/releases/download/v1.7.0/GCL-Desktop-1.7.0-x64.msi',b:'下载安装包'},
-  macos:{p:'macOS · 源码',f:'暂未提供 macOS 安装包',m:'版本 1.7.0 · Tauri 2 桌面端源码',h:'暂未提供预构建 DMG',n:'macOS 版本保留 Tauri 2 源码能力，暂未提供 DMG；可在 GitHub 查看源码自行构建。',u:'https://github.com/x778891/GCL/tree/main/desktop',b:'查看桌面端源码'}
+  android:{p:'Android · arm64-v8a',f:'GCL-1.7.5-arm64-v8a.apk',m:'版本 1.7.5 · 90.0 MiB（94,379,393 字节）· 适用于 Android 9 及以上',h:'dc4ba8ab4d9bdba2146311541c99286d3507431410e145536c721d434906acb7',n:'安装包已发布到 GitHub Releases，下载前可核对 SHA-256。',u:'https://github.com/x778891/GCL/releases/download/v1.7.5/GCL-1.7.5-arm64-v8a.apk',b:'下载安装包'},
+  windows:{p:'Windows · x64',f:'GCL-Desktop-1.7.5-x64.msi',m:'版本 1.7.5 · 3.26 MiB（3,416,064 字节）· 适用于 Windows 10 / 11 x64',h:'1a7b13f81dec078f721878d492c8ed739dfaaff85e3dd3c894e9a870dc100218',n:'Windows 安装包由 GitHub Actions 构建并发布到 GitHub Releases。',u:'https://github.com/x778891/GCL/releases/download/v1.7.5/GCL-Desktop-1.7.5-x64.msi',b:'下载安装包'},
+  macos:{p:'macOS · 源码',f:'暂未提供 macOS 安装包',m:'版本 1.7.5 · Tauri 2 桌面端源码',h:'暂未提供预构建 DMG',n:'macOS 版本保留 Tauri 2 源码能力，暂未提供 DMG；可在 GitHub 查看源码自行构建。',u:'https://github.com/x778891/GCL/tree/main/desktop',b:'查看桌面端源码'}
 };
 let platform='android', toastTimer=null, launchTimer=null;
 
@@ -573,7 +640,7 @@ function openModal(p){
   if(p) setPlatform(p);
   const d=PLATFORMS[platform];
   $('#mPlatform').textContent=d.p; $('#mFile').textContent=d.f; $('#mMeta').textContent=d.m; $('#mHash').textContent=d.h;
-  $('#mLink').href=d.u; $('#mLink').textContent=d.b+' ↗'; $('#mStatus').textContent=p==='macos'?'状态：未提供预构建包':'状态：已发布 · v1.7.0';
+  $('#mLink').href=d.u; $('#mLink').textContent=d.b+' ↗'; $('#mStatus').textContent=p==='macos'?'状态：未提供预构建包':'状态：已发布 · v1.7.5';
   modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
   document.documentElement.style.overflow='hidden';
 }
