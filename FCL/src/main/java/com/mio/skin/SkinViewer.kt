@@ -116,9 +116,27 @@ class SkinViewer @JvmOverloads constructor(
         if (visibility == View.VISIBLE) ensureRendering()
     }
 
+    /** 3D 绘画模式：单指触摸回调给绘制逻辑，不再旋转/回正；双指仍可捏合缩放 */
+    var paintMode: Boolean = false
+
+    /** 绘制回调：归一化坐标 nx∈[-1,1]（向右）、ny∈[-1,1]（向上），action 为 MotionEvent 动作码 */
+    var onPaintTouch: ((nx: Float, ny: Float, action: Int) -> Unit)? = null
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         try {
+            if (paintMode && event.pointerCount == 1 && width > 0 && height > 0) {
+                val nx = event.x / width * 2f - 1f
+                val ny = 1f - event.y / height * 2f
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE,
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        onPaintTouch?.invoke(nx, ny, event.actionMasked)
+                }
+                previousX = event.x
+                previousY = event.y
+                return true
+            }
             if (event.pointerCount == 1) {
                 val x = event.x
                 val y = event.y

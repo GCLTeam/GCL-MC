@@ -91,10 +91,10 @@ class GclLookUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(16), dp(10), dp(16), 0)
         }
-        actions.addView(actionBtn("新建并绘制", GclTheme.blue(c)) { openEditor() })
+        actions.addView(actionBtn("3D 绘制", GclTheme.blue(c)) { openPaint() })
         actions.addView(actionBtn("导入图片", GclTheme.green()) { main?.pickLookImage(current.key) })
         actions.addView(actionBtn("生成资源包", GclTheme.orange()) { buildPack() })
-        actions.addView(actionBtn("上传皮肤站", GclTheme.purple()) { openSkinStation() })
+        actions.addView(actionBtn("皮肤站网页", GclTheme.purple()) { openSkinStation() })
         col.addView(actions)
 
         hint = GclUi.text(c, "", 12f, GclTheme.tertiary(c)).apply {
@@ -153,51 +153,35 @@ class GclLookUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             }
         }
 
+    /** 打开 3D 绘画：皮肤/披风在 3D 玩家模型上画，图腾/鞘翅/潜影盒在立体贴图板上画（真实尺寸，可撤销/重做） */
+    private fun openPaint() {
+        val i = android.content.Intent(c, GclPaintActivity::class.java).putExtra("type", current.key)
+        (main ?: (c as? android.app.Activity))?.startActivity(i)
+    }
+
+    /** 皮肤站上传：现实现不成立（Blessing Skin 无开放上传接口），按 S 定先改为打开皮肤站网页 */
     private fun openSkinStation() {
-        if (current != LookType.SKIN) { Toast.makeText(c, "先切到「皮肤」再上传", Toast.LENGTH_SHORT).show(); return }
-        val sp = c.getSharedPreferences("gcl_skin_station", Context.MODE_PRIVATE)
-        val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
-        fun input(hintText: String, value: String, isPwd: Boolean = false): android.widget.EditText =
-            android.widget.EditText(c).apply {
-                hint = hintText; setText(value); textSize = 14f
-                if (isPwd) inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            }
-        val eBase = input("皮肤站地址，如 https://littleskin.cn", sp.getString("base", "https://littleskin.cn") ?: "")
-        val eMail = input("账号（邮箱）", sp.getString("email", "") ?: "")
-        val ePwd = input("密码", "", true)
-        val eName = input("角色名", sp.getString("player", "") ?: "")
-        listOf(eBase, eMail, ePwd, eName).forEach { box.addView(it) }
-        AlertDialog.Builder(c).setTitle("上传皮肤到皮肤站").setView(box)
-            .setPositiveButton("上传") { _, _ ->
-                val files = GclV16.listLook(c, LookType.SKIN)
-                val active = GclV16.activeName(c, LookType.SKIN)
-                val f = files.firstOrNull { it.name == active } ?: files.firstOrNull()
-                if (f == null) { Toast.makeText(c, "当前没有皮肤贴图，请先新建或导入", Toast.LENGTH_SHORT).show(); return@setPositiveButton }
-                sp.edit().putString("base", eBase.text.toString()).putString("email", eMail.text.toString()).putString("player", eName.text.toString()).apply()
-                Toast.makeText(c, "正在上传…", Toast.LENGTH_SHORT).show()
-                Thread {
-                    val msg = GclV16.uploadSkinToStation(eBase.text.toString(), eMail.text.toString(), ePwd.text.toString(), eName.text.toString(), f)
-                    (main ?: c as? android.app.Activity)?.runOnUiThread { Toast.makeText(c, msg, Toast.LENGTH_LONG).show() }
-                }.start()
-            }
-            .setNegativeButton("取消", null).show()
+        runCatching {
+            c.startActivity(android.content.Intent(c, com.tungsten.fcl.activity.WebActivity::class.java)
+                .putExtra("url", "https://littleskin.cn/"))
+        }.onFailure { Toast.makeText(c, "无法打开皮肤站网页", Toast.LENGTH_SHORT).show() }
     }
 
     fun refresh() {
         if (!::listCol.isInitialized) return
         val t = current
         hint.text = when (t) {
-            LookType.SKIN -> "皮肤：64×64，账号外观库使用（可在账号页/皮肤站使用；不走资源包）。画板为 16×16 像素格，保存时自动放大到 64×64。"
-            LookType.CAPE -> "披风：64×32，账号外观库使用（需账号皮肤服务支持；不走资源包）。画板 16×16 像素格，保存自动放大。"
-            LookType.TOTEM -> "图腾：16×16，生成资源包后写入物品不死图腾贴图，放到 .minecraft/resourcepacks/。"
-            LookType.ELYTRA -> "鞘翅：64×32，生成资源包后写入鞘翅实体内皮贴图。画板 16×16 像素格，保存自动放大。"
-            LookType.SHULKER -> "潜影盒：64×64，生成资源包后写入潜影盒贴图（默认替换紫色潜影盒）。"
+            LookType.SKIN -> "皮肤：64×64，在 3D 模型上直接画（经典/纤细模型、动作切换），保存即设为当前，账号外观库使用。"
+            LookType.CAPE -> "披风：64×32，在 3D 模型披风上直接画，保存即设为当前。"
+            LookType.TOTEM -> "图腾：16×16，立体贴图板上绘制；生成资源包后写入物品不死图腾贴图，放到 .minecraft/resourcepacks/。"
+            LookType.ELYTRA -> "鞘翅：64×32，立体贴图板上绘制；生成资源包后写入鞘翅实体贴图。"
+            LookType.SHULKER -> "潜影盒：64×64，立体贴图板上绘制；生成资源包后写入潜影盒贴图（默认替换紫色潜影盒）。"
         }
         listCol.removeAllViews()
         val files = GclV16.listLook(c, t)
         val active = GclV16.activeName(c, t)
         if (files.isEmpty()) {
-            listCol.addView(GclUi.text(c, "还没有贴图。点「新建并绘制」自己画一张，或点「导入图片」。" + "${if (t == LookType.TOTEM || t == LookType.SHULKER) "" else ""} 尺寸：${t.w}×${t.h}", 14f, GclTheme.secondary(c)).apply {
+            listCol.addView(GclUi.text(c, "还没有贴图。点「3D 绘制」自己画一张，或点「导入图片」。" + "${if (t == LookType.TOTEM || t == LookType.SHULKER) "" else ""} 尺寸：${t.w}×${t.h}", 14f, GclTheme.secondary(c)).apply {
                 maxLines = 3
             })
             return

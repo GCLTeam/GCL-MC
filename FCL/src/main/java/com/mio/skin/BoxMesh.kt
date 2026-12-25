@@ -24,6 +24,15 @@ class BoxMesh(
 ) {
     val vertexCount = 36
 
+    /** 命中测试用的盒体半尺寸与六面 UV 像素矩形（顺序同 build 内 faces：前/后/右/左/上/下，[u1,v1,u2,v2]） */
+    var hx = 0f
+        private set
+    var hy = 0f
+        private set
+    var hz = 0f
+        private set
+    val faceUvs = Array(6) { FloatArray(4) }
+
     private var positions = FloatArray(vertexCount * 3)
     private var uvs = FloatArray(vertexCount * 2)
     private var vboPositions = 0
@@ -56,9 +65,9 @@ class BoxMesh(
         tw: Float, th: Float,
         uw: Float, uh: Float, ud: Float
     ) {
-        val hx = sizeX / 2f
-        val hy = sizeY / 2f
-        val hz = sizeZ / 2f
+        hx = sizeX / 2f
+        hy = sizeY / 2f
+        hz = sizeZ / 2f
         // 每面 12 个分量（左上/右上/左下/右下四角 xyz）+ 4 个分量（UV 矩形 u1,v1,u2,v2，图片像素坐标）
         // 面顺序：前(+Z)、后(-Z)、右(-X)、左(+X)、上(+Y)、下(-Y)，
         // UV 矩形偏移遵循 Minecraft 皮肤规范（同 skinview3d setUVs，宽高深用 UV 尺寸）：
@@ -89,6 +98,9 @@ class BoxMesh(
                 u + uw + ud, v, u + uw * 2 + ud, v + ud
             )
         )
+        for (fi in 0 until 6) {
+            System.arraycopy(faces[fi], 12, faceUvs[fi], 0, 4)
+        }
         var vi = 0
         var ti = 0
         for (face in faces) {

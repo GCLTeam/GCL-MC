@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.opengl.GLES20
 import android.opengl.GLUtils
 import android.opengl.Matrix
+import kotlin.math.abs
+import kotlin.math.floor
 import android.widget.Toast
 import com.tungsten.fclcore.task.Schedulers
 import com.tungsten.fclcore.util.skin.InvalidSkinException
@@ -91,6 +93,28 @@ class SkinRenderer(context: Context) {
 
     @Volatile
     private var pendingHasUpdate = false
+
+    // ---- 3D 绘画：最近一帧的拾取快照（渲染线程写、UI 线程读）----
+    class PickEntry(
+        val matrix: FloatArray,
+        val box: BoxMesh,
+        val target: Int
+    )
+
+    class PickSnapshot(
+        val invPv: FloatArray,
+        val entries: List<PickEntry>
+    )
+
+    class PickHit(val target: Int, val x: Int, val y: Int)
+
+    @Volatile
+    var pickSnapshot: PickSnapshot? = null
+        private set
+
+    private var snapEntries = ArrayList<PickEntry>()
+    private var viewportW = 1
+    private var viewportH = 1
 
     init {
         // 初始默认皮肤 alex 为 slim 布局，模型须与之匹配，否则手臂贴图采样到透明区域
@@ -183,6 +207,8 @@ class SkinRenderer(context: Context) {
     }
 
     fun onSurfaceChanged(width: Int, height: Int) {
+        viewportW = width
+        viewportH = height
         // surface 尺寸为 0 时开不出有效 viewport，宽高比还会污染投影矩阵，跳过等下一个有效尺寸
         if (width <= 0 || height <= 0) {
             return
@@ -257,16 +283,142 @@ class SkinRenderer(context: Context) {
         Matrix.rotateM(wrapperMatrix, 0, rotationY, 0f, 1f, 0f)
 
         GLES20.glUseProgram(program)
+        snapEntries.clear()
         if (skinTextureId != 0) {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, skinTextureId)
             for (part in model.skinParts) {
-                drawPart(part)
+                drawPart(part, 0)
             }
         }
         if (capeTextureId != 0) {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, capeTextureId)
-            drawPart(model.cape)
+            drawPart(model.cape, 1)
         }
+        val inv = FloatArray(16)
+        if (Matrix.invertM(inv, 0, pvMatrix, 0)) {
+            pickSnapshot = PickSnapshot(inv, ArrayList(snapEntries))
+        }
+    }
+
+    /**
+     * 3D 绘画用：直接替换纹理位图（已是目标尺寸 64×64 皮肤 / 64×32 披风），跳过格式归一化。
+     * 须在 UI 线程调用；[slim] 为当前手臂模型。
+     */
+    fun paintUpdate(skin: Bitmap?, cape: Bitmap?, slim: Boolean) {
+        texture = arrayOf(skin, cape)
+        pendingSkin = skin
+        pendingCape = cape
+        pendingSlim = slim
+        pendingHasUpdate = true
+    }
+
+    /**
+     * 屏幕归一化坐标（[-1,1]，x 向右、y 向上）射线拾取：返回最近命中面的贴图像素。
+     * UI 线程调用，读取最近一帧快照；未命中返回 null。
+     */
+    fun pick(nx: Float, ny: Float): PickHit? {
+        val snap = pickSnapshot ?: return null
+        val near = unproject(snap.invPv, nx, ny, -1f)
+        val far = unproject(snap.invPv, nx, ny, 1f)
+        var ox = near[0]; var oy = near[1]; var oz = near[2]
+        var dx = far[0] - near[0]; var dy = far[1] - near[1]; var dz = far[2] - near[2]
+        var bestT = Float.MAX_VALUE
+        var best: PickHit? = null
+        val inv = FloatArray(16)
+        for (e in snap.entries) {
+            if (!Matrix.invertM(inv, 0, e.matrix, 0)) continue
+            // 射线起点/方向转入网格局部空间
+            val lo = transformPoint(inv, ox, oy, oz)
+            val ld = transformDir(inv, dx, dy, dz)
+            val b = e.box
+            val hit = rayBox(lo, ld, b.hx, b.hy, b.hz) ?: continue
+            if (hit[0] < bestT) {
+                bestT = hit[0]
+                val face = hit[1].toInt()
+                val px = localToTexel(b, face, hit[2], hit[3], hit[4])
+                if (px != null) best = PickHit(e.target, px[0], px[1])
+            }
+        }
+        return best
+    }
+
+    private fun unproject(invPv: FloatArray, nx: Float, ny: Float, nz: Float): FloatArray {
+        val v = floatArrayOf(nx, ny, nz, 1f)
+        val out = FloatArray(4)
+        Matrix.multiplyMV(out, 0, invPv, 0, v, 0)
+        val w = if (out[3] != 0f) 1f / out[3] else 1f
+        return floatArrayOf(out[0] * w, out[1] * w, out[2] * w)
+    }
+
+    private fun transformPoint(m: FloatArray, x: Float, y: Float, z: Float): FloatArray {
+        val out = FloatArray(4)
+        Matrix.multiplyMV(out, 0, m, 0, floatArrayOf(x, y, z, 1f), 0)
+        return floatArrayOf(out[0], out[1], out[2])
+    }
+
+    private fun transformDir(m: FloatArray, x: Float, y: Float, z: Float): FloatArray {
+        val out = FloatArray(4)
+        Matrix.multiplyMV(out, 0, m, 0, floatArrayOf(x, y, z, 0f), 0)
+        return floatArrayOf(out[0], out[1], out[2])
+    }
+
+    /** 射线与轴对齐盒求交：返回 [t, face, lx, ly, lz]，未命中 null */
+    private fun rayBox(o: FloatArray, d: FloatArray, hx: Float, hy: Float, hz: Float): FloatArray? {
+        var tmin = -Float.MAX_VALUE
+        var tmax = Float.MAX_VALUE
+        var axis = -1
+        var sign = 0
+        val mins = floatArrayOf(-hx, -hy, -hz)
+        val maxs = floatArrayOf(hx, hy, hz)
+        for (i in 0 until 3) {
+            if (abs(d[i]) < 1e-8f) {
+                if (o[i] < mins[i] || o[i] > maxs[i]) return null
+            } else {
+                var t1 = (mins[i] - o[i]) / d[i]
+                var t2 = (maxs[i] - o[i]) / d[i]
+                var s = -1
+                if (t1 > t2) { val tmp = t1; t1 = t2; t2 = tmp; s = 1 }
+                if (t1 > tmin) { tmin = t1; axis = i; sign = s }
+                if (t2 < tmax) tmax = t2
+                if (tmin > tmax) return null
+            }
+        }
+        if (tmax < 0f || axis < 0) return null
+        val t = if (tmin >= 0f) tmin else tmax
+        val x = o[0] + d[0] * t
+        val y = o[1] + d[1] * t
+        val z = o[2] + d[2] * t
+        // 面序号同 BoxMesh：前(+Z)=0 后(-Z)=1 右(-X)=2 左(+X)=3 上(+Y)=4 下(-Y)=5
+        val face = when (axis) {
+            2 -> if (sign < 0) 1 else 0
+            0 -> if (sign < 0) 2 else 3
+            else -> if (sign < 0) 5 else 4
+        }
+        return floatArrayOf(t, face.toFloat(), x, y, z)
+    }
+
+    /** 局部命中点按该面 UV 矩形映射到贴图像素；落在矩形外（透明留白区）返回 null */
+    private fun localToTexel(b: BoxMesh, face: Int, x: Float, y: Float, z: Float): IntArray? {
+        val hx = b.hx; val hy = b.hy; val hz = b.hz
+        if (hx <= 0f || hy <= 0f || hz <= 0f) return null
+        var fu = 0f
+        var fv = 0f
+        when (face) {
+            0 -> { fu = (x + hx) / (2 * hx); fv = (hy - y) / (2 * hy) }
+            1 -> { fu = (hx - x) / (2 * hx); fv = (hy - y) / (2 * hy) }
+            2 -> { fu = (z + hz) / (2 * hz); fv = (hy - y) / (2 * hy) }
+            3 -> { fu = (hz - z) / (2 * hz); fv = (hy - y) / (2 * hy) }
+            4 -> { fu = (x + hx) / (2 * hx); fv = (z + hz) / (2 * hz) }
+            5 -> { fu = (x + hx) / (2 * hx); fv = (z + hz) / (2 * hz) }
+        }
+        fu = fu.coerceIn(0f, 0.9999f)
+        fv = fv.coerceIn(0f, 0.9999f)
+        val r = b.faceUvs[face]
+        val u = r[0] + (r[2] - r[0]) * fu
+        val v = r[1] + (r[3] - r[1]) * fv
+        val ix = floor(u).toInt()
+        val iy = floor(v).toInt()
+        return intArrayOf(ix.coerceAtLeast(0), iy.coerceAtLeast(0))
     }
 
     // ---- 内部实现 ----
@@ -290,7 +442,7 @@ class SkinRenderer(context: Context) {
         return (if (wrapped < 0f) wrapped + 360f else wrapped) - 180f
     }
 
-    private fun drawPart(part: PlayerModel.Part) {
+    private fun drawPart(part: PlayerModel.Part, target: Int) {
         for ((index, mesh) in part.meshes.withIndex()) {
             // wrapper 旋转 → 部件挂点 → 部件旋转（XYZ 顺序，同 three.js）→ pivot → 网格偏移
             System.arraycopy(wrapperMatrix, 0, modelMatrix, 0, 16)
@@ -322,6 +474,9 @@ class SkinRenderer(context: Context) {
             Matrix.translateM(modelMatrix, 0, part.pivotX, part.pivotY, part.pivotZ)
             Matrix.translateM(modelMatrix, 0, mesh.offsetX, mesh.offsetY, mesh.offsetZ)
 
+            if (target == 1 || index == 0 || overlayEnabled) {
+                snapEntries.add(PickEntry(modelMatrix.clone(), mesh.box, target))
+            }
             val solid = if (index == 1 && overlayEnabled) part.solidLayer else null
             if (solid != null) {
                 // 体素立方体先画（写深度，方向光照）。体素空间 x/z 与部件局部空间反向
@@ -404,9 +559,11 @@ class SkinRenderer(context: Context) {
         pendingSkin?.let {
             skinTextureId = uploadTexture(skinTextureId, it)
             // 用皮肤像素重建体素化第二层（3D 皮肤层开启时的实心渲染网格）
-            val pixels = IntArray(it.width * it.height)
-            it.getPixels(pixels, 0, it.width, 0, 0, it.width, it.height)
-            model.rebuildSolidLayers(pixels, it.width)
+            if (overlayEnabled) {
+                val pixels = IntArray(it.width * it.height)
+                it.getPixels(pixels, 0, it.width, 0, 0, it.width, it.height)
+                model.rebuildSolidLayers(pixels, it.width)
+            }
         }
         pendingSkin = null
         val cape = pendingCape

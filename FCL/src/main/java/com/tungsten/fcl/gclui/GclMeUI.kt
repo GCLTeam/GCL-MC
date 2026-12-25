@@ -124,6 +124,10 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         ) {
             main()?.openFolders()
         })
+        g1.addView(GclKit.divider(c, 58))
+        g1.addView(GclKit.row(c, "外观与贴图", "皮肤与披风 3D 绘画，图腾/鞘翅/潜影盒", R.drawable.ic_gcl_brush, GclTheme.iconBg(), Color.WHITE) {
+            main()?.openLook()
+        })
         col.addView(g1)
 
         // ---------------- 游玩体验 ----------------
