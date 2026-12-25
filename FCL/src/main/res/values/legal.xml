@@ -9,11 +9,11 @@
     <string name="legal_document_dir">en</string>
     <string name="legal_eula">User Agreement</string>
     <string name="legal_privacy">Privacy Policy</string>
-    <string name="legal_summary">Before you start, please read the User Agreement and the Privacy Policy on the left. Tapping Agree and Continue means that you have read and agree to both documents. FCL does not request any permission or connect to the internet before you agree. You can review both documents or withdraw your consent at any time in Settings &gt; About.</string>
+    <string name="legal_summary">Before you start, please read the User Agreement and the Privacy Policy on the left. Tapping Agree and Continue means that you have read and agree to both documents. GCL does not request any permission or connect to the internet before you agree. You can review both documents or withdraw your consent at any time in Settings &gt; About.</string>
     <string name="legal_agree">Agree and Continue</string>
     <string name="legal_disagree">Disagree and Exit</string>
-    <string name="legal_load_failed">Failed to load this document. Please reinstall FCL.</string>
+    <string name="legal_load_failed">Failed to load this document. Please reinstall GCL.</string>
     <string name="legal_withdraw">Withdraw Consent</string>
-    <string name="legal_withdraw_confirm">After you withdraw consent, FCL exits immediately and asks for your consent again the next time it starts. Game files, accounts and settings on this device are not deleted. To delete them, clear the data of FCL in system settings or uninstall FCL.</string>
+    <string name="legal_withdraw_confirm">After you withdraw consent, GCL exits immediately and asks for your consent again the next time it starts. Game files, accounts and settings on this device are not deleted. To delete them, clear the data of GCL in system settings or uninstall GCL.</string>
     <string name="legal_withdraw_positive">Withdraw and Exit</string>
 </resources>
