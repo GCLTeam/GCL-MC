@@ -1,0 +1,249 @@
+package com.tungsten.fcl.gclui
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.tungsten.fcl.R
+import com.tungsten.fcl.activity.MainActivity
+import com.tungsten.fcl.setting.Profiles
+import java.io.File
+
+/**
+ * 版本详情推入页（v17 #detail）：主视觉封面 + 玻璃圆返回键、苦力怕标题区、
+ * 属性标签、白色「启动游戏 / 获取并启动」大按钮、真实信息行（上次游玩 / 占用空间）与操作分组
+ * （版本设置 / 模组管理 / 资源包 / 光影 / 存档 / 日志 / 删除实例）。
+ */
+class GclDetailPage(activity: MainActivity, private val versionId: String) : GclPushPage(activity) {
+    private val main = Handler(Looper.getMainLooper())
+    private var item: GclData.VersionItem? = null
+    private lateinit var col: LinearLayout
+    private var sizeLabel: TextView? = null
+    private var lastPlayLabel: TextView? = null
+
+    override fun createView(): View {
+        val rootScroll = scrollPage(buildContent())
+        buildAll()
+        return rootScroll
+    }
+
+    private fun dp(v: Int): Int = GclTheme.dp(c, v)
+
+    private fun buildContent(): View {
+        col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        return col
+    }
+
+    private fun buildAll() {
+        val loaded = runCatching { GclData.find(c, versionId) }.getOrNull()
+            ?: GclData.itemOf(versionId, GclData.cachedManifest(c).firstOrNull { it.id == versionId })
+        item = loaded
+        val it0 = loaded
+
+        // ---------------- 封面 + 返回圆钮 ----------------
+        val heroH = statusBarH() + dp(232)
+        val hero = FrameLayout(c).apply {
+            clipChildren = true
+            background = GclTheme.rounded(0xFF141416.toInt(), 0f)
+        }
+        hero.addView(ImageView(c).apply {
+            setImageResource(it0.imgRes)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        hero.addView(View(c).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0x33000000, 0x00000000, 0xB3000000.toInt(), 0xFF000000.toInt())
+            )
+        }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val back = GclGlassIconButton(c).apply {
+            setIcon(R.drawable.ic_gcl_back, GclTheme.label(c))
+            setOnClickListener { GclRouter.pop() }
+        }
+        hero.addView(back, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP or Gravity.START).apply {
+            leftMargin = dp(16)
+            topMargin = statusBarH() + dp(6)
+        })
+        col.addView(hero, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, heroH))
+
+        // ---------------- 黑色圆角内容面板 ----------------
+        val body = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(Color.BLACK)
+                cornerRadii = floatArrayOf(dp(28).toFloat(), dp(28).toFloat(), dp(28).toFloat(), dp(28).toFloat(), 0f, 0f, 0f, 0f)
+            }
+            setPadding(0, dp(20), 0, dp(34))
+        }
+        col.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = -dp(28)
+        })
+
+        // 标题区
+        val head = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), 0, dp(16), 0)
+        }
+        head.addView(GclKit.creeper(c, 54), LinearLayout.LayoutParams(dp(54), dp(54)))
+        val ht = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(13), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        ht.addView(GclKit.text(c, if (it0.type == 3) it0.name else "Minecraft ${it0.name}", 24f, GclTheme.label(c), 700, 2))
+        ht.addView(GclKit.text(c, it0.meta, 13.5f, GclTheme.secondary(c)).apply { setPadding(0, dp(2), 0, 0) })
+        head.addView(ht)
+        body.addView(head)
+
+        // 属性标签（横向滚动）
+        val chipRow = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(16), dp(12), dp(16), 0)
+        }
+        it0.chips.forEachIndexed { i, s ->
+            chipRow.addView(GclKit.text(c, s, 12.5f, GclTheme.secondary(c), 500).apply {
+                background = GclTheme.rounded(0x2E767680, dp(10).toFloat())
+                setPadding(dp(10), dp(5), dp(10), dp(5))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                if (i > 0) marginStart = dp(7)
+            })
+        }
+        body.addView(HorizontalScrollView(c).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(chipRow)
+        })
+
+        // 启动大按钮
+        val play = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = GclTheme.ripple(GclTheme.rounded(Color.WHITE, dp(18).toFloat()), 0x22000000)
+            isClickable = true
+            setOnClickListener {
+                it.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                GclRouter.openLaunch(it0)
+            }
+        }
+        play.addView(GclKit.icon(c, R.drawable.ic_gcl_play, 19, Color.BLACK))
+        play.addView(GclKit.text(c, if (it0.installed) "启动游戏" else "获取并启动", 17f, Color.BLACK, 700).apply {
+            setPadding(dp(9), 0, 0, 0)
+        })
+        body.addView(play, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)).apply {
+            setMargins(dp(16), dp(16), dp(16), 0)
+        })
+
+        // 信息行（真实数据）
+        val info = GclKit.group(c, 18).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(dp(16), dp(12), dp(16), 0)
+            }
+        }
+        val lp1 = plainRow("上次游玩", GclData.formatLastPlayed(it0.lastPlayed))
+        lastPlayLabel = lp1.second
+        info.addView(lp1.first)
+        info.addView(GclKit.divider(c, 16))
+        val sp = plainRow("占用空间", "计算中…")
+        sizeLabel = sp.second
+        info.addView(sp.first)
+        body.addView(info)
+
+        // 操作分组 1
+        val g1 = group18()
+        g1.addView(GclKit.row(c, "版本设置", null, R.drawable.ic_gcl_sliders, GclTheme.iconBg(), Color.WHITE, minHeightDp = 52) {
+            GclRouter.openSettings(it0.name)
+        })
+        g1.addView(GclKit.divider(c, 58))
+        g1.addView(GclKit.row(c, "模组管理", null, R.drawable.ic_gcl_cube, GclTheme.iconBg2(), Color.WHITE, value = it0.mods.toString(), minHeightDp = 52) {
+            GclRouter.openMods(it0.id, it0.name)
+        })
+        g1.addView(GclKit.divider(c, 58))
+        g1.addView(GclKit.row(c, "资源包", null, R.drawable.ic_gcl_folder, GclTheme.iconBg2(), Color.WHITE, value = it0.packs.toString(), minHeightDp = 52) {
+            GclRouter.toast("资源包：${it0.packs} 个")
+        })
+        g1.addView(GclKit.divider(c, 58))
+        g1.addView(GclKit.row(c, "光影", null, R.drawable.ic_gcl_photo, GclTheme.iconBg2(), Color.WHITE, value = it0.shaders.toString(), minHeightDp = 52) {
+            GclRouter.toast("光影：${it0.shaders} 个")
+        })
+        body.addView(g1)
+
+        // 操作分组 2
+        val g2 = group18()
+        g2.addView(GclKit.row(c, "存档", null, R.drawable.ic_gcl_folder, GclTheme.iconBg2(), Color.WHITE,
+            value = "${it0.saves} 个世界", minHeightDp = 52) {
+            activity.openFolders()
+        })
+        g2.addView(GclKit.divider(c, 58))
+        g2.addView(GclKit.row(c, "日志与崩溃报告", null, R.drawable.ic_gcl_doc, GclTheme.iconBg2(), Color.WHITE, minHeightDp = 52) {
+            activity.openFolders()
+        })
+        body.addView(g2)
+
+        // 删除实例
+        val g3 = group18()
+        g3.addView(GclKit.text(c, "删除实例", 17f, GclTheme.red(), 500).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(15), 0, dp(15))
+            isClickable = true
+            setOnClickListener {
+                GclRouter.toast("请在管理版本页删除实例")
+                GclRouter.clearPush()
+                activity.openManage(it0.id)
+            }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        body.addView(g3)
+
+        // 后台统计目录占用
+        Thread {
+            val mb = runCatching {
+                val dir = Profiles.getSelectedProfile()?.repository?.getRunDirectory(it0.id)
+                if (dir != null && dir.exists()) dirSizeMb(dir) else -1L
+            }.getOrDefault(-1L)
+            main.post {
+                sizeLabel?.text = when {
+                    mb < 0 -> "—"
+                    mb >= 1024 -> "%.2f GB".format(mb / 1024f)
+                    else -> "${mb} MB"
+                }
+            }
+        }.start()
+    }
+
+    private fun plainRow(title: String, value: String): Pair<View, TextView> {
+        val row = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(13), dp(16), dp(13))
+        }
+        row.addView(GclKit.text(c, title, 16f, GclTheme.label(c), 400), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val v = GclKit.text(c, value, 15f, GclTheme.secondary(c), 400)
+        row.addView(v)
+        return row to v
+    }
+
+    private fun group18(): LinearLayout = GclKit.group(c, 18).apply {
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(dp(16), dp(12), dp(16), 0)
+        }
+    }
+
+    private fun dirSizeMb(dir: File): Long {
+        var total = 0L
+        runCatching {
+            dir.walkTopDown().maxDepth(3).forEach { if (it.isFile) total += it.length() }
+        }
+        return total / (1024 * 1024)
+    }
+}

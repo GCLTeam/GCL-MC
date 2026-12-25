@@ -127,6 +127,7 @@ class MainActivity : FCLActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         sharedPreferences = getSharedPreferences("launcher", MODE_PRIVATE)
         setContentView(binding.root)
+        com.tungsten.fcl.gclui.GclRouter.attach(this, binding.root)
         GclTheme.applySystemBars(window, this)
         lastDark = GclTheme.dark(this)
         ThemeEngine.getInstance().addRefreshListener(themeRefreshListener)
@@ -234,20 +235,11 @@ class MainActivity : FCLActivity() {
         binding.tabBar.listener = object : com.tungsten.fcl.gclui.GclTabBar.Listener {
             override fun onTabSelected(index: Int) = openTab(index)
         }
-        // iOS 26 悬浮圆形搜索按钮：点按轻微回弹 + 触觉反馈，进入全局搜索与下载（真实下载页）
-        binding.tabSearch.imageTintList = android.content.res.ColorStateList.valueOf(GclTheme.label(this))
-        binding.tabSearch.background = if (GclTheme.dark(this)) {
-            ContextCompat.getDrawable(this, R.drawable.bg_gcl_circle_glass)
-        } else {
-            GclTheme.roundedStroke(0xD9FFFFFF.toInt(), 0x14000000, GclTheme.dp(this, 1), GclTheme.dp(this, 28f))
-        }
+        // v17 悬浮圆形搜索钮（GclGlassIconButton：玻璃真模糊 + 回弹 + 触觉反馈），进入下载页
+        binding.tabSearch.setIcon(R.drawable.ic_gcl_search, GclTheme.label(this))
         binding.tabSearch.setOnClickListener { v ->
             v.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
-            v.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).withEndAction {
-                v.animate().scaleX(1f).scaleY(1f).setDuration(260)
-                    .setInterpolator(android.view.animation.OvershootInterpolator(2.2f)).start()
-                openDownloadPanel()
-            }.start()
+            openDownloadPanel()
         }
 
         pager.post {
@@ -302,6 +294,8 @@ class MainActivity : FCLActivity() {
     /** 底部四 tab：0 游戏 1 版本 2 站点 3 我的 */
     fun openTab(index: Int) {
         if (!::uiManager.isInitialized) return
+        com.tungsten.fcl.gclui.GclRouter.clearPush()
+        com.tungsten.fcl.gclui.GclRouter.resetScrollState()
         if (index in TAB_HOME..TAB_ME) lastTab = index
         val ui = when (index) {
             TAB_HOME -> uiManager.mainUI
@@ -355,6 +349,21 @@ class MainActivity : FCLActivity() {
             }
         }
         launchSelectedVersion()
+    }
+
+    /** v17：从启动面板/详情页打开真实安装页（指定版本） */
+    fun installVersionById(versionId: String) {
+        if (!::uiManager.isInitialized) return
+        runCatching {
+            val page = com.tungsten.fcl.ui.download.version.VersionInstallInfoPage(
+                this, com.tungsten.fcllibrary.component.ui.FCLPage.PAGE_ID_TEMP, versionId
+            )
+            uiManager.downloadUI.showTempPage(page)
+            uiManager.switchUI(uiManager.downloadUI)
+            binding.tabBar.setSelected(-1)
+        }.onFailure {
+            com.tungsten.fcl.gclui.GclRouter.toast("无法打开安装页：${it.message ?: "未知错误"}")
+        }
     }
 
     /** 兼容旧调用点（ProfileListAdapter）：新外壳没有全屏加载态 */
@@ -522,6 +531,7 @@ class MainActivity : FCLActivity() {
      * - 其余二级页（设置、文件夹、外观、全版本、下载、账号等）：回到进入它之前的那个 tab。
      */
     private fun handleBack() {
+        if (com.tungsten.fcl.gclui.GclRouter.onBack()) return
         if (!::uiManager.isInitialized) { finish(); return }
         val ui = uiManager.currentUI
         if (ui === null) { finish(); return }

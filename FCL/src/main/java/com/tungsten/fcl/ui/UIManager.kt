@@ -18,10 +18,10 @@ import com.tungsten.fcl.gclui.GclMeUI
 import com.tungsten.fcl.gclui.GclSettingsUI
 import com.tungsten.fcl.gclui.GclSitesUI
 import com.tungsten.fcl.gclui.GclVanillaUI
+import com.tungsten.fcl.gclui.GclVersionsUI
 import com.tungsten.fcl.ui.manage.ManageUI
 import com.tungsten.fcl.ui.multiplayer.MultiplayerUI
 import com.tungsten.fcl.ui.setting.SettingUI
-import com.tungsten.fcl.ui.version.VersionUI
 import com.tungsten.fcllibrary.component.ui.FCLBaseUI
 import com.tungsten.fcllibrary.component.ui.FCLCommonUI
 
@@ -50,7 +50,7 @@ class UIManager(val context: Context, val pager: ViewPager2) {
         { MultiplayerUI(context, R.layout.ui_multiplayer) },
         { SettingUI(context, R.layout.ui_setting) },
         { AccountUI(context, R.layout.ui_account) },
-        { VersionUI(context, R.layout.ui_version) },
+        { GclVersionsUI(context, R.layout.ui_gcl_page) },
         { GclSitesUI(context, R.layout.ui_gcl_page) },
         { GclMeUI(context, R.layout.ui_gcl_page) },
         { GclLookUI(context, R.layout.ui_gcl_page) },
@@ -102,7 +102,7 @@ class UIManager(val context: Context, val pager: ViewPager2) {
     val multiplayerUI: MultiplayerUI get() = getUI(4) as MultiplayerUI
     val settingUI: SettingUI get() = getUI(5) as SettingUI
     val accountUI: AccountUI get() = getUI(6) as AccountUI
-    val versionUI: VersionUI get() = getUI(7) as VersionUI
+    val versionUI: GclVersionsUI get() = getUI(7) as GclVersionsUI
     val sitesUI: GclSitesUI get() = getUI(8) as GclSitesUI
     val meUI: GclMeUI get() = getUI(9) as GclMeUI
     val lookUI: GclLookUI get() = getUI(10) as GclLookUI

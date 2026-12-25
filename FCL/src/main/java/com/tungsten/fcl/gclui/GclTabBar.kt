@@ -1,29 +1,28 @@
 package com.tungsten.fcl.gclui
 
-import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.drawable.Drawable
+import android.graphics.Color
 import android.util.AttributeSet
-import android.view.HapticFeedbackConstants
-import android.view.MotionEvent
+import android.view.Gravity
 import android.view.View
-import android.view.animation.OvershootInterpolator
-import androidx.core.content.ContextCompat
+import android.view.ViewGroup
+import android.view.animation.PathInterpolator
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import com.tungsten.fcl.R
 
+private fun dpi(context: Context, v: Float): Int = (v * context.resources.displayMetrics.density + 0.5f).toInt()
+
 /**
- * iOS 26 风格悬浮胶囊标签栏（GCL 1.5.0）：
- * 暗色液态玻璃底 + 顶部高光细线；选中项由弹簧感缓动滑块跟随（OvershootInterpolator），
- * 点击触发轻触觉反馈。四个 tab：游戏 / 版本 / 站点 / 我的。
+ * v17 底部 Tab 栏：玻璃胶囊（模糊背影 + 半透明底 + 细描边），
+ * 4 个图标＋文字项（游戏 / 版本 / 站点 / 我的），选中项有白色半透明胶囊滑块。
+ * 滚动时可由 GclRouter 调用 [setMinimized] 收起文字、只留图标。
  */
 class GclTabBar @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
-) : View(context, attrs, defStyleAttr) {
+) : FrameLayout(context, attrs, defStyleAttr) {
 
     interface Listener {
         fun onTabSelected(index: Int)
@@ -31,227 +30,159 @@ class GclTabBar @JvmOverloads constructor(
 
     var listener: Listener? = null
 
-    private val iconRes = intArrayOf(
-        R.drawable.ic_gcl_home,
-        R.drawable.ic_gcl_versions,
-        R.drawable.ic_gcl_globe,
-        R.drawable.ic_gcl_person
-    )
+    var selected: Int = 0
+        private set
+
     private var labels = arrayOf("游戏", "版本", "站点", "我的")
-    private var icons: Array<Drawable?> = Array(iconRes.size) { null }
-    private var selected = 0
-    private var pressed = -1
-    private var downX = 0f
-
-    /** 当前滑块中心（像素），用于在两 tab 间做弹性过渡 */
-    private var bubbleCenter = -1f
-    private var bubbleAnim: ValueAnimator? = null
-
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val highlight = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
-    private val rect = RectF()
-    private val childRect = RectF()
-
-    private val density = resources.displayMetrics.density
-    private fun d(v: Float) = v * density
+    private val icons = intArrayOf(
+        R.drawable.ic_gcl_home, R.drawable.ic_gcl_cube, R.drawable.ic_gcl_globe, R.drawable.ic_gcl_person
+    )
+    private val items = ArrayList<LinearLayout>()
+    private val iconViews = ArrayList<ImageView>()
+    private val labelViews = ArrayList<TextView>()
+    private var pill: View? = null
+    private var track: FrameLayout? = null
+    private var minimized = false
 
     init {
-        isClickable = true
-        icons = Array(iconRes.size) { ContextCompat.getDrawable(context, iconRes[it])?.mutate() }
-        setLayerType(LAYER_TYPE_HARDWARE, null)
-    }
-
-    fun setLabels(array: Array<String>) {
-        if (array.size != iconRes.size) return
-        labels = array
-        invalidate()
-    }
-
-    /** index 传 -1 表示当前页不属于四个 tab（如旧下载/设置页），只清高亮不触发回调 */
-    fun setSelected(index: Int, notify: Boolean = false) {
-        val clamped = if (index < 0) -1 else index.coerceIn(0, labels.size - 1)
-        if (selected != clamped) {
-            selected = clamped
-            if (clamped >= 0) animateBubbleTo(clamped) else invalidate()
-            if (notify && clamped >= 0) listener?.onTabSelected(clamped)
+        GclGlass.attach(this, 31f)
+        clipToOutline = true
+        val t = FrameLayout(context)
+        track = t
+        addView(t, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        val p = View(context).apply {
+            background = GclTheme.rounded(0x29FFFFFF, dpi(context, 18f).toFloat())
+            layoutParams = FrameLayout.LayoutParams(0, LayoutParams.MATCH_PARENT).apply {
+                topMargin = dpi(context, 5f)
+                bottomMargin = dpi(context, 5f)
+            }
         }
+        pill = p
+        t.addView(p)
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+        }
+        t.addView(row)
+        for (i in 0 until 4) {
+            val item = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                setOnClickListener { v ->
+                    v.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                    selectFromUser(i)
+                }
+            }
+            val iv = ImageView(context).apply {
+                setImageResource(icons[i])
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            item.addView(iv, LinearLayout.LayoutParams(dpi(context, 22f), dpi(context, 22f)))
+            val tv = TextView(context).apply {
+                text = labels[i]
+                textSize = 10.5f
+                includeFontPadding = false
+                typeface = GclTheme.typeface(500)
+                gravity = Gravity.CENTER
+            }
+            item.addView(tv, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dpi(context, 3f)
+            })
+            items.add(item)
+            iconViews.add(iv)
+            labelViews.add(tv)
+            row.addView(item, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+        }
+        paintItems()
     }
 
-    fun getSelected(): Int = selected
+    fun setLabels(labels: Array<String>) {
+        if (labels.size < 4) return
+        this.labels = labels
+        for (i in 0 until 4) labelViews[i].text = labels[i]
+    }
 
-    private fun tabCenter(index: Int): Float =
-        if (width == 0) -1f else (index + 0.5f) * (width / labels.size.toFloat())
+    fun setSelected(index: Int) {
+        if (index == selected && index >= 0) return
+        selected = index
+        paintItems()
+    }
 
-    private fun animateBubbleTo(index: Int) {
-        val target = tabCenter(index)
-        if (target < 0f) return
-        if (bubbleCenter < 0f || !isLaidOut) {
-            bubbleCenter = target
-            invalidate()
+    private fun selectFromUser(index: Int) {
+        val changed = selected != index
+        setSelected(index)
+        if (changed || true) listener?.onTabSelected(index)
+    }
+
+    private fun paintItems() {
+        for (i in 0 until 4) {
+            val on = selected == i
+            val color = if (on) GclTheme.label(context) else GclTheme.tertiary(context)
+            GclTheme.tintIcon(iconViews[i], color)
+            labelViews[i].setTextColor(color)
+            labelViews[i].typeface = GclTheme.typeface(if (on) 600 else 500)
+            labelViews[i].alpha = if (minimized) 0f else 1f
+            iconViews[i].scaleX = if (on) 1.06f else 1f
+            iconViews[i].scaleY = if (on) 1.06f else 1f
+            items[i].translationY = if (minimized) dpi(context, 5f).toFloat() else 0f
+        }
+        val p = pill ?: return
+        if (selected < 0 || track == null || track!!.width <= 0) {
+            p.visibility = View.INVISIBLE
             return
         }
-        bubbleAnim?.cancel()
-        bubbleAnim = ValueAnimator.ofFloat(bubbleCenter, target).apply {
-            duration = 420L
-            interpolator = OvershootInterpolator(0.85f)
-            addUpdateListener {
-                bubbleCenter = it.animatedValue as Float
-                invalidate()
-            }
-            start()
+        p.visibility = View.VISIBLE
+        val w = track!!.width / 4f
+        val m = dpi(context, 4f).toFloat()
+        val lp = p.layoutParams as FrameLayout.LayoutParams
+        lp.width = (w - m * 2).toInt().coerceAtLeast(0)
+        lp.leftMargin = (w * selected + m).toInt()
+        p.layoutParams = lp
+    }
+
+    fun setMinimized(min: Boolean) {
+        if (minimized == min) return
+        minimized = min
+        for (i in 0 until 4) {
+            labelViews[i].animate().alpha(if (min) 0f else 1f).setDuration(160).start()
+            items[i].animate().translationY(if (min) dpi(context, 5f).toFloat() else 0f).setDuration(180)
+                .setInterpolator(PathInterpolator(0.3f, 0f, 0.2f, 1f)).start()
         }
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        bubbleCenter = if (selected >= 0) tabCenter(selected) else -1f
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        paintItems()
+    }
+}
+
+/** 玻璃圆形图标按钮（底部搜索键 #searchBtn / 推入页返回圆钮） */
+class GclGlassIconButton @JvmOverloads constructor(
+    context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
+) : FrameLayout(context, attrs, defStyleAttr) {
+
+    private val icon: ImageView = ImageView(context).apply {
+        scaleType = ImageView.ScaleType.FIT_CENTER
     }
 
-    override fun onDetachedFromWindow() {
-        bubbleAnim?.cancel()
-        super.onDetachedFromWindow()
+    init {
+        GclGlass.attach(this, 28f)
+        clipToOutline = true
+        isClickable = true
+        addView(icon, LayoutParams(dpi(context, 24f), dpi(context, 24f), Gravity.CENTER))
     }
 
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val maxW = d(520f).toInt()
-        val w = when (MeasureSpec.getMode(widthMeasureSpec)) {
-            MeasureSpec.UNSPECIFIED -> maxW
-            else -> minOf(MeasureSpec.getSize(widthMeasureSpec), maxW)
-        }
-        setMeasuredDimension(w, MeasureSpec.getSize(heightMeasureSpec))
-    }
-
-    /**
-     * 命中检测（GCL 1.7.5）：手指落在胶囊边缘外 18dp 内也算命中。
-     * 旧实现要求落点严格在 View 内，竖屏贴底时手指略滑出上沿就整次点击丢失（表现为「点了没反应」）。
-     */
-    private fun indexAt(x: Float, y: Float, slack: Float = 0f): Int {
-        if (width <= 0) return -1
-        if (y < -slack || y > height + slack) return -1
-        if (x < -slack || x > width + slack) return -1
-        val n = labels.size
-        val cx = x.coerceIn(0f, (width - 1).toFloat())
-        val idx = (cx / (width.toFloat() / n)).toInt()
-        return if (idx in 0 until n) idx else -1
-    }
-
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                pressed = indexAt(event.x, event.y)
-                downX = event.x
-                invalidate()
-                return true
-            }
-            MotionEvent.ACTION_MOVE -> {
-                val now = indexAt(event.x, event.y)
-                if (now != pressed) {
-                    pressed = now
-                    invalidate()
-                }
-            }
-            MotionEvent.ACTION_UP -> {
-                val up = if (kotlin.math.abs(event.x - downX) < d(28f)) indexAt(event.x, event.y, d(18f)) else -1
-                pressed = -1
-                invalidate()
-                if (up >= 0) {
-                    performClick()
-                    if (up != selected) {
-                        selected = up
-                        animateBubbleTo(up)
-                        performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                        listener?.onTabSelected(selected)
-                    } else {
-                        animateBubbleTo(up)
-                        listener?.onTabSelected(selected)
-                    }
-                    return true
-                }
-            }
-            MotionEvent.ACTION_CANCEL -> {
-                pressed = -1
-                invalidate()
-            }
-        }
-        return super.onTouchEvent(event)
+    fun setIcon(res: Int, tint: Int) {
+        icon.setImageResource(res)
+        GclTheme.tintIcon(icon, tint)
     }
 
     override fun performClick(): Boolean {
-        super.performClick()
-        return true
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val radius = h / 2f
-        val dark = GclTheme.dark(context)
-
-        // 胶囊底：液态玻璃
-        fill.shader = null
-        fill.color = if (dark) 0xB81C1C1E.toInt() else 0xC7FFFFFF.toInt()
-        rect.set(0f, 0f, w, h)
-        canvas.drawRoundRect(rect, radius, radius, fill)
-
-        // 顶部高光细线（模拟玻璃上缘反光）
-        highlight.strokeWidth = d(1f)
-        highlight.shader = LinearGradient(
-            0f, 0f, w, 0f,
-            intArrayOf(0x00FFFFFF, if (dark) 0x59FFFFFF else 0x99FFFFFF.toInt(), 0x00FFFFFF),
-            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
-        )
-        canvas.drawLine(radius, d(1.2f), w - radius, d(1.2f), highlight)
-        highlight.shader = null
-
-        stroke.color = if (dark) 0x14FFFFFF.toInt() else 0x10000000.toInt()
-        stroke.strokeWidth = d(1f)
-        rect.set(d(0.5f), d(0.5f), w - d(0.5f), h - d(0.5f))
-        canvas.drawRoundRect(rect, radius, radius, stroke)
-
-        val n = labels.size
-        val colW = w / n
-        val bubbleW = colW - d(8f)
-
-        // 选中滑块：先画底，再画内容，保证高光在上面
-        if (selected >= 0 && bubbleCenter >= 0f) {
-            fill.color = if (dark) 0x2EFFFFFF.toInt() else 0xDFFFFFFF.toInt()
-            childRect.set(
-                bubbleCenter - bubbleW / 2f, d(4f),
-                bubbleCenter + bubbleW / 2f, h - d(4f)
-            )
-            canvas.drawRoundRect(childRect, radius - d(4f), radius - d(4f), fill)
-            stroke.color = if (dark) 0x1FFFFFFF else 0x14000000
-            stroke.strokeWidth = d(0.8f)
-            canvas.drawRoundRect(childRect, radius - d(4f), radius - d(4f), stroke)
-        }
-
-        for (i in 0 until n) {
-            val left = i * colW
-            val cx = left + colW / 2f
-            val isSel = i == selected
-            val color = when {
-                isSel -> GclTheme.blue(context)
-                i == pressed -> GclTheme.label(context)
-                else -> GclTheme.secondary(context)
-            }
-            val iconSize = d(22f)
-            val iconTop = h * 0.16f
-            // 选中图标轻微上浮 1dp（iOS 26 交互反馈）
-            val lift = if (isSel) -d(1f) else 0f
-            icons[i]?.let { icon ->
-                icon.setTint(color)
-                icon.setBounds(
-                    (cx - iconSize / 2f).toInt(), (iconTop + lift).toInt(),
-                    (cx + iconSize / 2f).toInt(), (iconTop + lift + iconSize).toInt()
-                )
-                icon.draw(canvas)
-            }
-            textPaint.color = color
-            textPaint.textSize = d(10.5f)
-            textPaint.typeface = GclTheme.typeface(if (isSel) 600 else 500)
-            canvas.drawText(labels[i], cx, h * 0.85f + lift, textPaint)
-        }
+        animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).withEndAction {
+            animate().scaleX(1f).scaleY(1f).setDuration(260)
+                .setInterpolator(android.view.animation.OvershootInterpolator(2.2f)).start()
+        }.start()
+        return super.performClick()
     }
 }

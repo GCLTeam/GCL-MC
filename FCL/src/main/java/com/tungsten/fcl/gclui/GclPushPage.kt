@@ -1,0 +1,153 @@
+package com.tungsten.fcl.gclui
+
+import android.content.Context
+import android.graphics.Color
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.tungsten.fcl.R
+import com.tungsten.fcl.activity.MainActivity
+
+/**
+ * 推入页基类（v17 .push）：全屏黑底、自右滑入、左侧 26dp 边缘右滑返回（>80dp 生效）。
+ * 同时提供 v17 推入页公共顶部栏（玻璃圆返回键 + 返回字样 + 居中标题）与滚动容器。
+ */
+abstract class GclPushPage(protected val activity: MainActivity) : FrameLayout(activity) {
+    protected val c: Context get() = context
+    private var downX = 0f
+    private var dragging = false
+    private var edgeEligible = false
+
+    init {
+        layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        setBackgroundColor(Color.BLACK)
+        clipChildren = true
+        isClickable = true
+    }
+
+    /** 子类在此返回页面内容视图（通常由 scrollPage(...) 生成） */
+    abstract fun createView(): View
+
+    fun build() {
+        val v = createView()
+        addView(v, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    /** 返回 true 表示允许关闭（例如有未保存状态时可拦截） */
+    open fun onWillPop(): Boolean = true
+
+
+    protected fun statusBarH(): Int = runCatching {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        if (id > 0) resources.getDimensionPixelSize(id) else GclKit.dp(c, 24)
+    }.getOrDefault(GclKit.dp(c, 24))
+
+    /** 标准推入页骨架：固定顶部栏（玻璃圆返回键 + 返回字样 + 标题）＋ 其下可滚动内容列 */
+    protected fun frameWithHeader(title: String, backText: String?, col: LinearLayout): View {
+        val wrap = FrameLayout(c)
+        val sb = statusBarH()
+        col.addView(View(c), LinearLayout.LayoutParams(1, sb + GclKit.dp(c, 54)))
+        wrap.addView(scrollPage(col), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val header = pushHeader(title, backText)
+        wrap.addView(header, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclKit.dp(c, 52)).apply {
+            topMargin = sb + GclKit.dp(c, 2)
+        })
+        return wrap
+    }
+
+    /** v17 推入页顶部栏：玻璃圆返回键 + 返回字样 + 居中标题 */
+    protected fun pushHeader(title: String, backText: String? = "返回"): View {
+        val wrap = FrameLayout(c).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclKit.dp(c, 52))
+        }
+        val left = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                marginStart = GclKit.dp(c, 16)
+            }
+            isClickable = true
+            setOnClickListener { GclRouter.pop() }
+        }
+        val circle = GclKit.glassFrame(c, 18)
+        val back = ImageView(c).apply {
+            setImageResource(R.drawable.ic_gcl_back)
+            GclTheme.tintIcon(this, GclTheme.label(c))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        circle.addView(back, FrameLayout.LayoutParams(GclKit.dp(c, 18), GclKit.dp(c, 18), Gravity.CENTER))
+        left.addView(circle, LinearLayout.LayoutParams(GclKit.dp(c, 36), GclKit.dp(c, 36)))
+        if (!backText.isNullOrBlank()) {
+            left.addView(GclKit.text(c, backText, 17f, GclTheme.PRIMARY, 500).apply {
+                setPadding(GclKit.dp(c, 6), 0, 0, 0)
+            })
+        }
+        wrap.addView(left)
+        wrap.addView(GclKit.text(c, title, 17f, GclTheme.label(c), 600).apply {
+            gravity = Gravity.CENTER
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            isClickable = false
+        })
+        return wrap
+    }
+
+    /** 推入页滚动容器：黑底、不显示滚动条、底部安全留白 */
+    protected fun scrollPage(content: View, onScrolled: ((scrollY: Int, dy: Int) -> Unit)? = null): ScrollView {
+        val last = intArrayOf(0, 0)
+        val sv = ScrollView(c).apply {
+            isFillViewport = true
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = false
+            setBackgroundColor(Color.BLACK)
+            clipToPadding = false
+            addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            setOnScrollChangeListener { _, _, sy, _, _ ->
+                val dy = sy - last[0]
+                last[0] = sy
+                onScrolled?.invoke(sy, dy)
+            }
+        }
+        return sv
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val d = resources.displayMetrics.density
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = ev.x
+                edgeEligible = ev.x <= 26 * d
+                dragging = false
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (edgeEligible) {
+                    val dx = ev.x - downX
+                    if (!dragging && dx > 8 * d) dragging = true
+                    if (dragging) {
+                        translationX = dx.coerceAtLeast(0f)
+                        return true
+                    }
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (dragging) {
+                    dragging = false
+                    val dx = translationX
+                    if (ev.actionMasked == MotionEvent.ACTION_UP && dx > 80 * d && onWillPop()) {
+                        GclRouter.pop()
+                    } else {
+                        animate().translationX(0f).setDuration(200).start()
+                    }
+                    return true
+                }
+            }
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+}

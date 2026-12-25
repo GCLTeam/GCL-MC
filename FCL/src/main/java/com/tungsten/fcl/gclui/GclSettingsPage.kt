@@ -1,0 +1,141 @@
+package com.tungsten.fcl.gclui
+
+import android.content.Context
+import android.graphics.Color
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import com.tungsten.fcl.R
+import com.tungsten.fcl.activity.MainActivity
+import com.tungsten.fcl.setting.ConfigHolder
+import com.tungsten.fcl.setting.Profiles
+
+/**
+ * 设置推入页（v17 #settingsPage）：下载 / 运行 / Java 三组真实设置，
+ * 外加「更多工具」保留 GCL 1.6/1.7 的全部功能入口（文件夹管理、外观与贴图、版本与模组、全版本列表、悬浮球与主页、原生设置页）。
+ */
+class GclSettingsPage(activity: MainActivity, private val backText: String) : GclPushPage(activity) {
+
+    private fun dp(v: Int): Int = GclTheme.dp(c, v)
+
+    private fun gf(text: String, topDp: Int = 22): android.widget.TextView =
+        GclKit.text(c, text, 13f, GclTheme.secondary(c)).apply {
+            setPadding(dp(32), dp(topDp), dp(20), dp(7))
+        }
+
+    private fun group(): LinearLayout = GclKit.group(c).apply {
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(dp(16), 0, dp(16), 0)
+        }
+    }
+
+    private fun leaveTo(action: () -> Unit) {
+        GclRouter.clearPush()
+        action()
+    }
+
+    override fun createView(): View {
+        val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        val cfg = runCatching { ConfigHolder.config() }.getOrNull()
+        val profile = runCatching { Profiles.getSelectedProfile() }.getOrNull()
+        val selectedId = runCatching { Profiles.getSelectedVersion() }.getOrNull()
+        val vs = runCatching { profile?.getVersionSetting(selectedId) }.getOrNull()
+
+        // ---------------- 下载 ----------------
+        col.addView(gf("下载", 6))
+        val g1 = group()
+        val sourceName = runCatching {
+            when {
+                cfg == null -> "—"
+                cfg.fileDownloadSource.contains("MIRROR", true) -> "BMCLAPI 镜像"
+                cfg.fileDownloadSource.contains("OFFICIAL", true) -> "官方源"
+                else -> "自动"
+            }
+        }.getOrDefault("—")
+        g1.addView(GclKit.row(c, "下载源", null, value = sourceName, minHeightDp = 50) {
+            GclRouter.toast("在系统设置页切换下载源")
+            leaveTo { activity.openSettings() }
+        })
+        g1.addView(GclKit.divider(c, 16))
+        val autoThreads = runCatching { cfg?.autoDownloadThreads ?: true }.getOrDefault(true)
+        val threads = runCatching { cfg?.downloadThreads ?: 0 }.getOrDefault(0)
+        g1.addView(GclKit.row(c, "最大并发连接", null, value = if (autoThreads) "自动" else threads.toString(), minHeightDp = 50) {
+            GclRouter.toast("在系统设置页调整并发连接数")
+            leaveTo { activity.openSettings() }
+        })
+        g1.addView(GclKit.divider(c, 16))
+        g1.addView(GclKit.switchRow(c, "自动调整并发连接", autoThreads, { on ->
+            runCatching { cfg?.autoDownloadThreads = on }
+            GclRouter.toast(if (on) "已改为自动调整并发连接" else "已改为手动并发连接")
+        }))
+        col.addView(g1)
+
+        // ---------------- 运行 ----------------
+        col.addView(gf("运行"))
+        val g2 = group()
+        val isolate = vs?.isIsolateGameDir ?: true
+        var mem = vs?.maxMemory ?: 0
+        g2.addView(GclKit.switchRow(c, "版本隔离", isolate, { on ->
+            runCatching { vs?.isIsolateGameDir = on }
+            GclRouter.toast(if (on) "已开启版本隔离" else "已关闭版本隔离")
+        }, iconRes = 0))
+        g2.addView(GclKit.divider(c, 16))
+        g2.addView(GclKit.switchRow(c, "自动分配内存", vs?.isAutoMemory ?: true, { on ->
+            runCatching { vs?.isAutoMemory = on }
+            GclRouter.toast(if (on) "已开启自动分配内存" else "已改为手动内存")
+        }))
+        g2.addView(GclKit.divider(c, 16))
+        g2.addView(GclKit.row(c, "内存分配", null, value = if (mem > 0) "$mem MB" else "自动", minHeightDp = 50) {
+            GclRouter.toast("在系统设置页拖动调节内存")
+            leaveTo { activity.openSettings() }
+        })
+        col.addView(g2)
+
+        // ---------------- Java ----------------
+        col.addView(gf("Java"))
+        val g3 = group()
+        val javaVal = vs?.java?.let { if (it == "Auto" || it.isBlank()) "自动" else it } ?: "自动"
+        g3.addView(GclKit.row(c, "Java 运行时", null, value = javaVal, minHeightDp = 50) {
+            GclRouter.toast("在系统设置页选择 Java 运行时")
+            leaveTo { activity.openSettings() }
+        })
+        g3.addView(GclKit.divider(c, 16))
+        val args = vs?.javaArgs?.takeIf { it.isNotBlank() } ?: "默认"
+        g3.addView(GclKit.row(c, "JVM 参数", null, value = args.take(18), minHeightDp = 50) {
+            GclRouter.toast("在系统设置页编辑 JVM 参数")
+            leaveTo { activity.openSettings() }
+        })
+        col.addView(g3)
+
+        // ---------------- 更多工具（保留 1.6 / 1.7 功能） ----------------
+        col.addView(gf("更多工具"))
+        val g4 = group()
+        g4.addView(GclKit.row(c, "文件夹管理", "游戏目录与存档快捷入口", R.drawable.ic_gcl_folder, GclTheme.iconBg(), Color.WHITE) {
+            leaveTo { activity.openFolders() }
+        })
+        g4.addView(GclKit.divider(c, 58))
+        g4.addView(GclKit.row(c, "外观与贴图", "皮肤、披风、图腾与鞘翅", R.drawable.ic_gcl_brush, GclTheme.iconBg(), Color.WHITE) {
+            leaveTo { activity.openLook() }
+        })
+        g4.addView(GclKit.divider(c, 58))
+        g4.addView(GclKit.row(c, "版本与模组", "版本别名、加载器与模组工程", R.drawable.ic_gcl_cube, GclTheme.iconBg(), Color.WHITE) {
+            leaveTo { activity.openExtras() }
+        })
+        g4.addView(GclKit.divider(c, 58))
+        g4.addView(GclKit.row(c, "全版本列表", "Mojang 全量版本清单", R.drawable.ic_gcl_doc, GclTheme.iconBg(), Color.WHITE) {
+            leaveTo { activity.openVanilla() }
+        })
+        g4.addView(GclKit.divider(c, 58))
+        g4.addView(GclKit.row(c, "悬浮球与主页", "悬浮球、永远最新版本存档", R.drawable.ic_gcl_sliders, GclTheme.iconBg(), Color.WHITE) {
+            leaveTo { activity.openSettingsV17() }
+        })
+        g4.addView(GclKit.divider(c, 58))
+        g4.addView(GclKit.row(c, "更多系统设置", "登录方式、主题、下载与语言", R.drawable.ic_gcl_gear, GclTheme.iconBg(), Color.WHITE) {
+            leaveTo { activity.openSettings() }
+        })
+        col.addView(g4)
+        col.addView(GclKit.footnote(c, if (selectedId != null) "运行与 Java 项作用于当前选中版本 $selectedId；其余版本请在版本详情页进入版本设置。" else "尚未选中版本，运行与 Java 项显示默认值。", 10))
+        col.addView(View(c), LinearLayout.LayoutParams(1, dp(40)))
+        return frameWithHeader("设置", backText, col)
+    }
+}

@@ -95,7 +95,7 @@ public class ProfileListAdapter extends FCLAdapter {
                 return;
             }
             Profiles.removeProfile(profile);
-            ((VersionListPage) UIManager.getInstance().getVersionUI().getPage(0)).refreshProfile();
+            UIManager.getInstance().getVersionUI().refreshProfile();
         });
         return view;
     }
