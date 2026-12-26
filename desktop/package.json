@@ -1,12 +1,37 @@
 {
   "name": "gcl-desktop",
   "private": true,
-  "version": "1.5.0",
-  "description": "GCL Desktop (Tauri 2 skeleton)",
+  "version": "1.8.0",
+  "description": "GCL Desktop 1.8.0 — Electron 桌面端（游戏 / 版本 / 站点 / 我的）",
+  "main": "electron/main.js",
   "scripts": {
-    "tauri": "tauri"
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "bench": "node ../../_tools/bench_desktop.js",
+    "dist:win": "electron-builder --win msi --x64",
+    "dist:portable": "electron-builder --win dir --x64",
+    "dist:mac": "electron-builder --mac dmg --arm64"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.0.0"
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.gclteam.gcl",
+    "productName": "GCL Desktop",
+    "directories": { "output": "dist-electron" },
+    "files": [
+      "electron/**/*",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": ["msi"],
+      "artifactName": "GCL-Desktop-${version}-x64.${ext}"
+    },
+    "mac": {
+      "target": ["dmg"],
+      "artifactName": "GCL-Desktop-${version}-arm64.${ext}"
+    }
   }
 }

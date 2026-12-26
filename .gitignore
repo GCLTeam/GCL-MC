@@ -39,3 +39,10 @@ AGENTS.md
 
 # GCL signing keystore (never commit)
 /gcl-key.jks
+
+# Desktop Electron (期 F)
+desktop/node_modules/
+desktop/dist-electron/
+desktop/dist-desktop/
+desktop/dist-portable/
+desktop/dist-dmg/

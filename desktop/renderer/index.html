@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'">
+<title>GCL</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="topbar">
+  <div id="brand">GCL</div>
+  <div id="page-title">游戏</div>
+  <div id="top-right"></div>
+</header>
+<main id="view" aria-live="polite"></main>
+<nav id="tabbar" role="tablist">
+  <button class="tab" data-tab="game" role="tab">游戏</button>
+  <button class="tab" data-tab="versions" role="tab">版本</button>
+  <button class="tab" data-tab="sites" role="tab">站点</button>
+  <button class="tab" data-tab="me" role="tab">我的</button>
+</nav>
+<div id="modal" hidden><div id="modal-card"><div id="modal-head"><span id="modal-title"></span><button id="modal-close" aria-label="关闭">×</button></div><div id="modal-body"></div></div></div>
+<div id="toast" hidden></div>
+<script src="i18n.js"></script>
+<script src="sites.js"></script>
+<script src="paint.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -9,6 +9,8 @@ on:
 permissions:
   contents: write
 
+# 期 F（2026-12-26）：桌面端由 Tauri 2（Rust）换壳为 Electron 33（Node 22 内置 fetch，零运行时三方依赖）。
+# 三个 job：Windows MSI（electron-builder msi）／Windows 便携 zip（win-unpacked 打包）／macOS DMG（arm64）。
 jobs:
   build-msi:
     runs-on: windows-latest
@@ -19,36 +21,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node 20
+      - name: Set up Node 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
-      - name: Set up Rust stable
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-msvc
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
 
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: desktop/src-tauri -> target
-
-      - name: Install Tauri CLI
-        run: npm install
+      - name: Unit + property tests (engine / net, no Electron needed)
+        run: npm test
+        env:
+          GCL_TEST_JDK: ""
 
       - name: Build MSI
-        run: npm run tauri build -- --bundles msi
+        run: npx electron-builder --win msi --x64 --publish never
 
       - name: Collect MSI and checksum
         shell: pwsh
         run: |
-          $msi = Get-ChildItem -Path "src-tauri/target/release/bundle/msi" -Filter "*.msi" | Select-Object -First 1
+          $msi = Get-ChildItem -Path "dist-electron" -Filter "*.msi" | Select-Object -First 1
           if (-not $msi) { Write-Error "MSI not found"; exit 1 }
           $out = "dist-desktop"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
           $ver = "${{ github.ref_name }}"
-          if (-not $ver.StartsWith("v")) { $ver = "v" + ((Get-Content "src-tauri/tauri.conf.json" | ConvertFrom-Json).version) }
+          if (-not $ver.StartsWith("v")) { $ver = "v" + (Get-Content "package.json" | ConvertFrom-Json).version }
           $ver = $ver.TrimStart("v")
           $target = Join-Path $out "GCL-Desktop-$ver-x64.msi"
           Copy-Item $msi.FullName $target
@@ -80,32 +77,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Set up Node 20
+      - name: Set up Node 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - name: Set up Rust stable
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-msvc
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: desktop/src-tauri -> target
-      - name: Install Tauri CLI
-        run: npm install
-      - name: Build release exe
-        run: npm run tauri build -- --no-bundle
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build unpacked
+        run: npx electron-builder --win dir --x64 --publish never
       - name: Zip portable folder
         shell: pwsh
         run: |
-          $exe = Get-ChildItem -Path "src-tauri/target/release" -Filter "*.exe" | Where-Object { $_.Name -notmatch "build-script|build_script" } | Select-Object -First 1
-          if (-not $exe) { Write-Error "exe not found"; exit 1 }
+          $src = "dist-electron\win-unpacked"
+          if (-not (Test-Path $src)) { Write-Error "win-unpacked not found"; exit 1 }
           $out = "dist-portable\GCL-Desktop-portable"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
-          Copy-Item $exe.FullName (Join-Path $out "GCL-Desktop.exe")
+          Copy-Item "$src\*" $out -Recurse -Force
           Copy-Item "README.md" (Join-Path $out "README.md") -ErrorAction SilentlyContinue
-          $ver = (Get-Content "src-tauri/tauri.conf.json" | ConvertFrom-Json).version
+          $ver = (Get-Content "package.json" | ConvertFrom-Json).version
           $zip = "dist-portable\GCL-Desktop-$ver-x64-portable.zip"
           Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
@@ -133,30 +122,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Set up Node 20
+      - name: Set up Node 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - name: Set up Rust stable
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: desktop/src-tauri -> target
-      - name: Install Tauri CLI and generate icns
-        run: |
-          npm install
-          npx tauri icon src-tauri/icons/icon.png
-      - name: Build DMG
-        run: npm run tauri build -- --target aarch64-apple-darwin --bundles dmg
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build DMG (arm64)
+        run: npx electron-builder --mac dmg --arm64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
       - name: Collect DMG and checksum
         run: |
           set -e
-          dmg=$(find src-tauri/target/aarch64-apple-darwin/release/bundle/dmg -name "*.dmg" | head -n 1)
+          dmg=$(find dist-electron -maxdepth 1 -name "*.dmg" | head -n 1)
           [ -n "$dmg" ] || { echo "dmg not found"; exit 1; }
-          ver=$(python3 -c "import json;print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
+          ver=$(python3 -c "import json;print(json.load(open('package.json'))['version'])")
           mkdir -p dist-dmg
           cp "$dmg" "dist-dmg/GCL-Desktop-$ver-arm64.dmg"
           cd dist-dmg && shasum -a 256 "GCL-Desktop-$ver-arm64.dmg" | awk '{print $1"  "$2}' > SHA256SUMS-macos.txt
