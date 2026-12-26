@@ -286,9 +286,18 @@ test('期 F 复查：版本隔离时 assets_root 仍指游戏根（不是实例�
 });
 
 test('期 F 复查：系统目录的子路径也受删除保护（isExtraProtected 前缀）', () => {
-  assert.strictEqual(E.isExtraProtected('/etc/passwd'), true);
-  assert.strictEqual(E.isExtraProtected('/usr/local/share'), true);
-  assert.strictEqual(E.isExtraProtected('/var/log'), true);
-  assert.strictEqual(E.isExtraProtected('/users/me/game'), false);
+  // 期 H：CI 在 windows-latest 跑，path.resolve('/etc/passwd') 在 Windows 会变成 <盘>:\etc\passwd，
+  // 不是系统目录。按平台分别断言各自的系统目录（Linux 上断言 POSIX 路径，Windows 上断言 C:\Windows 等）。
+  if (process.platform === 'win32') {
+    assert.strictEqual(E.isExtraProtected('C:\\Windows\\System32'), true);
+    assert.strictEqual(E.isExtraProtected('C:\\Windows\\System32\\drivers\\etc\\hosts'), true);
+    assert.strictEqual(E.isExtraProtected('C:\\Program Files\\Common Files'), true);
+    assert.strictEqual(E.isExtraProtected('C:\\Program Files (x86)\\Common Files'), true);
+  } else {
+    assert.strictEqual(E.isExtraProtected('/etc/passwd'), true);
+    assert.strictEqual(E.isExtraProtected('/usr/local/share'), true);
+    assert.strictEqual(E.isExtraProtected('/var/log'), true);
+    assert.strictEqual(E.isExtraProtected('/users/me/game'), false);
+  }
   assert.strictEqual(E.isExtraProtected(path.join(os.homedir(), 'minecraft')), false);
 });
