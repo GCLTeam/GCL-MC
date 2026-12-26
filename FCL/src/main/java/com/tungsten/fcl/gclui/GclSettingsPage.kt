@@ -115,8 +115,9 @@ class GclSettingsPage(activity: MainActivity, private val backText: String) : Gc
             leaveTo { activity.openFolders() }
         })
         g4.addView(GclKit.divider(c, 58))
-        g4.addView(GclKit.row(c, "外观与贴图", "皮肤、披风、图腾与鞘翅", R.drawable.ic_gcl_brush, GclTheme.iconBg(), Color.WHITE) {
-            leaveTo { activity.openLook() }
+        g4.addView(GclKit.row(c, "外观与贴图", "皮肤、披风、图腾与鞘翅（3D 绘画）", R.drawable.ic_gcl_brush, GclTheme.iconBg(), Color.WHITE) {
+            // 期 F 批 0 追加：设置页这条入口原来仍走旧 FCL 页 MainActivity.openLook()（半宽叠层根源），改走 GclRouter 推入页
+            GclRouter.openLook()
         })
         g4.addView(GclKit.divider(c, 58))
         g4.addView(GclKit.row(c, "版本与模组", "版本别名、加载器与模组工程", R.drawable.ic_gcl_cube, GclTheme.iconBg(), Color.WHITE) {

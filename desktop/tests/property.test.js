@@ -1,6 +1,6 @@
 'use strict';
 // 属性测试（规则 15：修过的每个 bug 都变成属性测试；不上外部依赖，用带种子的伪随机生成器）。
-// 统一命名：prop_bug_<编号>_<名字>（手机端 _tools/prop_v180_f.py 用同一编号）。
+// 统一命名：prop_bug_<编号>_<名字>（编号沿用桌面端自身 U 编号，与不足之处清单不是同一套；手机端无此脚本，用 verify_v180_f.py 静态门替代）。
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

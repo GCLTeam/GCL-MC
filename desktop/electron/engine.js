@@ -434,9 +434,15 @@ function listVersions(gameDir) {
   // 子目录内 json 新建/删除会改 versions 目录 mtime（POSIX/Windows 均如此）；JSON 内容变化靠 buildLaunchPlan 的链签名兜。
   const key = dir + '|' + dirSig;
   const hit = caches.versions.get(key);
+  // 目录 mtime 没变且 2 秒内 → 直接返回缓存（不再逐 id stat：600 个版本的 existsSync 就是全部耗时，缓存等于白做）
+  if (hit && hit.dirSig === dirSig && Date.now() - hit.time < 2000) {
+    caches.stats.versionHits++;
+    return hit.ids.slice();
+  }
   if (hit && hit.dirSig === dirSig) {
-    // 再校验一次各版本 json 仍在（防止被外部删掉而目录 mtime 精度不够）
+    // 超过 2 秒做一次全量复核（防目录 mtime 精度不足漏掉「子目录里 json 被删」）
     if (hit.ids.every((id) => fs.existsSync(path.join(dir, id, `${id}.json`)))) {
+      hit.time = Date.now();
       caches.stats.versionHits++;
       return hit.ids.slice();
     }
@@ -450,7 +456,7 @@ function listVersions(gameDir) {
   }
   ids.sort();
   caches.versions.clear();
-  caches.versions.set(key, { dirSig, ids: ids.slice() });
+  caches.versions.set(key, { dirSig, ids: ids.slice(), time: Date.now() });
   return ids;
 }
 

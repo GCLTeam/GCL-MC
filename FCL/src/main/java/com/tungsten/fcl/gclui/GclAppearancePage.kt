@@ -45,18 +45,17 @@ class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(20), dp(16), dp(16))
         }
-        modes.addView(ModeTile("浅色", true, false) {
-            GclRouter.toast("浅色外观将在 1.8.0 之后的版本提供")
-        })
+        // 期 F 批 1（U10）：浅色外观未实现就如实标「未开放」，不再摆一个点了只弹提示的可用开关
+        modes.addView(ModeTile("浅色 · 未开放", true, false) {
+            GclRouter.toast("浅色外观暂未开放，后续版本提供")
+        }.apply { alpha = 0.55f })
         modes.addView(View(c), LinearLayout.LayoutParams(dp(34), 1))
         modes.addView(ModeTile("深色", false, true) { GclRouter.toast("当前已是深色外观") })
         modeGroup.addView(modes)
         modeGroup.addView(GclKit.divider(c, 16))
-        modeGroup.addView(GclKit.row(c, "自动", "跟随系统切换浅色 / 深色（浅色上线后开放）", chevron = false, minHeightDp = 50) {
+        modeGroup.addView(GclKit.row(c, "自动（未开放）", "跟随系统切换浅色 / 深色：浅色外观上线后开放", chevron = false, minHeightDp = 50) {
             GclRouter.toast("自动切换将在浅色外观提供后开放")
-        }.apply {
-            addView(GclKit.icon(c, R.drawable.ic_gcl_check, 20, GclTheme.PRIMARY).apply { alpha = 0f })
-        })
+        }.apply { alpha = 0.55f })
         col.addView(modeGroup)
 
         // ---------- Liquid Glass ----------
