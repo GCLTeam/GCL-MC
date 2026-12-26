@@ -66,7 +66,6 @@ async function refreshVersions() {
 async function renderGame() {
   const v = $('#view');
   await refreshVersions();
-  const sel = state.versions.includes(state.cfg.account_name) ? '' : '';
   const launchState = await inv('engine.launchState').catch(() => ({ failures: 0, safeMode: false }));
   const cur = state.versions[0] || '';
   v.innerHTML = `<div class="wrap">
@@ -455,6 +454,7 @@ async function renderMe() {
   $('#m-paint').addEventListener('click', openPainter);
   $('#m-look-import').addEventListener('click', async () => { const r = await inv('look.importPng', window.__lookType || 'skin').catch((e) => ({ error: e.message })); if (r && r.name) { toast('已导入 ' + r.name + (r.warn ? '（' + r.warn + '）' : '')); } else if (r && r.error) toast(r.error); renderLooks(); });
   $('#m-look-pack').addEventListener('click', async () => {
+    if (!state.cfg.game_dir) { toast('请先在「我的」设置游戏目录'); return; }
     try { const r = await inv('look.buildPack', state.cfg.game_dir + '/resourcepacks/GCL-look.zip', {}); toast(`资源包已生成（${r.entries} 个文件，${fmtSize(r.bytes)}）`); } catch (e) { toast('生成失败：' + e.message); }
   });
   $('#m-look-site').addEventListener('click', () => inv('shell.openExternal', 'https://littleskin.cn').catch((e) => toast(e.message)));
