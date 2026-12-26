@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.8.0",
   "description": "GCL Desktop 1.8.0 — Electron 桌面端（游戏 / 版本 / 站点 / 我的）",
+  "author": "GCL Project",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
@@ -27,10 +28,12 @@
     ],
     "win": {
       "target": ["msi"],
+      "icon": "src-tauri/icons/icon.ico",
       "artifactName": "GCL-Desktop-${version}-x64.${ext}"
     },
     "mac": {
       "target": ["dmg"],
+      "icon": "src-tauri/icons/icon.png",
       "artifactName": "GCL-Desktop-${version}-arm64.${ext}"
     }
   }
