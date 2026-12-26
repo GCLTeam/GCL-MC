@@ -87,7 +87,10 @@ object GclData {
     fun loaderOf(profile: Profile?, id: String): String? {
         if (profile == null) return null
         val key = profile.name + "/" + id
-        if (loaderCache.containsKey(key)) return loaderCache[key]
+        // 期 F 云手机实测崩溃修：ConcurrentHashMap 不允许 null 值——原先对「原版（无加载器）」put null 直接 NPE。
+        // 约定：缓存里的空串表示「已算过，无加载器」，读出时还原成 null。
+        val cached = loaderCache[key]
+        if (cached != null) return cached.ifEmpty { null }
         val result = runCatching {
             val repo = profile.repository
             val game = repo.getGameVersion(id).orElse(null)
@@ -115,7 +118,7 @@ object GclData {
             }
             sb.toString().ifEmpty { null }
         }.getOrNull()
-        loaderCache[key] = result
+        loaderCache[key] = result ?: ""
         return result
     }
 
