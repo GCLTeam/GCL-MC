@@ -1,8 +1,8 @@
 {
   "name": "gcl-desktop",
   "private": true,
-  "version": "1.8.0",
-  "description": "GCL Desktop 1.8.0 — Electron 桌面端（游戏 / 版本 / 站点 / 我的）",
+  "version": "1.8.1",
+  "description": "GCL Desktop 1.8.1 — Electron 桌面端（游戏 / 版本 / 站点 / 我的）",
   "author": "GCL Project",
   "main": "electron/main.js",
   "scripts": {

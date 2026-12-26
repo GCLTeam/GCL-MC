@@ -113,6 +113,7 @@ object GclRouter {
         val host = pushHost ?: return
         if (stack.any { it === page }) return
         page.build()
+        GclText.localize(page)
         page.translationX = host.width.coerceAtLeast(dp(page.context, 320)).toFloat()
         host.addView(page)
         stack.add(page)
@@ -201,6 +202,7 @@ object GclRouter {
         val ov = overlay ?: return
         closeLaunch()
         val sheet = GclLaunchSheet(act, item) { closeLaunch() }
+        GclText.localize(sheet)
         ov.addView(sheet)
         launchSheet = sheet
         scrim?.let {
@@ -208,6 +210,7 @@ object GclRouter {
             it.animate().alpha(1f).setDuration(280).start()
         }
         sheet.open()
+        sheet.post { GclText.localize(sheet) }
         GclGlass.requestRefresh()
     }
 

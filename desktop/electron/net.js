@@ -10,7 +10,7 @@ const path = require('path');
 const crypto = require('crypto');
 const E = require('./engine.js');
 
-const UA = 'GCL/1.8.0 (gclteam.github.io/GCL-MC)';
+const UA = 'GCL/1.8.1 (gclteam.github.io/GCL-MC)';
 const MANIFEST_URL = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
 
 // ───────────────────────────── 通用 HTTP ─────────────────────────────

@@ -134,6 +134,7 @@ class UIManager(val context: Context, val pager: ViewPager2) {
         return uiRegistry[position] ?: factories[position]().also {
             uiRegistry[position] = it
             it.onCreate()
+            if (it is FCLCommonUI) com.tungsten.fcl.gclui.GclText.localize(it.contentView)
         }
     }
 

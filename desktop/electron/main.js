@@ -1,6 +1,6 @@
 'use strict';
 /*
- * GCL Desktop — Electron 主进程（GCL 1.8.0，期 F 重构版）
+ * GCL Desktop — Electron 主进程（GCL 1.8.1，期 F 重构版）
  * 只做三件事：开窗口、把 IPC 通道转给 engine.js / net.js、把外部链接交给系统浏览器。
  * 所有业务逻辑都在 engine.js（本地纯函数）与 net.js（联网）里，方便脱离 Electron 直接跑测试。
  */

@@ -39,6 +39,9 @@ AGENTS.md
 
 # GCL signing keystore (never commit)
 /gcl-key.jks
+/key-store.jks
+/private_key.pepk
+# 说明：debug-key.jks 是 build.gradle.kts 里 fordebug 构建类型引用的公开调试签名，不是发布签名，保留在仓库
 
 # Desktop Electron (期 F)
 desktop/node_modules/

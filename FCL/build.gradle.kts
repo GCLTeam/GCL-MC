@@ -78,8 +78,8 @@ android {
         applicationId = "com.gcl.launcher"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 18000
-        versionName = "1.8.0"
+        versionCode = 18010
+        versionName = "1.8.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
@@ -132,6 +132,10 @@ android {
         jniLibs {
             useLegacyPackaging = true
             pickFirsts += listOf("**/libbytehook.so")
+        }
+        // 1.8.1 瘦身：dex 由「未压缩存储」改为压缩存储（ART 按需解压，安装/运行行为不变；arm64 包约省 10 MB）
+        dex {
+            useLegacyPackaging = true
         }
     }
 

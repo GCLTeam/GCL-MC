@@ -1,6 +1,6 @@
 'use strict';
 /*
- * GCL Desktop 1.8.0 界面（Electron 渲染进程，纯 DOM，无框架）。
+ * GCL Desktop 1.8.1 界面（Electron 渲染进程，纯 DOM，无框架）。
  * 四个 Tab：游戏 / 版本 / 站点 / 我的（与手机端 gclui v17 同构，Q16）。
  * 所有后端调用走 window.gcl.invoke('模块.函数', ...参数)，返回 {ok,data|error}。
  */
@@ -403,7 +403,7 @@ async function renderMe() {
     <div class="sec-title">关于</div>
     <div class="card">
       <dl class="kv">
-        <dt>GCL</dt><dd>1.8.0（Electron 桌面端）</dd>
+        <dt>GCL</dt><dd>1.8.1（Electron 桌面端）</dd>
         <dt>Electron</dt><dd>${info ? esc(info.electron || '—') : '—'} · Node ${info ? esc(info.node) : '—'} · ${info ? esc(info.os + ' / ' + info.arch) : ''}</dd>
         <dt>许可</dt><dd>GPL-3.0（与原 GCL / Fold Craft Launcher 一致）</dd>
         <dt>致谢</dt><dd>FCL、Fold Craft Launcher 贡献者、Mojang、FabricMC、Modrinth</dd>
@@ -596,7 +596,7 @@ async function boot() {
   $('#modal-close').addEventListener('click', closeModal);
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
   $('#top-right').innerHTML = '<span class="dim" id="tr-ver"></span>';
-  $('#tr-ver').textContent = 'v1.8.0 · ' + (state.info ? state.info.os + '/' + state.info.arch : '');
+  $('#tr-ver').textContent = 'v1.8.1 · ' + (state.info ? state.info.os + '/' + state.info.arch : '');
   if (window.gcl.on) {
     window.gcl.on('launch.exit', (r) => { if (r && r.code !== 0 && r.code !== null) toast(`${T('msg.exited')} ${r.code}`); else if (r && r.code === 0) toast(`${T('msg.exited')} 0`); });
   }

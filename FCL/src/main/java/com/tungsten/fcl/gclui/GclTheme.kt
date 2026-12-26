@@ -134,7 +134,7 @@ object GclTheme {
         roundedStroke(0x24FFFFFF, stroke(ctx), dp(ctx, 1), dp(ctx, 18f))
 
     fun setText(v: TextView, text: CharSequence, sizeSp: Float, color: Int, bold: Boolean = false) {
-        v.text = text
+        v.text = GclText.t(v.context, text)
         v.setTextSize(sizeSp)
         v.setTextColor(color)
         v.typeface = if (bold) typeface(700) else typeface(400)
@@ -142,7 +142,7 @@ object GclTheme {
     }
 
     fun setText(v: TextView, text: CharSequence, sizeSp: Float, color: Int, weight: Int) {
-        v.text = text
+        v.text = GclText.t(v.context, text)
         v.setTextSize(sizeSp)
         v.setTextColor(color)
         v.typeface = typeface(weight)

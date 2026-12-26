@@ -49,6 +49,13 @@ jobs:
           fi
           printf 'gcl.pwd=%s\n' "${{ secrets.GCL_KEYSTORE_PASSWORD }}" > local.properties
 
+      - name: Unit tests
+        env:
+          GCL_KEYSTORE_PASSWORD: ${{ secrets.GCL_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :FCL:testFordebugUnitTest -Darch=arm64 --no-daemon
+
       - name: Build arm64-v8a release APK
         env:
           GCL_KEYSTORE_PASSWORD: ${{ secrets.GCL_KEYSTORE_PASSWORD }}

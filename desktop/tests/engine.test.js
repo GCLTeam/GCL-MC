@@ -260,7 +260,7 @@ test('网络层：镜像地址改写与不合法下载地址（不发真实网�
   assert.ok(m[0].startsWith('https://bmclapi2.bangbang93.com/maven/'));
   assert.strictEqual(m[1], 'https://libraries.minecraft.net/a/b.jar');
   assert.deepStrictEqual(N.mirrorUrls('https://example.com/x', true), ['https://example.com/x']);
-  assert.ok(N.UA.startsWith('GCL/1.8.0'));
+  assert.ok(N.UA.startsWith('GCL/1.8.1'));
 });
 
 test('账号：未填 Client ID 直接报中文错，不外发请求', async () => {

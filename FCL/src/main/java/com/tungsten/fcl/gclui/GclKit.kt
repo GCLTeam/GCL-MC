@@ -26,7 +26,7 @@ object GclKit {
 
     fun text(ctx: Context, s: CharSequence, sp: Float, color: Int, weight: Int = 400, maxLines: Int = 1): TextView =
         TextView(ctx).apply {
-            text = s
+            text = GclText.t(ctx, s)
             textSize = sp
             setTextColor(color)
             typeface = GclTheme.typeface(weight)

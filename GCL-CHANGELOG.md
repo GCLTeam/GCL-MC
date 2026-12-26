@@ -1,3 +1,24 @@
+## [1.8.1] - 2026-12-27
+
+### 修复与加固
+- 仓库卫生：移除仓库内遗留的 `key-store.jks` 与 `private_key.pepk` 两个未使用的密钥文件，`.gitignore` 增补 `/key-store.jks`、`/private_key.pepk`（发布签名仍只经 CI Secret `GCL_KEYSTORE_BASE64` 注入；仓库内的 `debug-key.jks` 仅为公开调试签名）
+- 目标 SDK：`targetSdk` 34 → 35（compileSdk 仍为 35），跟进新版系统的行为要求
+- 安卓新界面英文化：新增运行时词条层 `GclText`（`assets/gclui_i18n_en.tsv`，312 条静态词条中英对照），系统语言非中文时自动替换新界面里的写死中文；含变量的拼接串（76 条）暂保留中文，留待后续版本
+- 安装包瘦身：release 的 dex 改为压缩存储（`packaging.dex.useLegacyPackaging = true`），ART 按需解压，行为不变
+- 单元测试：新增 `gclui` 词条表回归测试（`GclTextCatalogTest`），安卓发布工作流在出包前先跑 `:FCL:testFordebugUnitTest`
+- 下载加速：官网下载卡新增国内加速入口（第三方 GitHub 代理镜像），README 与官网补充说明
+
+## [1.8.0] - 2026-12-26
+
+### 新增
+- 安卓端全新界面（薄荷绿 Liquid Glass）：四个标签页（游戏 / 版本 / 站点 / 我的）、推入页与底部启动面板；旧 FCL 页面全部迁入推入页
+- 运行环境页：LWJGL / JRE 按需下载与校验；安全模式（崩溃后禁用补丁注入与额外 JVM 参数）
+- 外观与贴图 3D 绘画重写（皮肤 / 披风 / 图腾 / 鞘翅 / 潜影盒，画板、旋转、撤销重做）
+- 桌面端换壳 Electron 33 重构：启动引擎、外置登录 authlib-injector 注入、永远最新版本存档迁移、补丁中心（Ed25519 验签）、3D 绘画、外观贴图、模组工程
+- 补丁中心：`patches/patch.json` Ed25519 签名清单，客户端逐文件 SHA-256 校验、原子替换与回滚
+- 版本实例统一数据层（`instances.json`）、文件夹管理、悬浮球（存档状态 / 区块小地图 / 内存）、设置主页、主页卡片直开最近存档
+- Windows MSI / 便携 zip 与 macOS DMG（未签名，右键打开）；GCL Lite 32 位包
+
 ## [1.7.5] - 2026-12-25
 
 ### 修复
