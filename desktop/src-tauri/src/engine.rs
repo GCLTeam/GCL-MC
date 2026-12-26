@@ -698,7 +698,11 @@ pub fn detect_javas(extra: Option<&str>) -> Vec<JavaInfo> {
                 }
             }
         }
-        rt.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        rt.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| {
+            let aj = a.1.to_lowercase().ends_with("javaw.exe");
+            let bj = b.1.to_lowercase().ends_with("javaw.exe");
+            bj.cmp(&aj)
+        }).then(a.1.cmp(&b.1)));
         for (_, p) in rt { candidates.push(p); }
     }
     // PATH 中的 java
