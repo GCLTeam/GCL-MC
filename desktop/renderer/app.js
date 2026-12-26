@@ -130,7 +130,7 @@ async function loadMods() {
   try {
     const info = await inv('engine.versionInfo', state.cfg.game_dir, ver);
     const entries = await inv('fs.list', `${info.runDir}/mods`).catch(() => []);
-    const mods = entries.filter((e) => !e.isDir && e.name.endsWith('.jar') || e.name.endsWith('.jar.disabled'));
+    const mods = entries.filter((e) => !e.isDir && (e.name.endsWith('.jar') || e.name.endsWith('.jar.disabled'))); // 期 F 复查：补括号，防同名目录混入
     box.innerHTML = mods.length ? mods.map((m) => `<div class="row" style="padding:3px 0"><span class="grow ellipsis">${esc(m.name)}</span><span class="dim">${fmtSize(m.size)}</span></div>`).join('') : '（还没有模组）';
   } catch (e) { box.textContent = '读取失败：' + e.message; }
 }
@@ -153,7 +153,10 @@ async function doModrinthSearch() {
         const pick = verses.find((v) => v.files.some((f) => f.primary)) || verses[0];
         if (!pick) throw new Error('没有适配该版本/加载器的文件');
         const file = pick.files.find((f) => f.primary) || pick.files[0];
-        const r = await inv('net.modrinthInstall', state.cfg.game_dir, { ...file, hashes: file.hashes || {} }, 'mods');
+        // 期 F 复查修：版本隔离时 mods 在各实例目录里，必须装到所选版本的运行目录（与 loadMods 读取位置一致）
+        let targetDir = state.cfg.game_dir;
+        try { const vi = await inv('engine.versionInfo', state.cfg.game_dir, ver); if (vi && vi.runDir) targetDir = vi.runDir; } catch (_) { /* 取不到就退回游戏根 */ }
+        const r = await inv('net.modrinthInstall', targetDir, { ...file, hashes: file.hashes || {} }, 'mods');
         toast('已安装 ' + r.path.split(/[\\/]/).pop() + '（' + fmtSize(r.bytes) + '）');
         loadMods();
       } catch (e) { toast('安装失败：' + e.message); } finally { b.disabled = false; b.textContent = '安装'; }
@@ -291,6 +294,7 @@ function renderFabric() {
       const stable = arr.filter((x) => x.stable).slice(0, 3); const show = (stable.length ? stable : arr.slice(0, 5));
       $('#f-list').innerHTML = show.map((x) => `<div class="list-item"><div class="grow"><div class="title">fabric-loader-${esc(x.version)}-${esc(mc)}</div><div class="sub">${x.stable ? '稳定版' : '快照/测试版'}</div></div><button class="btn sm primary" data-fab="${esc(x.version)}">${T('btn.install')}</button></div>`).join('');
       $$('#f-list [data-fab]').forEach((b) => b.addEventListener('click', async () => {
+        if (!state.cfg.game_dir) { toast('请先在「我的」设置游戏目录'); return; }
         b.disabled = true; b.textContent = '安装中…';
         try { const r = await inv('net.installFabric', state.cfg.game_dir, mc, b.dataset.fab); toast('已安装 ' + r.id); b.textContent = '已安装'; await refreshVersions(); }
         catch (e) { toast('安装失败：' + e.message); b.disabled = false; b.textContent = T('btn.install'); }
@@ -302,6 +306,7 @@ function renderFabric() {
 function renderMrpack() {
   $('#v-body').innerHTML = `<div class="card"><p>选择 Modrinth 整合包（<span class="mono">.mrpack</span>）安装到当前游戏目录：按清单下载文件（sha1 校验）并解压 overrides/client-overrides。</p><div class="row" style="margin-top:12px"><button class="btn primary" id="m-pick">选择 .mrpack 文件</button><span class="dim" id="m-tip"></span></div></div>`;
   $('#m-pick').addEventListener('click', async () => {
+    if (!state.cfg.game_dir) { toast('请先在「我的」设置游戏目录'); return; }
     const f = await inv('dialog.pickFile', [{ name: 'Modrinth 整合包', extensions: ['mrpack', 'zip'] }]);
     if (!f) return;
     $('#m-tip').textContent = '安装中（看顶部进度）…'; $('#m-pick').disabled = true;
@@ -494,7 +499,9 @@ async function renderLooks() {
 async function loadCrash() {
   const box = $('#m-crash'); if (!box) return;
   try {
-    const list = await inv('engine.crashReports', state.cfg.game_dir, state.cfg.version_isolation ? (state.versions[0] || null) : null);
+    // 期 F 复查修：隔离实例的崩溃报告看「上次启动的版本」，没有才退回第一个版本（原来固定查第一个版本）
+    const isoVer = state.lastVersion || state.versions[0] || null;
+    const list = await inv('engine.crashReports', state.cfg.game_dir, state.cfg.version_isolation ? isoVer : null);
     if (!list.length) { box.textContent = '没有崩溃报告'; return; }
     box.innerHTML = list.map((c) => `<div class="row" style="padding:4px 0"><span class="grow ellipsis">${esc(c.name)}</span><span class="dim">${fmtSize(c.size)} · ${fmtTime(c.time)}</span><button class="btn sm ghost" data-view="${esc(c.path)}">查看</button></div>`).join('');
     $$('[data-view]', box).forEach((b) => b.addEventListener('click', async () => { try { const txt = await inv('fs.readText', b.dataset.view, 200000); openModal('崩溃报告 · ' + b.dataset.view.split(/[\\/]/).pop(), `<pre class="mono" style="white-space:pre-wrap;margin:0">${esc(txt)}</pre>`); } catch (e) { toast('读取失败：' + e.message); } }));
