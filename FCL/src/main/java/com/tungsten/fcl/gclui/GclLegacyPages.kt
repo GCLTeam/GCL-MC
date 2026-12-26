@@ -9,7 +9,7 @@ import com.tungsten.fcl.ui.multiplayer.MultiplayerUI
 import com.tungsten.fcllibrary.component.ui.FCLCommonUI
 
 /**
- * 期 F 遗留⑤（1.8.0）：5 个旧 FCL 页（文件夹管理 / 版本与模组 / 全版本 / 联机 / 设置主页）迁入 v17 推入页。
+ * 期 F 遗留⑤（1.8.0）：4 个旧页（文件夹管理 / 版本与模组 / 全版本 / 联机）迁入 v17 推入页（设置主页已改原生 GclSettingsHomePage）。
  * 做法：推入页只做宿主——实例化旧页、执行其 onCreate、把旧页 contentView 整块挂进来；
  * 顶部标题与返回箭头仍用旧页自己的（箭头在 GclRouter 栈非空时改为 pop 回来处），
  * 主界面 0–14 页注册表与页索引不动（承重墙），旧入口函数保留但改为走推入页。
@@ -49,8 +49,4 @@ class GclVanillaLegacyPage(activity: MainActivity) : GclLegacyPushPage(activity)
 
 class GclMultiplayerLegacyPage(activity: MainActivity) : GclLegacyPushPage(activity) {
     override fun makeLegacy(): FCLCommonUI = MultiplayerUI(activity, R.layout.ui_multiplayer)
-}
-
-class GclSettingsHomeLegacyPage(activity: MainActivity) : GclLegacyPushPage(activity) {
-    override fun makeLegacy(): FCLCommonUI = GclSettingsUI(activity, R.layout.ui_gcl_page)
 }

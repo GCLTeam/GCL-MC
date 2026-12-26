@@ -71,7 +71,6 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
     private fun label(): String = c.getString(R.string.gcl_tab_home)
 
     /** 兼容旧调用点（账户列表刷新皮肤）：首页使用品牌头像，无需刷新 */
-    fun refreshSkin(account: com.tungsten.fclcore.auth.Account) {}
 
     private fun reload() {
         val app = c.applicationContext

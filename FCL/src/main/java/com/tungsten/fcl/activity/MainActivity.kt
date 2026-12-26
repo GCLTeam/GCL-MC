@@ -396,33 +396,22 @@ class MainActivity : FCLActivity() {
 
     /** 进入联机页 */
     fun openMultiplayer() {
-        if (com.tungsten.fcl.gclui.GclRouter.openMultiplayer()) return
-        if (!::uiManager.isInitialized) return
-        uiManager.switchUI(uiManager.multiplayerUI)
-        binding.tabBar.setSelected(-1)
+        com.tungsten.fcl.gclui.GclRouter.openMultiplayer()
     }
 
     /** GCL 1.6：外观与贴图页（皮肤 / 图腾 / 披风 / 鞘翅 / 潜影盒） */
     fun openLook() {
-        if (!::uiManager.isInitialized) return
-        uiManager.switchUI(uiManager.lookUI)
-        binding.tabBar.setSelected(-1)
+        com.tungsten.fcl.gclui.GclRouter.openLook()
     }
 
     /** GCL 1.6：版本与模组页（版本别名 / 加载器识别 / 模组工程生成） */
     fun openExtras() {
-        if (com.tungsten.fcl.gclui.GclRouter.openExtras()) return
-        if (!::uiManager.isInitialized) return
-        uiManager.switchUI(uiManager.extrasUI)
-        binding.tabBar.setSelected(-1)
+        com.tungsten.fcl.gclui.GclRouter.openExtras()
     }
 
     /** GCL 1.6：全版本列表页（Mojang 全量清单） */
     fun openVanilla() {
-        if (com.tungsten.fcl.gclui.GclRouter.openVanilla()) return
-        if (!::uiManager.isInitialized) return
-        uiManager.switchUI(uiManager.vanillaUI)
-        binding.tabBar.setSelected(-1)
+        com.tungsten.fcl.gclui.GclRouter.openVanilla()
     }
 
     /** GCL 1.6：选一张本地图片导入外观贴图库 */
@@ -438,18 +427,12 @@ class MainActivity : FCLActivity() {
 
     /** GCL 1.7：文件夹管理页 */
     fun openFolders() {
-        if (com.tungsten.fcl.gclui.GclRouter.openFolders()) return
-        if (!::uiManager.isInitialized) return
-        uiManager.switchUI(uiManager.foldersUI)
-        binding.tabBar.setSelected(-1)
+        com.tungsten.fcl.gclui.GclRouter.openFolders()
     }
 
     /** GCL 1.7：设置主页（分组＋搜索） */
     fun openSettingsV17() {
-        if (com.tungsten.fcl.gclui.GclRouter.openSettingsHome()) return
-        if (!::uiManager.isInitialized) return
-        uiManager.switchUI(uiManager.settingsUI17)
-        binding.tabBar.setSelected(-1)
+        com.tungsten.fcl.gclui.GclRouter.openSettingsHome()
     }
 
     /** GCL 1.7：主页卡片直开——开启开关时带上最近存档 quickPlay，否则普通启动 */

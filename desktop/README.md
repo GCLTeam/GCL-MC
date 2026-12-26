@@ -9,7 +9,7 @@ Windows 10/11 x64 与 macOS（arm64）桌面端，与 Android 端通过 `gcl-con
 - `electron/net.js` — 网络层（Node 22 自带 fetch）：Mojang 清单/版本安装（sha1 校验 + BMCLAPI 镜像兜底 + 并发池）、Fabric 加载器、.mrpack 整合包、Modrinth 公开接口、微软设备码登录、外观贴图库与资源包生成、GclConfig 单源
 - `renderer/` — 界面（原生 DOM/ES，无框架）：`index.html` / `style.css`（深色 + 薄荷绿，与手机端 gclui v17 同套）/ `i18n.js`（zh_CN·zh_TW·en_US）/ `sites.js`（9 站）/ `paint.js`（Canvas 2D 自绘 3D 绘画，五类贴图）/ `app.js`（四 Tab：游戏 / 版本 / 站点 / 我的）
 - `tests/` — `node --test` 单测 15 条 + 属性测试 12 条（规则 15）
-- `src/`、`src-tauri/` — 旧 Tauri 2 版（v1.5.0，**已停用，待 S 批准后删除**；见 `_docs/v1.8/期F-可删清单-2026-12-26.md`）
+- `build-icons/` — 安装包图标（MSI 用 icon.ico，DMG 用 icon.png；原 `src-tauri/icons/` 下两枚已迁出，旧 Tauri 壳已删）
 
 ## 本地运行 / 测试
 ```bash

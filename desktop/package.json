@@ -28,12 +28,12 @@
     ],
     "win": {
       "target": ["msi"],
-      "icon": "src-tauri/icons/icon.ico",
+      "icon": "build-icons/icon.ico",
       "artifactName": "GCL-Desktop-${version}-x64.${ext}"
     },
     "mac": {
       "target": ["dmg"],
-      "icon": "src-tauri/icons/icon.png",
+      "icon": "build-icons/icon.png",
       "artifactName": "GCL-Desktop-${version}-arm64.${ext}"
     }
   }

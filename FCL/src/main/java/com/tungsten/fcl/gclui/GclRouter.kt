@@ -191,7 +191,7 @@ object GclRouter {
     fun openExtras(): Boolean { val act = activity ?: return false; push(GclExtrasLegacyPage(act)); return true }
     fun openVanilla(): Boolean { val act = activity ?: return false; push(GclVanillaLegacyPage(act)); return true }
     fun openMultiplayer(): Boolean { val act = activity ?: return false; push(GclMultiplayerLegacyPage(act)); return true }
-    fun openSettingsHome(): Boolean { val act = activity ?: return false; push(GclSettingsHomeLegacyPage(act)); return true }
+    fun openSettingsHome(): Boolean { val act = activity ?: return false; push(GclSettingsHomePage(act)); return true }
 
     // ---------------- 启动面板 ----------------
 

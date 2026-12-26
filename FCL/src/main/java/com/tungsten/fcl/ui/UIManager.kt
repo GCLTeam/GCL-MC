@@ -10,14 +10,9 @@ import com.tungsten.fcl.R
 import com.tungsten.fcl.ui.account.AccountUI
 import com.tungsten.fcl.ui.controller.ControllerUI
 import com.tungsten.fcl.ui.download.DownloadUI
-import com.tungsten.fcl.gclui.GclExtrasUI
-import com.tungsten.fcl.gclui.GclFoldersUI
 import com.tungsten.fcl.gclui.GclHomeUI
-import com.tungsten.fcl.gclui.GclLookUI
 import com.tungsten.fcl.gclui.GclMeUI
-import com.tungsten.fcl.gclui.GclSettingsUI
 import com.tungsten.fcl.gclui.GclSitesUI
-import com.tungsten.fcl.gclui.GclVanillaUI
 import com.tungsten.fcl.gclui.GclVersionsUI
 import com.tungsten.fcl.ui.manage.ManageUI
 import com.tungsten.fcl.ui.multiplayer.MultiplayerUI
@@ -26,7 +21,8 @@ import com.tungsten.fcllibrary.component.ui.FCLBaseUI
 import com.tungsten.fcllibrary.component.ui.FCLCommonUI
 
 /**
- * 主界面 UI 管理器：用 ViewPager2 承载 13 个主 UI 页面（0–7 为既有页，8 站点，9 我的，10 外观与贴图，11 版本与模组，12 全版本列表）。
+ * 主界面 UI 管理器：用 ViewPager2 承载 10 个主 UI 页面（0–7 为既有页，8 站点，9 我的）。
+ * 原 10–14 旧工具页（外观 / 版本与模组 / 全版本 / 文件夹 / 设置主页）已离开 ViewPager，改走 GclRouter 推入页。
  *
  * UI 实例随 ViewPager 页面生命周期创建/销毁，不保留状态：
  * 页面被 ViewPager 回收（超出 offscreenPageLimit）时销毁对应 UI 实例，
@@ -39,7 +35,7 @@ class UIManager(val context: Context, val pager: ViewPager2) {
     }
 
     /** 页面位置 → UI 实例注册表，页面被回收时销毁并清空对应位 */
-    private val uiRegistry = arrayOfNulls<FCLCommonUI>(15)
+    private val uiRegistry = arrayOfNulls<FCLCommonUI>(10)
 
     /** 页面位置 → UI 工厂 */
     private val factories: List<() -> FCLCommonUI> = listOf(
@@ -52,12 +48,7 @@ class UIManager(val context: Context, val pager: ViewPager2) {
         { AccountUI(context, R.layout.ui_account) },
         { GclVersionsUI(context, R.layout.ui_gcl_page) },
         { GclSitesUI(context, R.layout.ui_gcl_page) },
-        { GclMeUI(context, R.layout.ui_gcl_page) },
-        { GclLookUI(context, R.layout.ui_gcl_page) },
-        { GclExtrasUI(context, R.layout.ui_gcl_page) },
-        { GclVanillaUI(context, R.layout.ui_gcl_page) },
-        { GclFoldersUI(context, R.layout.ui_gcl_page) },
-        { GclSettingsUI(context, R.layout.ui_gcl_page) }
+        { GclMeUI(context, R.layout.ui_gcl_page) }
     )
 
     var currentUI: FCLBaseUI? = null
@@ -105,11 +96,6 @@ class UIManager(val context: Context, val pager: ViewPager2) {
     val versionUI: GclVersionsUI get() = getUI(7) as GclVersionsUI
     val sitesUI: GclSitesUI get() = getUI(8) as GclSitesUI
     val meUI: GclMeUI get() = getUI(9) as GclMeUI
-    val lookUI: GclLookUI get() = getUI(10) as GclLookUI
-    val extrasUI: GclExtrasUI get() = getUI(11) as GclExtrasUI
-    val vanillaUI: GclVanillaUI get() = getUI(12) as GclVanillaUI
-    val foldersUI: GclFoldersUI get() = getUI(13) as GclFoldersUI
-    val settingsUI17: GclSettingsUI get() = getUI(14) as GclSettingsUI
 
     fun init() {
         instance = this
