@@ -127,6 +127,12 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
         }.onFailure { Toast.makeText(c, "无法打开皮肤站网页", Toast.LENGTH_SHORT).show() }
     }
 
+    // 期 F 云手机实测修（U23）：从「3D 绘制」页保存返回后列表不刷新（要切类别才出现新贴图）——回到窗口可见时重读列表
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == android.view.View.VISIBLE && isAttachedToWindow) refresh()
+    }
+
     private fun refresh() {
         if (!::listCol.isInitialized) return
         val t = current
