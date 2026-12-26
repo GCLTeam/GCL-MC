@@ -175,7 +175,7 @@ async function doLaunch() {
   try {
     setStep(1, 'run'); setStep(2, 'run');
     setStep(3, 'run');
-    const plan = await inv('engine.buildPlan', { gameDir: state.cfg.game_dir, versionId: ver, javaPath: state.cfg.java_path, playerName: state.cfg.account_name, maxMemoryMb: state.cfg.memory_mb, extraJvmArgs: (state.cfg.jvm_args || '').split(/\s+/).filter(Boolean), isolation: state.cfg.version_isolation });
+    const plan = await inv('engine.buildPlan', { gameDir: state.cfg.game_dir, versionId: ver, javaPath: state.cfg.java_path, playerName: state.cfg.account_name, maxMemoryMb: state.cfg.memory_mb, extraJvmArgs: (state.cfg.jvm_args || '').split(/\s+/).filter(Boolean), isolation: state.cfg.version_isolation, account: state.cfg.accounts.find((a) => a.name === state.cfg.account_name) || null });
     state.lastPlan = plan;
     setStep(1, 'ok', plan.versionId); setStep(2, 'ok', plan.uuid.slice(0, 8) + '…'); setStep(3, 'ok', `${plan.classpathCount} 项`);
     setStep(4, 'ok', plan.args.length + ' 个参数');
