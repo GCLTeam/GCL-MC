@@ -620,6 +620,22 @@ pub struct JavaInfo {
     pub version: Option<String>,
 }
 
+/// 从运行时目录 release 文件里的 JAVA_VERSION="..." 取 Java 主版本（1.8.0_x → 8，25.0.1 → 25），解析失败为 0。
+pub fn java_major_from_release(release: &str) -> u32 {
+    for line in release.lines() {
+        if let Some(rest) = line.trim().strip_prefix("JAVA_VERSION=") {
+            let v = rest.trim().trim_matches('"');
+            let mut parts = v.split(|c: char| c == '.' || c == '_' || c == '-' || c == '+');
+            let first = parts.next().unwrap_or("");
+            if first == "1" {
+                return parts.next().and_then(|x| x.parse::<u32>().ok()).unwrap_or(0);
+            }
+            return first.parse::<u32>().unwrap_or(0);
+        }
+    }
+    0
+}
+
 /// 扫描游戏目录 versions/<id>/<id>.json，返回可用于启动的本地版本 id。
 pub fn list_versions(game_dir: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -663,22 +679,27 @@ pub fn detect_javas(extra: Option<&str>) -> Vec<JavaInfo> {
             }
         }
     }
-    // Minecraft 自带运行时（%APPDATA%\.minecraft\runtime\<组件>\bin）
+    // Minecraft 自带运行时（%APPDATA%\.minecraft\runtime\<组件>\bin），按 release 文件里的 Java 主版本从新到旧排
     {
         let mut mc_roots: Vec<PathBuf> = Vec::new();
         if let Ok(v) = std::env::var("APPDATA") { mc_roots.push(Path::new(&v).join(".minecraft")); }
         if let Ok(v) = std::env::var("USERPROFILE") { mc_roots.push(Path::new(&v).join(".minecraft")); }
         if let Ok(v) = std::env::var("HOME") { mc_roots.push(Path::new(&v).join(".minecraft")); }
+        let mut rt: Vec<(u32, String)> = Vec::new();
         for root in mc_roots {
             if let Ok(rd) = fs::read_dir(root.join("runtime")) {
                 for ent in rd.flatten() {
+                    let rel = fs::read_to_string(ent.path().join("release")).unwrap_or_default();
+                    let major = java_major_from_release(&rel);
                     for n in [exe, "java.exe", "java"] {
                         let p = ent.path().join("bin").join(n);
-                        if p.is_file() { candidates.push(p.to_string_lossy().to_string()); }
+                        if p.is_file() { rt.push((major, p.to_string_lossy().to_string())); }
                     }
                 }
             }
         }
+        rt.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        for (_, p) in rt { candidates.push(p); }
     }
     // PATH 中的 java
     if let Ok(path_var) = std::env::var("PATH") {
@@ -711,6 +732,14 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    #[test]
+    fn java_major_parses_release_versions() {
+        assert_eq!(java_major_from_release("JAVA_VERSION=\"1.8.0_402\""), 8);
+        assert_eq!(java_major_from_release("JAVA_VERSION=\"17.0.9\"\nOS=x"), 17);
+        assert_eq!(java_major_from_release("JAVA_VERSION=\"25.0.1\""), 25);
+        assert_eq!(java_major_from_release(""), 0);
     }
 
     #[test]
