@@ -122,7 +122,7 @@ async function installVersion(gameDir, versionId, opts = {}) {
   const vdir = path.join(gameDir, 'versions', versionId);
   fs.mkdirSync(vdir, { recursive: true });
   const jsonPath = path.join(vdir, `${versionId}.json`);
-  fs.writeFileSync(jsonPath, JSON.stringify(detail, null, 2));
+  // 期 F 复查修：版本 JSON 最后写——中途失败不会在版本列表里留下一个半装好的版本
   const libDir = path.join(gameDir, 'libraries');
   const tasks = [];
   const os_ = E.osName(); const arch = E.archName();
@@ -173,6 +173,7 @@ async function installVersion(gameDir, versionId, opts = {}) {
     onProgress({ phase: 'assets', done: 0, total: atasks.length });
     await pool(atasks, opts.concurrency || 16, (d) => onProgress({ phase: 'assets', done: d, total: atasks.length }));
   }
+  fs.writeFileSync(jsonPath, JSON.stringify(detail, null, 2));
   onProgress({ phase: 'done', done: 1, total: 1 });
   return { versionId, jsonPath, libraries: tasks.length, assets: assetCount };
 }

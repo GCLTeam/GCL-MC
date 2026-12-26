@@ -124,7 +124,8 @@ function isExtraProtected(p, extraRoots = []) {
   for (const root of ['C:/Windows', 'C:/Program Files', 'C:/Program Files (x86)', '/etc', '/usr', '/bin', '/var']) {
     const r = toPosix(root).toLowerCase();
     const a = norm.toLowerCase();
-    if (a === r || (osName() === 'windows' && a === r)) return true;
+    // 期 F 复查修：系统目录本身与它们的子路径都受保护（原来只挡根，C:\Windows\System32 可被删）
+    if (a === r || a.startsWith(r + '/')) return true;
   }
   for (const ex of extraRoots) {
     if (ex && path.resolve(ex) === abs) return true;
@@ -535,8 +536,8 @@ function buildLaunchPlan(rawOpts) {
   if (cp.length === 0) throw new Error('classpath 为空：找不到版本 jar 与依赖库');
   const sep = os_ === 'windows' ? ';' : ':';
   const classpath = cp.join(sep);
-  const assetsDir = opts.isolation ? path.join(runDir, 'assets') : path.join(opts.gameDir, 'assets');
-  const assetsRoot = path.join(opts.gameDir, 'assets');
+  // 期 F 复查修：assets 始终在游戏根（安装器写的是 <gameDir>/assets）；版本隔离只影响运行目录 saves/mods 等。
+  const assetsDir = path.join(opts.gameDir, 'assets');
   const acct = opts.account || {};
   const player = (opts.playerName || acct.name || '').trim() || 'Player';
   const uuid = acct.uuid || offlineUuid(player);
@@ -577,6 +578,7 @@ function buildLaunchPlan(rawOpts) {
   game.push(...opts.extraGameArgs);
   args.push(...game);
   const plan = { java: opts.javaPath, mainClass: rv.mainClass, args, classpathCount: cp.length, nativesDir, assetsDir, runDir, player, uuid, versionId: rv.id, os: os_, arch, memoryMb: mem };
+  while (caches.plans.size >= 64) caches.plans.delete(caches.plans.keys().next().value); // 期 F 复查：计划缓存封顶 64 条，防长时间使用无限增长
   caches.plans.set(baseKey, [{ kind: 'dir', p: nativesDir }, { kind: 'dir', p: opts.gameDir }].map((e) => ({ ...e, plan })));
   return clonePlan(plan);
 }
@@ -590,7 +592,7 @@ function launchVersion(rawOpts, hooks = {}) {
   if (normalizeOptions(rawOpts).dryRun) {
     return { pid: 0, mainClass: plan.mainClass, classpathCount: plan.classpathCount, commandPreview: `${plan.java} ${plan.args.join(' ')}`, plan };
   }
-  const child = spawn(plan.java, plan.args, { cwd: plan.runDir, stdio: ['ignore', hooks.pipe ? 'pipe' : 'ignore', hooks.pipe ? 'pipe' : 'ignore'], windowsHide: false });
+  const child = spawn(plan.java, plan.args, { cwd: plan.runDir, stdio: ['ignore', hooks.pipe ? 'pipe' : 'ignore', hooks.pipe ? 'pipe' : 'ignore'], windowsHide: true });
   if (hooks.onLog) {
     if (child.stdout) child.stdout.on('data', (d) => hooks.onLog(d.toString('utf8')));
     if (child.stderr) child.stderr.on('data', (d) => hooks.onLog(d.toString('utf8')));

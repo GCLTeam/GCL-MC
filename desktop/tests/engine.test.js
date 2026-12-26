@@ -266,3 +266,29 @@ test('网络层：镜像地址改写与不合法下载地址（不发真实网�
 test('账号：未填 Client ID 直接报中文错，不外发请求', async () => {
   await assert.rejects(() => N.msDeviceCodeStart(''), /Client ID/);
 });
+
+test('期 F 复查：版本隔离时 assets_root 仍指游戏根（不是实例目录）', () => {
+  const d = tmp('isoassets');
+  const game = path.join(d, 'game');
+  const vdir = path.join(game, 'versions', '1.0');
+  fs.mkdirSync(vdir, { recursive: true });
+  fs.writeFileSync(path.join(vdir, '1.0.jar'), '');
+  fs.writeFileSync(path.join(vdir, '1.0.json'), JSON.stringify({ id: '1.0', mainClass: 'a.Main', assetIndex: { id: '17' }, arguments: { game: ['--assetsDir', '${assets_root}', '--gameDir', '${game_directory}'] } }));
+  E.clearCaches();
+  const iso = E.buildLaunchPlan({ gameDir: game, versionId: '1.0', javaPath: '/bin/java', playerName: 'S', isolation: true });
+  assert.strictEqual(iso.runDir, vdir);
+  assert.strictEqual(iso.assetsDir, path.join(game, 'assets'));
+  const i = iso.args.indexOf('--assetsDir');
+  assert.strictEqual(iso.args[i + 1], path.join(game, 'assets'));
+  const j = iso.args.indexOf('--gameDir');
+  assert.strictEqual(iso.args[j + 1], vdir);
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
+test('期 F 复查：系统目录的子路径也受删除保护（isExtraProtected 前缀）', () => {
+  assert.strictEqual(E.isExtraProtected('/etc/passwd'), true);
+  assert.strictEqual(E.isExtraProtected('/usr/local/share'), true);
+  assert.strictEqual(E.isExtraProtected('/var/log'), true);
+  assert.strictEqual(E.isExtraProtected('/users/me/game'), false);
+  assert.strictEqual(E.isExtraProtected(path.join(os.homedir(), 'minecraft')), false);
+});
