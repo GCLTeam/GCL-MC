@@ -367,23 +367,27 @@ class GclPaintActivity : Activity() {
 
     // ======================== 皮肤 / 披风：模型上涂 ========================
 
+    /** 期 F 云手机实测修（U24）：拾取是异步 GL 回调，轻点抬手时回调才回来，旧逻辑以 strokeActive 拦截导致轻点永不落笔、保存被判「无改动」；改按手势代号过滤过期回调 */
+    private var strokeGen = 0
+
     private fun onModelTouch(nx: Float, ny: Float, action: Int) {
         val r = renderer ?: return
         when (action) {
             MotionEvent.ACTION_DOWN -> {
                 pushUndo()
+                strokeGen++
                 strokeActive = true
                 lastTex = -1
-                requestPick(r, nx, ny)
+                requestPick(r, nx, ny, strokeGen)
             }
-            MotionEvent.ACTION_MOVE -> if (strokeActive) requestPick(r, nx, ny)
+            MotionEvent.ACTION_MOVE -> if (strokeActive) requestPick(r, nx, ny, strokeGen)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> strokeActive = false
         }
     }
 
-    private fun requestPick(r: SkinRenderer, nx: Float, ny: Float) {
+    private fun requestPick(r: SkinRenderer, nx: Float, ny: Float, gen: Int) {
         r.requestPick(nx, ny) { target, x, y ->
-            if (!strokeActive) return@requestPick
+            if (gen != strokeGen) return@requestPick
             if (target < 0) return@requestPick
             if (type == LookType.CAPE) {
                 if (target != 1) return@requestPick
@@ -492,7 +496,7 @@ class GclPaintActivity : Activity() {
 
     private fun save() {
         if (changedPixels() == 0) {
-            toast("还没有画任何内容（空白模板不能保存）")
+            toast("还没有改动画面，不能保存")
             return
         }
         val name = "${type.key}_${System.currentTimeMillis() % 10000000}.png"
