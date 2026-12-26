@@ -301,3 +301,132 @@ test('期 F 复查：系统目录的子路径也受删除保护（isExtraProtect
   }
   assert.strictEqual(E.isExtraProtected(path.join(os.homedir(), 'minecraft')), false);
 });
+
+
+// ───────── 期 F 遗留②③④ 桌面端补齐（2026-12-26）─────────
+const PATCH_DIR_T = path.join(__dirname, '..', '..', 'patches');
+
+test('期 F 遗留④：补丁清单 Ed25519 验签（真清单通过；篡改/换钥/缺签名被拒）', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(PATCH_DIR_T, 'patch.json'), 'utf8'));
+  assert.strictEqual(E.verifyPatchManifest(m), true);
+  assert.strictEqual(E.verifyPatchManifest({ ...m, channel: 'beta' }), false);
+  const p2 = JSON.parse(JSON.stringify(m)); p2.patches[0].files[0].size += 1;
+  assert.strictEqual(E.verifyPatchManifest(p2), false);
+  assert.strictEqual(E.verifyPatchManifest({ ...m, signature: undefined }), false);
+  assert.strictEqual(E.verifyPatchManifest({ ...m, signature: 'sha1:AAAA' }), false);
+  assert.strictEqual(E.verifyPatchManifest(m, Buffer.alloc(32, 7).toString('base64')), false);
+  assert.strictEqual(E.verifyPatchManifest(null), false);
+  assert.strictEqual(E.canonicalJson({ b: 1, a: [{ d: 2, c: 3 }] }), '{"a":[{"c":3,"d":2}],"b":1}');
+});
+
+test('期 F 遗留④：补丁安装逐文件校验、原子落位；被改文件拒装且无残留；启用参数进 JVM 参数', async () => {
+  const m = JSON.parse(fs.readFileSync(path.join(PATCH_DIR_T, 'patch.json'), 'utf8'));
+  const id = 'jvm-ipv4-prefer';
+  const patch = m.patches.find((p) => p.id === id);
+  assert.ok(patch && patch.files.length >= 1);
+  const realFetch = global.fetch;
+  const cfg = tmp('patch');
+  let corrupt = null;
+  global.fetch = async (url) => {
+    for (const p of m.patches) for (const f of p.files) if (String(url) === f.url) {
+      const b = Buffer.from(fs.readFileSync(path.join(PATCH_DIR_T, 'files', p.id, f.path)));
+      if (corrupt === f.url) b[0] ^= 0xff;
+      return { ok: true, status: 200, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) };
+    }
+    return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
+  };
+  try {
+    corrupt = patch.files[patch.files.length - 1].url;
+    await assert.rejects(() => N.installPatch(cfg, m, id), /SHA-256/);
+    assert.deepStrictEqual(E.loadPatchState(cfg), {});
+    assert.deepStrictEqual(fs.readdirSync(path.join(cfg, 'patches')).filter((n) => n.startsWith('.tmp-')), []);
+    corrupt = null;
+    const st = await N.installPatch(cfg, m, id);
+    assert.strictEqual(st.version, patch.version);
+    assert.ok(fs.existsSync(path.join(cfg, 'patches', `${id}@${patch.version}`, patch.files[0].path)));
+    assert.deepStrictEqual(E.enabledPatchJvmArgs(cfg), ['-Djava.net.preferIPv4Stack=true']);
+    N.setPatchEnabled(cfg, id, false);
+    assert.deepStrictEqual(E.enabledPatchJvmArgs(cfg), []);
+    N.setPatchEnabled(cfg, id, true);
+    await assert.rejects(() => N.installPatch(cfg, { ...m, channel: 'x' }, 'zh-strings-overlay'), /签名/);
+    await assert.rejects(() => N.installPatch(cfg, m, 'no-such-patch'), /没有补丁/);
+    N.uninstallPatch(cfg, id);
+    assert.deepStrictEqual(E.loadPatchState(cfg), {});
+    assert.ok(!fs.existsSync(path.join(cfg, 'patches', `${id}@${patch.version}`)));
+  } finally { global.fetch = realFetch; fs.rmSync(cfg, { recursive: true, force: true }); }
+});
+
+test('期 F 遗留②：外置登录账号自动注入 -javaagent 与 yggdrasil.prefetched，离线账号不注入', () => {
+  const d = tmp('authlib');
+  const game = path.join(d, 'game'); const ver = path.join(game, 'versions', '26.2');
+  fs.mkdirSync(ver, { recursive: true });
+  fs.writeFileSync(path.join(ver, '26.2.json'), JSON.stringify({ id: '26.2', mainClass: 'net.minecraft.Main', type: 'release', assets: '26', libraries: [] }));
+  fs.writeFileSync(path.join(ver, '26.2.jar'), '');
+  const jar = path.join(d, 'authlib-injector.jar');
+  const acct = { type: 'authlib', name: 'Alex', uuid: '00000000-0000-3000-8000-000000000001', accessToken: 'tok', apiRoot: 'https://skin.example.com/api/yggdrasil' };
+  const opts = { gameDir: game, versionId: '26.2', javaPath: '/bin/java', account: acct, authlib: { jarPath: jar, apiRoot: acct.apiRoot, prefetched: 'QUJD' } };
+  E.clearCaches();
+  const plan = E.buildLaunchPlan(opts);
+  const iAgent = plan.args.indexOf(`-javaagent:${jar}=${acct.apiRoot}`);
+  const iPref = plan.args.indexOf('-Dauthlibinjector.yggdrasil.prefetched=QUJD');
+  assert.ok(iAgent > 0, 'args = ' + plan.args.join(' '));
+  assert.ok(iPref > 0);
+  assert.ok(iAgent < plan.args.indexOf('net.minecraft.Main') && iPref < plan.args.indexOf('net.minecraft.Main'));
+  assert.throws(() => E.buildLaunchPlan({ ...opts, authlib: null }), /外置登录/);
+  const off = E.buildLaunchPlan({ ...opts, account: { type: 'offline', name: 'Alex' }, authlib: null });
+  assert.ok(!off.args.some((a) => a.startsWith('-javaagent:')));
+  const p2 = E.buildLaunchPlan({ ...opts, authlib: { ...opts.authlib, prefetched: 'WFla' } });
+  assert.ok(p2.args.includes('-Dauthlibinjector.yggdrasil.prefetched=WFla'));
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
+test('期 F 遗留③：永远用最新版本存档——未就绪项判定、zip 备份、迁移与失败回滚', () => {
+  const d = tmp('migrate');
+  const from = path.join(d, 'from'), dst = path.join(d, 'dst'), bak = path.join(d, 'backups');
+  fs.mkdirSync(path.join(from, 'saves', 'World1'), { recursive: true });
+  fs.writeFileSync(path.join(from, 'saves', 'World1', 'level.dat'), 'L1');
+  fs.mkdirSync(path.join(from, 'mods'), { recursive: true });
+  fs.writeFileSync(path.join(from, 'mods', 'mod-26.2.jar'), 'new');
+  fs.writeFileSync(path.join(from, 'mods', 'old-mod-26.1.jar'), 'old');
+  fs.writeFileSync(path.join(from, 'mods', '.hidden'), 'h');
+  assert.deepStrictEqual(E.pendingMigrationItems(from, '26.2'), ['saves/World1', 'mods/old-mod-26.1.jar']);
+  assert.deepStrictEqual(E.pendingMigrationItems(from, '26.3'), ['saves/World1', 'mods/mod-26.2.jar', 'mods/old-mod-26.1.jar']);
+  assert.ok(E.compareMcVersion('26.3', '26.2') > 0);
+  assert.strictEqual(E.compareMcVersion('26.2', '26.2'), 0);
+  assert.ok(E.compareMcVersion('26.1.2', '26.2') < 0);
+  assert.strictEqual(E.mcVersionOfInstance('fabric-loader-0.18.4-26.2'), '26.2');
+  fs.mkdirSync(path.join(dst, 'saves', 'OldWorld'), { recursive: true });
+  fs.writeFileSync(path.join(dst, 'saves', 'OldWorld', 'level.dat'), 'OLD');
+  const r = E.migrateSaves(from, dst, bak);
+  assert.strictEqual(r.ok, true);
+  assert.ok(fs.existsSync(r.backup));
+  assert.strictEqual(fs.readFileSync(path.join(dst, 'saves', 'World1', 'level.dat'), 'utf8'), 'L1');
+  assert.strictEqual(fs.readFileSync(path.join(dst, 'mods', 'old-mod-26.1.jar'), 'utf8'), 'old');
+  const ze = E.readZip(fs.readFileSync(r.backup)).map((e) => e.name).sort();
+  assert.deepStrictEqual(ze, ['mods/.hidden', 'mods/mod-26.2.jar', 'mods/old-mod-26.1.jar', 'saves/World1/level.dat']);
+  assert.ok(!fs.readdirSync(dst).some((n) => n.includes('.gclbak-')));
+  // 失败回滚：复制第二类（mods）时写文件失败 → 已复制的 saves 清掉、原 saves 从备份位还原、无半成品残留
+  const from2 = path.join(d, 'from2'); const dst2 = path.join(d, 'dst2');
+  fs.mkdirSync(path.join(from2, 'saves'), { recursive: true });
+  fs.writeFileSync(path.join(from2, 'saves', 'x.txt'), 'X');
+  fs.mkdirSync(path.join(from2, 'mods'), { recursive: true });
+  fs.writeFileSync(path.join(from2, 'mods', 'boom.jar'), 'B');
+  fs.mkdirSync(path.join(dst2, 'saves'), { recursive: true });
+  fs.writeFileSync(path.join(dst2, 'saves', 'keep.txt'), 'K');
+  const realCopy = fs.copyFileSync;
+  fs.copyFileSync = (src, dstf, ...rest) => { if (String(dstf).startsWith(dst2) && String(dstf).includes('mods')) throw new Error('模拟磁盘写入失败'); return realCopy(src, dstf, ...rest); };
+  let r2;
+  try { r2 = E.migrateSaves(from2, dst2, path.join(d, 'bak2')); } finally { fs.copyFileSync = realCopy; }
+  assert.strictEqual(r2.ok, false);
+  assert.match(r2.error, /模拟磁盘写入失败/);
+  assert.strictEqual(fs.readFileSync(path.join(dst2, 'saves', 'keep.txt'), 'utf8'), 'K');
+  assert.ok(!fs.existsSync(path.join(dst2, 'mods')));
+  assert.ok(!fs.readdirSync(dst2).some((n) => n.includes('.gclbak-')));
+  // 备份阶段失败：直接返回 ok=false，不发生产物
+  const from3 = path.join(d, 'from3'); fs.mkdirSync(path.join(from3, 'saves'), { recursive: true }); fs.writeFileSync(path.join(from3, 'saves', 'a.txt'), 'A');
+  const blocker = path.join(d, 'blocker'); fs.writeFileSync(blocker, 'f');
+  const r3 = E.migrateSaves(from3, path.join(d, 'dst3'), path.join(blocker, 'bak'));
+  assert.strictEqual(r3.ok, false);
+  assert.match(r3.error, /备份失败/);
+  fs.rmSync(d, { recursive: true, force: true });
+});

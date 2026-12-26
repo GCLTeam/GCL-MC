@@ -369,7 +369,9 @@ async function renderMe() {
       <div class="row" style="margin-top:10px"><input type="text" id="m-acc-name" class="grow" placeholder="新增离线账号的玩家名"><button class="btn" id="m-acc-add">添加离线账号</button></div>
       <div class="row" style="margin-top:10px"><input type="text" id="m-ms-cid" class="grow" value="${esc(c.ms_client_id || '')}" placeholder="微软设备码登录需要 Azure 应用 Client ID（可选）"><button class="btn" id="m-ms-start">微软正版登录</button></div>
       <div class="dim" id="m-ms-box" style="margin-top:6px"></div>
-      <div class="dim" style="margin-top:8px">外置登录（authlib-injector）：手机端由内核注入 <span class="mono">-javaagent:authlib-injector.jar=服务器地址</span>；电脑端先提供「在 JVM 参数里填 -javaagent 与 -Dauthlibinjector.yggdrasil.prefetched」的手动入口，自动注入列在未完成项。</div>
+      <div class="row" style="margin-top:10px"><input type="text" id="m-al-api" class="grow" placeholder="外置登录服务器地址（Yggdrasil API 根，如 https://skin.example.com/api/yggdrasil）"></div>
+      <div class="row" style="margin-top:6px"><input type="text" id="m-al-user" class="grow" placeholder="外置登录邮箱 / 用户名"><input type="password" id="m-al-pass" class="grow" placeholder="密码"><button class="btn" id="m-al-login">外置登录</button></div>
+      <div class="dim" id="m-al-box" style="margin-top:6px">外置登录（authlib-injector）：启动时自动注入 <span class="mono">-javaagent:authlib-injector.jar=服务器地址</span> 与 <span class="mono">-Dauthlibinjector.yggdrasil.prefetched</span>，注入器 jar 在首次使用时下载并校验 SHA-256。</div>
     </div>
 
     <div class="sec-title">外观与贴图（含 3D 绘画）</div>
@@ -381,6 +383,12 @@ async function renderMe() {
         <button class="btn sm ghost" id="m-look-site">皮肤站（littleskin.cn）</button>
       </div>
       <div id="m-looks" style="margin-top:10px"></div>
+    </div>
+
+    <div class="sec-title">补丁中心</div>
+    <div class="card">
+      <div class="row"><span class="muted grow">清单 Ed25519 验签通过后安装；逐文件校验 SHA-256；启用中的补丁在启动时追加其 JVM 参数（安全模式不追加）</span><button class="btn sm" id="m-patch-refresh">刷新清单</button></div>
+      <div id="m-patches" style="margin-top:10px" class="dim">读取中…</div>
     </div>
 
     <div class="sec-title">崩溃与日志</div>
@@ -407,6 +415,7 @@ async function renderMe() {
 
   renderAccounts();
   renderLooks();
+  renderPatches();
   loadCrash();
 
   $('#m-gamedir-pick').addEventListener('click', async () => { const d = await inv('dialog.pickDir'); if (d) { $('#m-gamedir').value = d; } });
@@ -451,6 +460,21 @@ async function renderMe() {
       }, Math.max(5, dc.interval || 5) * 1000);
     } catch (e) { box.textContent = '发起登录失败：' + e.message; }
   });
+  $('#m-al-login').addEventListener('click', async () => {
+    const apiRoot = $('#m-al-api').value.trim(); const user = $('#m-al-user').value.trim(); const pass = $('#m-al-pass').value;
+    const box = $('#m-al-box');
+    if (!apiRoot || !user || !pass) { box.textContent = '请填服务器地址、用户名和密码'; return; }
+    box.textContent = '正在登录…';
+    try {
+      const acc = await inv('net.authlibLogin', apiRoot, user, pass);
+      const accounts = [...(state.cfg.accounts || []).filter((a) => !(a.type === 'authlib' && a.name === acc.name && a.apiRoot === acc.apiRoot)), acc];
+      await saveCfg({ accounts, account_name: acc.name });
+      $('#m-al-pass').value = '';
+      box.textContent = '已登录：' + acc.name + (acc.serverName ? '（' + acc.serverName + '）' : '');
+      renderAccounts(); toast('外置登录成功：' + acc.name);
+    } catch (e) { box.textContent = '登录失败：' + e.message; }
+  });
+  $('#m-patch-refresh').addEventListener('click', () => renderPatches(true));
   $('#m-paint').addEventListener('click', openPainter);
   $('#m-look-import').addEventListener('click', async () => { const r = await inv('look.importPng', window.__lookType || 'skin').catch((e) => ({ error: e.message })); if (r && r.name) { toast('已导入 ' + r.name + (r.warn ? '（' + r.warn + '）' : '')); } else if (r && r.error) toast(r.error); renderLooks(); });
   $('#m-look-pack').addEventListener('click', async () => {
@@ -472,11 +496,47 @@ async function renderMe() {
   });
 }
 
+async function renderPatches(force) {
+  const box = $('#m-patches'); if (!box) return;
+  let manifest = null; let state_ = {};
+  try { state_ = await inv('patch.state'); } catch (_) { state_ = {}; }
+  try { manifest = await inv('net.patchManifest', !!force); } catch (e) {
+    box.innerHTML = `<div class="dim">清单获取失败：${esc(e.message)}</div>` + patchRows(state_, null);
+    bindPatchRows(box, null); return;
+  }
+  box.innerHTML = `${patchRows(state_, manifest)}<div class="dim" style="margin-top:6px">清单签名：ed25519（${esc(manifest.key_id || '')}）· 共 ${(manifest.patches || []).length} 个补丁</div>`;
+  bindPatchRows(box, manifest);
+}
+function patchRows(st, manifest) {
+  const ids = new Set([...Object.keys(st), ...((manifest && manifest.patches) || []).map((p) => p.id)]);
+  const rows = [];
+  for (const id of ids) {
+    const local = st[id]; const remote = manifest ? (manifest.patches || []).find((p) => p.id === id) : null;
+    const name = (local && local.name) || (remote && remote.name) || id;
+    const desc = (remote && remote.description) || '';
+    const stTxt = local ? `已安装 v${esc(local.version)} · ${local.enabled ? '已启用' : '已停用'}` : '未安装';
+    const btn = local
+      ? `<button class="btn sm" data-pt="${esc(id)}" data-on="${local.enabled ? '0' : '1'}">${local.enabled ? '停用' : '启用'}</button><button class="btn sm danger" data-pu="${esc(id)}">卸载</button>`
+      : (remote ? `<button class="btn sm primary" data-pi="${esc(id)}">安装</button>` : '');
+    rows.push(`<div class="list-item"><div class="grow"><div class="title">${esc(name)} <span class="mono dim">${esc(id)}</span></div><div class="sub">${esc(desc)}</div><div class="sub dim">${stTxt}</div></div>${btn}</div>`);
+  }
+  return rows.length ? rows.join('') : '<div class="dim">清单里没有补丁</div>';
+}
+function bindPatchRows(box, manifest) {
+  $$('[data-pi]', box).forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true; toast('正在安装补丁…');
+    try { const r = await inv('patch.install', manifest, b.dataset.pi); toast('已安装 ' + r.name + ' v' + r.version); } catch (e) { toast('安装失败：' + e.message); }
+    renderPatches(false);
+  }));
+  $$('[data-pt]', box).forEach((b) => b.addEventListener('click', async () => { try { await inv('patch.toggle', b.dataset.pt, b.dataset.on === '1'); } catch (e) { toast(e.message); } renderPatches(false); }));
+  $$('[data-pu]', box).forEach((b) => b.addEventListener('click', async () => { try { await inv('patch.uninstall', b.dataset.pu); toast('已卸载'); } catch (e) { toast(e.message); } renderPatches(false); }));
+}
+
 function renderAccounts() {
   const box = $('#m-accounts'); if (!box) return;
   const accs = state.cfg.accounts || [];
   if (!accs.length) { box.innerHTML = '<div class="dim">还没有账号（离线账号可直接添加）</div>'; return; }
-  box.innerHTML = accs.map((a, i) => `<div class="list-item"><div class="grow"><div class="title">${esc(a.name)} <span class="dim">${a.type === 'microsoft' ? '微软正版' : '离线'}</span></div><div class="sub mono">${esc(a.uuid || '')}</div></div>${a.name === state.cfg.account_name ? '<span class="chip" aria-pressed="true">当前</span>' : `<button class="btn sm" data-use="${i}">切换</button>`}<button class="btn sm danger" data-rm="${i}">删除</button></div>`).join('');
+  box.innerHTML = accs.map((a, i) => `<div class="list-item"><div class="grow"><div class="title">${esc(a.name)} <span class="dim">${a.type === 'microsoft' ? '微软正版' : a.type === 'authlib' ? '外置登录' : '离线'}</span></div><div class="sub mono">${esc(a.uuid || '')}</div></div>${a.name === state.cfg.account_name ? '<span class="chip" aria-pressed="true">当前</span>' : `<button class="btn sm" data-use="${i}">切换</button>`}<button class="btn sm danger" data-rm="${i}">删除</button></div>`).join('');
   $$('[data-use]', box).forEach((b) => b.addEventListener('click', async () => { const a = accs[Number(b.dataset.use)]; await saveCfg({ account_name: a.name }); renderAccounts(); toast('当前账号：' + a.name); }));
   $$('[data-rm]', box).forEach((b) => b.addEventListener('click', async () => { const a = accs[Number(b.dataset.rm)]; const list = accs.filter((_, i) => i !== Number(b.dataset.rm)); await saveCfg({ accounts: list, account_name: state.cfg.account_name === a.name ? (list[0] ? list[0].name : '') : state.cfg.account_name }); renderAccounts(); }));
 }
@@ -541,6 +601,64 @@ async function boot() {
     window.gcl.on('launch.exit', (r) => { if (r && r.code !== 0 && r.code !== null) toast(`${T('msg.exited')} ${r.code}`); else if (r && r.code === 0) toast(`${T('msg.exited')} 0`); });
   }
   await switchTab('game');
+  maybeLatestSave().catch(() => { /* 静默：迁移提示失败不影响启动界面 */ });
+}
+
+// ───────────────────────────── 永远用最新版本存档（B4）：版本迁移弹窗（口径同手机端 GclLatestSave） ─────────────────────────────
+function mcVerOf(id) { const m = String(id || '').match(/-(\d+\.\d+(?:\.\d+)?)$/); return m ? m[1] : String(id || ''); }
+function cmpVer(a, b) {
+  const pa = String(a || '').split(/[^0-9]+/).filter(Boolean).map(Number); const pb = String(b || '').split(/[^0-9]+/).filter(Boolean).map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
+  return 0;
+}
+function instDirs(id) {
+  const g = state.cfg.game_dir; const iso = !!state.cfg.version_isolation;
+  return { from: iso ? `${g}/versions/${state.cfg.latest_instance}` : g, dst: iso ? `${g}/versions/${id}` : g, backup: `${g}/backups` };
+}
+async function doLatestMigrate(dstId, latestMc, force) {
+  const { from, dst, backup } = instDirs(dstId);
+  if (!force) {
+    const pend = await inv('engine.pendingMigration', from, latestMc);
+    if (pend.length) {
+      const list = pend.slice(0, 12).map(esc).join('、') + (pend.length > 12 ? ` 等 ${pend.length} 项` : '');
+      openModal('部分内容还没有 ' + latestMc + ' 版本', `<p>这些项的文件名不含最新版本号：${list}</p><div class="row" style="margin-top:14px"><button class="btn" id="ls-wait">等待（下次启动再提醒）</button><button class="btn primary" id="ls-force">强制用旧版本迁移</button><button class="btn ghost" id="ls-cancel">取消本次迁移</button></div>`, (body) => {
+        body.querySelector('#ls-wait').addEventListener('click', closeModal);
+        body.querySelector('#ls-cancel').addEventListener('click', closeModal);
+        body.querySelector('#ls-force').addEventListener('click', () => { closeModal(); doLatestMigrate(dstId, latestMc, true); });
+      });
+      return;
+    }
+  }
+  try {
+    const r = await inv('engine.migrateSaves', from, dst, backup);
+    if (!r.ok) { toast('迁移失败，已回滚：' + (r.error || '')); return; }
+    await saveCfg({ latest_instance: dstId });
+    toast(r.copied && r.copied.length ? `已迁移到 ${dstId}（${r.copied.join('、')}），备份在 ${r.backup}` : `已切到 ${dstId}（没有可迁移的内容）`);
+  } catch (e) { toast('迁移失败：' + e.message); }
+}
+async function maybeLatestSave() {
+  const cfg = state.cfg;
+  if (!cfg.always_latest_save || !cfg.game_dir) return;
+  if (!state.versions || !state.versions.length) return;
+  let remote = [];
+  try { remote = await inv('net.remoteVersions'); } catch (_) { return; }
+  const rel = (Array.isArray(remote) ? remote : []).filter((v) => v && v.type === 'release').sort((a, b) => cmpVer(b.id, a.id))[0];
+  if (!rel) return;
+  const latest = rel.id;
+  let inst = cfg.latest_instance || '';
+  if (!inst || !state.versions.includes(inst)) inst = state.versions[0];
+  const cur = mcVerOf(inst);
+  if (cmpVer(latest, cur) <= 0) return;
+  if ((cfg.muted_latest || []).includes(latest)) return;
+  const prompt = (dstId) => openModal('Minecraft ' + latest + ' 已发布', `<p>当前最新存档实例是 ${esc(inst)}（Minecraft ${esc(cur)}）。最新正式版 ${esc(latest)} 已发布${dstId ? '' : '，但本地还没有安装这个版本'}。</p><div class="row" style="margin-top:14px">${dstId ? '<button class="btn primary" id="ls-now">立即迁移</button>' : '<button class="btn primary" id="ls-install">去全版本列表安装</button>'}<button class="btn ghost" id="ls-later">稍后</button><button class="btn ghost" id="ls-mute">不再提醒</button></div>`, (body) => {
+    const mute = async () => { await saveCfg({ muted_latest: [...(cfg.muted_latest || []), latest] }); closeModal(); };
+    body.querySelector('#ls-mute').addEventListener('click', mute);
+    body.querySelector('#ls-later').addEventListener('click', closeModal);
+    if (dstId) body.querySelector('#ls-now').addEventListener('click', () => { closeModal(); doLatestMigrate(dstId, latest, false); });
+    else body.querySelector('#ls-install').addEventListener('click', () => { closeModal(); switchTab('versions'); });
+  });
+  const dst = state.versions.find((id) => mcVerOf(id) === latest);
+  prompt(dst || '');
 }
 window.addEventListener('beforeunload', () => {});
 document.addEventListener('DOMContentLoaded', boot);

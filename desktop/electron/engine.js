@@ -474,6 +474,7 @@ function normalizeOptions(opts) {
     extraJvmArgs: Array.isArray(o.extraJvmArgs || o.extra_jvm_args) ? (o.extraJvmArgs || o.extra_jvm_args).map(String) : [],
     extraGameArgs: Array.isArray(o.extraGameArgs || o.extra_game_args) ? (o.extraGameArgs || o.extra_game_args).map(String) : [],
     account: o.account || null,
+    authlib: o.authlib && typeof o.authlib === 'object' ? { jarPath: String(o.authlib.jarPath || ''), apiRoot: String(o.authlib.apiRoot || ''), prefetched: String(o.authlib.prefetched || '') } : null,
     dryRun: !!(o.dryRun || o.dry_run),
     isolation: !!(o.isolation),
     os: o.os || osName(),
@@ -493,7 +494,7 @@ function buildLaunchPlan(rawOpts) {
   // 版本隔离：实例自己的目录；不隔离：游戏根目录（.minecraft）
   const runDir = opts.isolation ? path.join(versionsDir, opts.versionId) : opts.gameDir;
   const nativesDir = path.join(versionsDir, opts.versionId, `natives-${os_}`);
-  const baseKey = [opts.gameDir, opts.versionId, opts.javaPath, opts.playerName, opts.maxMemoryMb || '', opts.extraJvmArgs.join('\u0001'), opts.extraGameArgs.join('\u0001'), JSON.stringify(opts.account || null), opts.isolation ? 1 : 0, os_, arch, chainSignature(opts.gameDir, opts.versionId)].join('\u0002');
+  const baseKey = [opts.gameDir, opts.versionId, opts.javaPath, opts.playerName, opts.maxMemoryMb || '', opts.extraJvmArgs.join('\u0001'), opts.extraGameArgs.join('\u0001'), JSON.stringify(opts.account || null), JSON.stringify(opts.authlib || null), opts.isolation ? 1 : 0, os_, arch, chainSignature(opts.gameDir, opts.versionId)].join('\u0002');
   const hit = caches.plans.get(baseKey);
   if (hit && hit.every((e) => fs.existsSync(e.p))) {
     caches.stats.planHits++;
@@ -570,6 +571,13 @@ function buildLaunchPlan(rawOpts) {
   const args = [`-Xmx${mem}m`, `-Djava.library.path=${nativesDir}`];
   const jvm = expandArgList(rv.jvmArgs, os_, arch, vars);
   if (!jvm.some((a) => a === '-cp' || a === '-classpath')) jvm.push('-cp', classpath);
+  // 期 F 遗留②：外置登录（authlib-injector）自动注入：-javaagent 指向注入器，预取元数据走 yggdrasil.prefetched
+  if (acct.type === 'authlib') {
+    if (!opts.authlib || !opts.authlib.jarPath) throw new Error('外置登录账号需要注入器：缺少 authlib.jarPath');
+    if (!opts.authlib.apiRoot) throw new Error('外置登录账号缺少服务器地址 apiRoot');
+    args.push(`-javaagent:${opts.authlib.jarPath}=${opts.authlib.apiRoot}`);
+    if (opts.authlib.prefetched) args.push(`-Dauthlibinjector.yggdrasil.prefetched=${opts.authlib.prefetched}`);
+  }
   args.push(...jvm, ...opts.extraJvmArgs, rv.mainClass);
   let game;
   if (rv.gameArgs.length > 0) game = expandArgList(rv.gameArgs, os_, arch, vars);
@@ -773,10 +781,144 @@ function listCrashReports(gameDir, versionId) {
   return out;
 }
 
+// ───────────────────────────── 补丁中心：清单验签 + 安装状态（Ed25519） ─────────────────────────────
+// 清单签名规范与 GCL/_tools/sign_patch.py 一致：对「去掉 signature 后的规范 JSON」（键排序、无空白、UTF-8）签名。
+const PATCH_PUBKEY_B64 = 'jgd1JZFae1hYSf7uSxLjXtRkBY5uAIlAwYeb6VmzQYk=';
+
+function canonicalJson(v) {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(canonicalJson).join(',') + ']';
+  const ks = Object.keys(v).filter((k) => v[k] !== undefined).sort();
+  return '{' + ks.map((k) => JSON.stringify(k) + ':' + canonicalJson(v[k])).join(',') + '}';
+}
+
+function ed25519PubKey(rawB64) {
+  const raw = Buffer.from(String(rawB64 || ''), 'base64');
+  if (raw.length !== 32) throw new Error('Ed25519 公钥应为 32 字节');
+  const der = Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), raw]);
+  return crypto.createPublicKey({ key: der, format: 'der', type: 'spki' });
+}
+
+/** 校验补丁清单签名；签名缺失、格式不对、内容被改都返回 false（不抛异常）。 */
+function verifyPatchManifest(manifest, pubB64 = PATCH_PUBKEY_B64) {
+  try {
+    if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return false;
+    const s = String(manifest.signature || '');
+    if (!s.startsWith('ed25519:')) return false;
+    const sig = Buffer.from(s.slice(8), 'base64');
+    if (sig.length !== 64) return false;
+    const copy = { ...manifest }; delete copy.signature;
+    return crypto.verify(null, Buffer.from(canonicalJson(copy), 'utf8'), ed25519PubKey(pubB64), sig);
+  } catch (_) { return false; }
+}
+
+function patchRoot(configDir) { return path.join(configDir, 'patches'); }
+function patchStateFile(configDir) { return path.join(patchRoot(configDir), 'state.json'); }
+function loadPatchState(configDir) {
+  try { const s = JSON.parse(fs.readFileSync(patchStateFile(configDir), 'utf8')); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; } catch (_) { return {}; }
+}
+function savePatchState(configDir, st) {
+  fs.mkdirSync(patchRoot(configDir), { recursive: true });
+  fs.writeFileSync(patchStateFile(configDir), JSON.stringify(st, null, 2));
+  return st;
+}
+/** 已启用补丁要追加的 JVM 参数；安全模式由调用方决定是否跳过。 */
+function enabledPatchJvmArgs(configDir) {
+  const st = loadPatchState(configDir);
+  const out = [];
+  for (const id of Object.keys(st)) if (st[id] && st[id].enabled && Array.isArray(st[id].jvm_args)) out.push(...st[id].jvm_args.map(String));
+  return out;
+}
+
+// ───────────────────────────── 永远最新版本存档：迁移 ─────────────────────────────
+const SAVE_KINDS = ['saves', 'mods', 'modpacks', 'shaderpacks', 'resourcepacks'];
+
+/** 版本号比较（按数字段比，缺段按 0）：a>b 返回正，相等 0，a<b 返回负。 */
+function compareMcVersion(a, b) {
+  const pa = String(a || '').split(/[^0-9]+/).filter(Boolean).map(Number);
+  const pb = String(b || '').split(/[^0-9]+/).filter(Boolean).map(Number);
+  const n = Math.max(pa.length, pb.length);
+  for (let i = 0; i < n; i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
+  return 0;
+}
+
+/** 实例 id 里的 MC 版本（如 fabric-loader-0.18.4-26.2 → 26.2；26.2 → 26.2）。 */
+function mcVersionOfInstance(id) {
+  const s = String(id || '');
+  const m = s.match(/-(\d+\.\d+(?:\.\d+)?)$/);
+  return m ? m[1] : s;
+}
+
+/** 「名字不含最新版本号」的未就绪项（与手机端 GclLatestSave.missingItems 同口径，最多每类 50 项）。 */
+function pendingMigrationItems(fromDir, latestMc, kinds = SAVE_KINDS) {
+  const out = [];
+  const needle = String(latestMc || '').toLowerCase();
+  for (const kind of kinds) {
+    let names = [];
+    try { names = fs.readdirSync(path.join(fromDir, kind)).filter((n) => !n.startsWith('.')).slice(0, 50); } catch (_) { continue; }
+    for (const n of names) if (!n.toLowerCase().includes(needle)) out.push(`${kind}/${n}`);
+  }
+  return out;
+}
+
+function zipDirInto(dir, prefix, entries) {
+  for (const n of fs.readdirSync(dir)) {
+    const full = path.join(dir, n);
+    const st = fs.statSync(full);
+    const name = prefix + '/' + n;
+    if (st.isDirectory()) zipDirInto(full, name, entries);
+    else entries.push({ name, data: fs.readFileSync(full) });
+  }
+}
+
+/** 迁移存档/模组/整合包/光影/资源包：先 zip 备份整个来源，再复制到目标；失败按备份回滚。 */
+function migrateSaves(fromDir, dstDir, backupDir, kinds = SAVE_KINDS) {
+  const entries = [];
+  const have = [];
+  for (const kind of kinds) {
+    const d = path.join(fromDir, kind);
+    if (!fs.existsSync(d)) continue;
+    if (fs.statSync(d).isDirectory()) zipDirInto(d, kind, entries); else entries.push({ name: kind, data: fs.readFileSync(d) });
+    have.push(kind);
+  }
+  if (!have.length) return { ok: true, backup: '', copied: [] };
+  const backup = path.join(backupDir, `migrate-${Date.now()}.zip`);
+  try {
+    fs.mkdirSync(backupDir, { recursive: true });
+    fs.writeFileSync(backup, writeZip(entries));
+  } catch (e) {
+    return { ok: false, backup: '', copied: [], error: '备份失败，未开始迁移：' + e.message };
+  }
+  fs.mkdirSync(dstDir, { recursive: true });
+  const ts = Date.now();
+  const moved = [];
+  const copied = [];
+  let cur = null;
+  try {
+    for (const kind of have) {
+      cur = kind;
+      const dst = path.join(dstDir, kind);
+      if (fs.existsSync(dst)) { const bak = `${dst}.gclbak-${ts}`; fs.renameSync(dst, bak); moved.push([kind, bak]); }
+      copyRecursive(path.join(fromDir, kind), dst);
+      copied.push(kind);
+      cur = null;
+    }
+  } catch (e) {
+    if (cur && !copied.includes(cur)) copied.push(cur); // 复制到一半的项也要清掉
+    for (const kind of copied) { try { fs.rmSync(path.join(dstDir, kind), { recursive: true, force: true }); } catch (_) { /* 回滚尽力而为 */ } }
+    for (const [kind, bak] of moved) { try { fs.renameSync(bak, path.join(dstDir, kind)); } catch (_) { /* 回滚尽力而为 */ } }
+    return { ok: false, backup, copied: [], error: e.message };
+  }
+  for (const [, bak] of moved) { try { fs.rmSync(bak, { recursive: true, force: true }); } catch (_) { /* ignore */ } }
+  return { ok: true, backup, copied };
+}
+
 // ───────────────────────────── 导出 ─────────────────────────────
 
 module.exports = {
   osName, archName, toPosix,
+  PATCH_PUBKEY_B64, canonicalJson, verifyPatchManifest, patchRoot, patchStateFile, loadPatchState, savePatchState, enabledPatchJvmArgs,
+  SAVE_KINDS, compareMcVersion, mcVersionOfInstance, pendingMigrationItems, migrateSaves,
   fsList, fsReadText, fsWriteText, fsMkdir, fsRename, fsCopy, fsDelete, isProtectedPath, isExtraProtected,
   crc32, readZip, writeZip, safeZipEntry,
   rulesAllow, mavenToPath, readVersionJson, resolveVersion, sub, expandArgList, offlineUuid,

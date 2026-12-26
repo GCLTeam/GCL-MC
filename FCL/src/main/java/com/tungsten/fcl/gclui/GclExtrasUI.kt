@@ -57,7 +57,7 @@ class GclExtrasUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             setImageResource(R.drawable.ic_gcl_chevron)
             scaleX = -1f
             GclTheme.tintIcon(this, GclTheme.secondary(c))
-            setOnClickListener { main?.backToPreviousTab() }
+            setOnClickListener { if (!GclRouter.pop()) main?.backToPreviousTab() }
             layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(6) }
         })
         top.addView(GclUi.text(c, "版本与模组", 32f, GclTheme.label(c), true))

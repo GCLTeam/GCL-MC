@@ -42,6 +42,23 @@ function createWindow() {
   if (isDev) win.webContents.on('before-input-event', (_e, input) => { if (input.key === 'F12') win.webContents.toggleDevTools(); });
 }
 
+// 启动前补齐外置登录注入信息：外置登录账号需要 authlib-injector 的 jar 与服务器预取数据
+async function withAuthlib(o) {
+  const acc = o.account;
+  if (!acc || acc.type !== 'authlib') return o;
+  const jarPath = await N.ensureAuthlibInjector(configDir());
+  let prefetched = acc.prefetched || '';
+  if (!prefetched) prefetched = (await N.authlibServer(acc.apiRoot)).prefetched;
+  return { ...o, authlib: { jarPath, apiRoot: acc.apiRoot, prefetched } };
+}
+// 已启用补丁的 JVM 参数（安全模式 skip=true 时不追加）
+function withPatchArgs(o, skip) {
+  if (skip) return o;
+  const pj = E.enabledPatchJvmArgs(configDir());
+  if (!pj.length) return o;
+  return { ...o, extraJvmArgs: [...(o.extraJvmArgs || []), ...pj] };
+}
+
 // ───────────────────────────── IPC 路由 ─────────────────────────────
 // 通道名用「模块.函数」；返回统一 {ok:true,data} / {ok:false,error}，界面只判断 ok。
 
@@ -68,12 +85,13 @@ const handlers = {
   'engine.offlineUuid': async (name) => E.offlineUuid(String(name || '')),
   'engine.listVersions': async (gameDir) => E.listVersions(gameDir),
   'engine.versionInfo': async (gameDir, id) => E.versionInfo(gameDir, id),
-  'engine.buildPlan': async (opts) => E.buildLaunchPlan(opts),
+  'engine.buildPlan': async (opts) => E.buildLaunchPlan(await withAuthlib(withPatchArgs({ ...(opts || {}) }, false))),
   'engine.launch': async (opts) => {
     const st = E.recordLaunchStart(configDir(), opts.versionId);
     const started = Date.now();
-    const safeOpts = { ...opts };
-    if (st.safeMode) safeOpts.extraJvmArgs = [...(opts.extraJvmArgs || []), '-Dgcl.safeMode=true'];
+    // 期 F 遗留②④：外置登录注入 authlib-injector；已启用补丁的 JVM 参数启动时追加（安全模式下不追加）
+    const safeOpts = await withAuthlib(withPatchArgs({ ...opts }, st.safeMode));
+    if (st.safeMode) safeOpts.extraJvmArgs = [...(safeOpts.extraJvmArgs || []), '-Dgcl.safeMode=true'];
     const res = E.launchVersion(safeOpts, {
       onExit: (code, signal) => {
         E.recordLaunchExit(configDir(), { code: code || 0, uptimeMs: Date.now() - started });
@@ -86,6 +104,8 @@ const handlers = {
   'engine.launchState': async () => { try { return JSON.parse(fs.readFileSync(E.launchStateFile(configDir()), 'utf8')); } catch (_) { return { failures: 0, safeMode: false }; } },
   'engine.crashReports': async (gameDir, id) => E.listCrashReports(gameDir, id),
   'engine.caches': async () => E.caches.stats,
+  'engine.pendingMigration': async (fromDir, latestMc) => E.pendingMigrationItems(fromDir, latestMc),
+  'engine.migrateSaves': async (fromDir, dstDir, backupDir) => E.migrateSaves(fromDir, dstDir, backupDir),
 
   'net.remoteVersions': async () => N.listRemoteVersions(),
   'net.installVersion': async (gameDir, id, opts) => N.installVersion(gameDir, id, { ...opts, onProgress: (p) => { if (win && !win.isDestroyed()) win.webContents.send('download.progress', p); } }),
@@ -98,6 +118,14 @@ const handlers = {
   'net.msStart': async (clientId) => N.msDeviceCodeStart(clientId),
   'net.msPoll': async (clientId, code) => N.msPollToken(clientId, code),
   'net.msAuthMc': async (msToken) => N.msAuthMinecraft(msToken),
+  'net.authlibServer': async (root) => N.authlibServer(root),
+  'net.authlibLogin': async (root, user, pass) => N.authlibLogin(root, user, pass),
+
+  'net.patchManifest': async (force) => N.patchManifest(!!force),
+  'patch.state': async () => E.loadPatchState(configDir()),
+  'patch.install': async (manifest, id) => N.installPatch(configDir(), manifest, id),
+  'patch.uninstall': async (id) => N.uninstallPatch(configDir(), id),
+  'patch.toggle': async (id, on) => N.setPatchEnabled(configDir(), id, !!on),
 
   'look.types': async () => N.LOOK_TYPES,
   'look.list': async (type) => N.listLooks(configDir(), type),

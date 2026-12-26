@@ -385,12 +385,127 @@ function buildLookPack(configDir, outZip, names = {}) {
   return { path: outZip, entries: entries.length, bytes: buf.length };
 }
 
+// ───────────────────────────── 补丁中心（Ed25519 验签 → 逐文件 SHA-256 → 原子落位 / 失败回滚）──────────────
+const PATCH_MANIFEST_URL = 'https://gclteam.github.io/GCL-MC/patches/patch.json';
+let patchManifestCache = null;
+
+async function patchManifest(force = false) {
+  if (patchManifestCache && !force) return patchManifestCache;
+  const j = await httpJson(PATCH_MANIFEST_URL);
+  if (!E.verifyPatchManifest(j)) throw new Error('补丁清单签名校验失败，已拒绝（清单可能被篡改）');
+  patchManifestCache = j;
+  return j;
+}
+
+/** 安装补丁：校验清单里该补丁每个文件的 size/sha256，全部写进临时目录后再 rename 原子落位；任一步失败清掉临时目录、状态不变。 */
+async function installPatch(configDir, manifest, id) {
+  if (!manifest || !E.verifyPatchManifest(manifest)) throw new Error('补丁清单签名校验失败，已拒绝安装');
+  const p = (manifest.patches || []).find((x) => x && x.id === id);
+  if (!p) throw new Error('清单里没有补丁：' + id);
+  const root = E.patchRoot(configDir);
+  const tmp = path.join(root, `.tmp-${id}-${Date.now()}`);
+  const finalDir = path.join(root, `${id}@${p.version}`);
+  const files = [];
+  try {
+    fs.mkdirSync(tmp, { recursive: true });
+    for (const f of p.files || []) {
+      if (!E.safeZipEntry(f.path) || /^[a-zA-Z]:/.test(f.path)) throw new Error('补丁文件路径不合法：' + f.path);
+      const res = await fetch(f.url, { headers: { 'User-Agent': UA } });
+      if (!res.ok) throw new Error(`下载 ${f.path} 失败：HTTP ${res.status}`);
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length !== f.size) throw new Error(`${f.path} 大小不符（期望 ${f.size}，实际 ${buf.length}）`);
+      if (crypto.createHash('sha256').update(buf).digest('hex') !== f.sha256) throw new Error(`${f.path} SHA-256 不符，已拒装`);
+      const dst = path.join(tmp, f.path);
+      fs.mkdirSync(path.dirname(dst), { recursive: true });
+      fs.writeFileSync(dst, buf);
+      files.push(f.path);
+    }
+    fs.rmSync(finalDir, { recursive: true, force: true });
+    fs.mkdirSync(root, { recursive: true });
+    fs.renameSync(tmp, finalDir);
+  } catch (e) {
+    try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) { /* ignore */ }
+    throw e;
+  }
+  const st = E.loadPatchState(configDir);
+  st[id] = { version: p.version, name: p.name || id, type: p.type || '', enabled: true, jvm_args: Array.isArray(p.jvm_args) ? p.jvm_args.map(String) : [], files, dir: finalDir, installed_at: new Date().toISOString() };
+  E.savePatchState(configDir, st);
+  return st[id];
+}
+
+function uninstallPatch(configDir, id) {
+  const st = E.loadPatchState(configDir);
+  if (!st[id]) return { ok: true };
+  try { fs.rmSync(path.join(E.patchRoot(configDir), `${id}@${st[id].version}`), { recursive: true, force: true }); } catch (_) { /* ignore */ }
+  delete st[id];
+  E.savePatchState(configDir, st);
+  return { ok: true };
+}
+
+function setPatchEnabled(configDir, id, on) {
+  const st = E.loadPatchState(configDir);
+  if (!st[id]) throw new Error('未安装补丁：' + id);
+  st[id].enabled = !!on;
+  E.savePatchState(configDir, st);
+  return st[id];
+}
+
+// ───────────────────────────── 外置登录（authlib-injector）─────────────────────────────
+const AUTHLIB_LATEST = 'https://authlib-injector.yushi.moe/artifact/latest.json';
+
+/** 取注入器 jar：已缓存直接用；否则下载 latest.json 指向的版本并校验 sha256，原子写入 configDir/authlib-injector/authlib-injector.jar。 */
+async function ensureAuthlibInjector(configDir) {
+  const dir = path.join(configDir, 'authlib-injector');
+  const jar = path.join(dir, 'authlib-injector.jar');
+  try { if (fs.statSync(jar).size > 10000) return jar; } catch (_) { /* 未缓存 */ }
+  const meta = await httpJson(AUTHLIB_LATEST);
+  const url = String(meta.download_url || '');
+  const want = String((meta.checksums && meta.checksums.sha256) || '');
+  if (!/^https:\/\//.test(url)) throw new Error('authlib-injector 下载地址异常');
+  const res = await fetch(url, { headers: { 'User-Agent': UA } });
+  if (!res.ok) throw new Error('下载 authlib-injector 失败：HTTP ' + res.status);
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (!want || crypto.createHash('sha256').update(buf).digest('hex') !== want) throw new Error('authlib-injector SHA-256 不符，已拒装');
+  fs.mkdirSync(dir, { recursive: true });
+  const tmp = jar + '.tmp';
+  fs.writeFileSync(tmp, buf);
+  fs.renameSync(tmp, jar);
+  return jar;
+}
+
+/** 取外置登录服务器信息（Yggdrasil API 根 JSON）：prefetched 为其 base64，供 -Dauthlibinjector.yggdrasil.prefetched 注入。 */
+async function authlibServer(apiRoot) {
+  const root = String(apiRoot || '').trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//.test(root)) throw new Error('外置登录服务器地址需以 https:// 开头');
+  const res = await fetch(root, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+  const text = await res.text();
+  let j;
+  try { j = JSON.parse(text); } catch (_) { throw new Error('外置登录服务器返回的不是 JSON（请检查地址）'); }
+  if (!res.ok) throw new Error('外置登录服务器不可用：HTTP ' + res.status);
+  return { meta: (j && j.meta) || {}, prefetched: Buffer.from(text, 'utf8').toString('base64') };
+}
+
+/** 外置登录：向服务器 /authserver/authenticate 换 accessToken，返回可直接存进账户列表的对象。 */
+async function authlibLogin(apiRoot, username, password) {
+  const info = await authlibServer(apiRoot);
+  const root = String(apiRoot).trim().replace(/\/+$/, '');
+  const res = await fetch(root + '/authserver/authenticate', {
+    method: 'POST', headers: { 'User-Agent': UA, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ agent: { name: 'Minecraft', version: 1 }, username: String(username || ''), password: String(password || ''), requestUser: false }),
+  });
+  const text = await res.text();
+  let j = {};
+  try { j = JSON.parse(text); } catch (_) { /* 非 JSON */ }
+  if (!res.ok || !j.accessToken || !j.selectedProfile) throw new Error('外置登录失败：' + (j.errorMessage || j.error || ('HTTP ' + res.status)));
+  return { type: 'authlib', name: j.selectedProfile.name, uuid: j.selectedProfile.id, accessToken: j.accessToken, apiRoot: root, serverName: (info.meta && info.meta.serverName) || '', prefetched: info.prefetched };
+}
+
 // ───────────────────────────── 配置单源（GclConfig） ─────────────────────────────
 
 const CONFIG_VERSION = '1.8.0';
 const DEFAULT_CONFIG = () => ({
   version: CONFIG_VERSION, account_name: '', java_path: '', game_dir: '', renderer: 'auto', theme: 'dark', language: 'zh_CN',
-  memory_mb: 2048, jvm_args: '', download_source: 'official', version_isolation: false, accounts: [], aliases: {}, ms_client_id: '', always_latest_save: false, card_launch: false,
+  memory_mb: 2048, jvm_args: '', download_source: 'official', version_isolation: false, accounts: [], aliases: {}, ms_client_id: '', always_latest_save: false, card_launch: false, latest_instance: '', muted_latest: [],
 });
 
 function normalizeConfig(raw) {
@@ -449,5 +564,7 @@ module.exports = {
   modrinthSearch, modrinthVersions, installModrinthFile,
   msDeviceCodeStart, msPollToken, msAuthMinecraft,
   LOOK_TYPES, lookDir, listLooks, saveLook, setActiveLook, buildLookPack,
+  PATCH_MANIFEST_URL, patchManifest, installPatch, uninstallPatch, setPatchEnabled,
+  AUTHLIB_LATEST, ensureAuthlibInjector, authlibServer, authlibLogin,
   CONFIG_VERSION, DEFAULT_CONFIG, normalizeConfig, exportConfig, importConfig, configPath, loadConfig, saveConfig,
 };

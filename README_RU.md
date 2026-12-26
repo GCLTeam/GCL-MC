@@ -1,121 +1,85 @@
 <div align="center">
-    <img width="75" src="/FCL/src/main/res/drawable/img_app.png"></img>
+    <img width="92" src="FCL/src/main/res/mipmap-xxxhdpi/ic_launcher.png"></img>
 </div>
 
-<h1 align="center">Fold Craft Launcher</h1>
+<h1 align="center">GCL · Graphite Craft Launcher</h1>
 
 <div align="center">
 
-[![Android CI](https://github.com/FCL-Team/FoldCraftLauncher/actions/workflows/build.yml/badge.svg)](https://github.com/FCL-Team/FoldCraftLauncher/actions/workflows/build.yml)
-![Загрузки](https://img.shields.io/github/downloads/FCL-Team/FoldCraftLauncher/total?style=flat-square&color=f18cb9)
-![Релиз](https://img.shields.io/github/v/release/FCL-Team/FoldCraftLauncher?style=flat-square&color=f18cb9)
-
-[![Discord](https://img.shields.io/badge/Discord-red?logo=discord&logoColor=white)](https://discord.gg/ffhvuXTwyV)
-[![QQ](https://img.shields.io/badge/QQ-green)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=LwxydGEvBZJnn09sXOjkQo9tuuLcYwx5&authKey=seyY5pPUCIHMWS5FqVryq926T0G2GarSXetpxxV9DJxBVt%2FPcg1vxN%2F%2FXpsCowyk&noverify=0&group_code=762054349)
-[![Поддержать](https://img.shields.io/badge/sponsor-blue?logo=GitHub-Sponsors)](https://afdian.com/@tungs)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/GCLTeam/GCL-MC?color=3DDC97)](https://github.com/GCLTeam/GCL-MC/releases)
+[![Website](https://img.shields.io/badge/website-gclteam.github.io%2FGCL-MC-3DDC97)](https://gclteam.github.io/GCL-MC/)
 
 </div>
 
-🌍 **Язык**
 [简体中文](./README.md) | [English](./README_EN.md) | Русский
 
-> 「Fold Craft Launcher」 — это лаунчер Minecraft: Java Edition для платформы Android, разрабатываемый командой FCL Team. Созданный на базе ключевых функций [HMCL](https://github.com/HMCL-dev/HMCL) и с интеграцией бэкенда [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher), он позволяет запускать Minecraft: Java Edition на мобильных устройствах, поддерживая загрузку и работу модов для всех версий игры.
+> **GCL (Graphite Craft Launcher)** — бесплатный лаунчер с открытым исходным кодом для Minecraft: Java Edition, переработанный на основе [Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher) (FCL 1.3.5.3) и распространяемый под лицензией **GPL-3.0**. Работает на Android, Windows и macOS (arm64).
 
----
+## Текущая версия
 
-## 🚀 Основные возможности
+Последний стабильный выпуск — **1.8.0 (18000)**: полностью новый интерфейс Android (мятный Liquid Glass, четыре вкладки, push-страницы и панель запуска), страница среды выполнения и безопасный режим; настольное приложение переписано на Electron 33 (вкладки «Игра», «Версии», «Сайты», «Я»).
 
-✅ **Поддержка всех версий**  
-- Встроенная поддержка всех версий Minecraft (включая последние снапшоты)
-- Поддержка загрузчиков модов: Forge/NeoForge/LiteLoader/OptiFine/Fabric/Quilt/Cleanroom...
+| Версия | Статус | Содержание |
+|---|---|---|
+| 1.8.0 | Последний стабильный | Новый интерфейс (четыре вкладки, push-страницы, панель запуска); страница среды выполнения и безопасный режим; настольное приложение на Electron (движок запуска, внешний вход через authlib-injector, перенос сохранений всегда в последнюю версию, центр патчей с проверкой подписи Ed25519); все старые страницы FCL перенесены в push-страницы |
+| 1.7.5 | Выпущено | Выход по двойному нажатию «Назад»; поддержка портретной ориентации, вырезов и полосы жестов на всех страницах; новая адаптивная иконка; исправлены устаревшие названия и нерабочие ссылки |
+| 1.7.0 | Выпущено | Единый слой данных экземпляров; менеджер папок (переименование с запоминанием, защищённые папки); перенос сохранений в последнюю версию (с резервной копией); плавающий шар; главная настроек; карточка на главной сразу открывает последнее сохранение |
+| 1.6.0 | Выпущено | Редактор внешнего вида (скин, тотем, плащ, элитры, шалкеровый ящик); псевдонимы версий и генератор проектов модов; полный список версий; проверка обновлений |
+| 1.5.0 | Выпущено | Первый публичный выпуск: 7 загрузчиков модов, 6 рендереров, вход Microsoft и офлайн-вход, изоляция версий, библиотека ресурсов, сенсорное управление |
+| 1.0.0 | Выпущено | Базовая марка на FCL 1.3.5.3, идентификатор приложения `com.gcl.launcher` |
 
-⚙️ **Основные преимущества**  
-- Встроенные среды выполнения Java разных версий (Java 8/17/21/25) с возможностью импорта пользовательских версий Java
-- Виртуальная мышь и переназначение клавиш
-- Конвертация раскладок управления между FCL и ZalithLauncher2, импорт раскладок ZL2 с автоматическим преобразованием
-- Поддержка шейдеров (требуются рендереры VirGL/Zink/MG)
-- Гибкое управление ресурсами (моды/модпаки/текстуры/шейдеры/сохранения)
-- Настройка тем оформления (фон/цветовые схемы)
-- Поддержка [плагинов рендеринга](https://github.com/ShirosakiMio/FCLRendererPlugin)
+Полная история изменений — в [GCL-CHANGELOG.md](GCL-CHANGELOG.md); история исходного FCL — в [CHANGELOG.md](CHANGELOG.md).
 
----
+## Загрузка и проверка
 
-## 🎮 Скриншоты
+- GitHub Releases: <https://github.com/GCLTeam/GCL-MC/releases>
+- Сайт: <https://gclteam.github.io/GCL-MC/> (кнопки загрузки ведут на файлы соответствующего Release)
+- QQ-канал: **GCLCRAFT2026** (дублирует сборки, там же принимаются отзывы)
 
-<div align="center">
-  <img src="/.github/images/ui_main_light.jpg" width="30%" alt="Светлая тема">
-  <img src="/.github/images/ui_main_dark.jpg" width="30%" alt="Тёмная тема">
-  <img src="/.github/images/game.jpg" width="30%" alt="Игровой процесс">
-</div>
+| Платформа | Файл | Примечание |
+|---|---|---|
+| Android 9+ (64 бита) | `GCL-1.8.0-arm64-v8a.apk` | Обычная загрузка, около 90,6 МиБ |
+| Android 9+ (32 бита) | `GCL-Lite-1.8.0-armeabi-v7a.apk` | GCL Lite для старых 32-битных устройств, около 86,9 МиБ |
+| Windows 10 / 11 x64 | `GCL-Desktop-1.8.0-x64.msi` | Настольное приложение на Electron 33, около 87,8 МиБ; есть переносная сборка `GCL-Desktop-1.8.0-x64-portable.zip` |
+| macOS 11+ (Apple silicon) | `GCL-Desktop-1.8.0-arm64.dmg` | Без подписи; при первом запуске нажмите «Открыть» в контекстном меню |
 
----
+К каждому Release прилагается `SHA256SUMS.txt` (для настольной версии, Lite, macOS и переносной сборки есть отдельные `SHA256SUMS-*.txt`). Проверка: `sha256sum <файл>` в Linux / macOS или `certutil -hashfile <файл> SHA256` в Windows. Доверяйте только контрольным суммам, опубликованным в GitHub Releases и на сайте.
 
-## 📜 Лицензия
+## Возможности
 
-Данный проект распространяется под **[лицензией GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html)**
+- Загрузчики модов: Forge, NeoForge, Fabric, Quilt, LiteLoader, OptiFine, Cleanroom
+- Рендереры: Krypton Wrapper, GL4ES, Zink, VirGL, MobileGlues, Freedreno / Panfrost
+- Учётные записи: вход Microsoft и офлайн-вход; скины, плащи, изоляция версий
+- Ресурсы: моды, модпаки, наборы ресурсов, шейдеры, сохранения; свой фон и цветовая схема; сенсорная раскладка и маппинг геймпада
+- С версии 1.6: редактор внешнего вида с холстом 16×16, псевдонимы версий, генератор проектов модов, полный список версий, проверка обновлений
+- С версии 1.7: менеджер папок, перенос сохранений в последнюю версию, плавающий шар, главная настроек, карточка на главной сразу открывает последнее сохранение
+- С версии 1.8: новый интерфейс и панель запуска, страница среды выполнения (LWJGL и JRE загружаются по требованию), безопасный режим; в настольной версии — вход Microsoft и офлайн-вход, внешний вход через authlib-injector, центр патчей, перенос сохранений в последнюю версию
 
----
+## Сборка из исходников
 
-## 🌍 Перевод
+Требования: JDK 17, Android SDK (compileSdk 35, build-tools 35), NDK 27.0.12077973, CMake 3.22.1.
 
-Присоединяйтесь к переводу проекта! Локализация управляется через [Weblate](https://hosted.weblate.org/projects/foldcraftlauncher/) — никаких инструментов не требуется, просто переводите в браузере.
+```bash
+# 1. Подготовьте подпись (не коммитить)
+cp /path/to/your/gcl-key.jks ../gcl-key.jks
+cat > local.properties <<EOF
+sdk.dir=/path/to/android-sdk
+gcl.pwd=ваш_пароль_хранилища
+EOF
 
----
+# 2. Сборка arm64-v8a release
+./gradlew assembleRelease -Darch=arm64 --no-daemon
+# Результат: FCL/build/outputs/apk/release/GCL-release-<версия>-arm64-v8a.apk
+```
 
-## 🤝 Участие и благодарности
-### Стена участников
-<a href="https://github.com/FCL-Team/FoldCraftLauncher/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=FCL-Team/FoldCraftLauncher" />
-</a>
+Настольное приложение (`desktop/`, Electron 33, без сторонних зависимостей во время выполнения): в каталоге `desktop/` выполните `npm start` для запуска и `npm test` для модульных тестов.
 
-### Связанные проекты
-- [HMCL](https://github.com/HMCL-dev/HMCL)
-- [Boat и связанные проекты](https://github.com/AOF-Dev/Boat)
-- [PojavLauncher и связанные проекты](https://github.com/PojavLauncherTeam/PojavLauncher)
-- [authlib-injector](https://github.com/yushijinhun/authlib-injector)
+GitHub Actions: отправка тега `v*` запускает [`.github/workflows/gcl-release.yml`](.github/workflows/gcl-release.yml). Укажите в Secrets репозитория `GCL_KEYSTORE_BASE64` (`base64 -w0 gcl-key.jks`) и `GCL_KEYSTORE_PASSWORD`; после сборки Release публикуется автоматически с `SHA256SUMS.txt`.
 
-### Сторонние компоненты
+## Лицензия и указание авторства
 
-В лаунчере используются следующие библиотеки с открытым исходным кодом:
-
-| Библиотека | Правообладатель | Лицензия | Официальная ссылка |
-|---|---|---|---|
-| Amethyst-Android (Android-форк PojavLauncher) | AngelAuraMC | GPL-3.0 | https://github.com/AngelAuraMC/Amethyst-Android |
-| AndroidX (appcompat / constraintlayout / core-ktx / core-splashscreen / datastore / lifecycle / material / palette / recyclerview / viewpager2 / room) | The Android Open Source Project | Apache-2.0 | https://developer.android.com/jetpack |
-| ANGLE | The ANGLE Project Authors | BSD-3-Clause | https://chromium.googlesource.com/angle/angle |
-| Apache Commons (IO / Compress) | The Apache Software Foundation | Apache-2.0 | https://commons.apache.org/ |
-| bhook (ByteHook, перехват кодов выхода) | ByteDance | MIT | https://github.com/bytedance/bhook |
-| Caciocavallo / cacio-tta (поддержка AWT) | FCL-Team | GPL-2.0 + Classpath Exception | https://github.com/FCL-Team/caciocavallo17 |
-| chardet (определение кодировки) | Glavo | MPL-1.1 / GPL-3.0 / LGPL-3.0 | https://github.com/Glavo/java-chardet |
-| constant-pool-scanner | Сообщество Jenkins | CDDL-1.0 / GPL-2.0 | https://github.com/jenkinsci/constant-pool-scanner |
-| control-converter (семантическая основа конвертера раскладок управления FCL↔ZL2) | NingZeStudio | MIT | https://github.com/anylyralabs/control-converter |
-| discord-rpc | Discord Inc. | MIT | https://github.com/discord/discord-rpc |
-| EasyTier (сетевой слой, встроенный в Terracotta) | EasyTier Authors | LGPL-3.0 | https://github.com/EasyTier/EasyTier |
-| Gamepad Remapper | Mathias-Boulay | LGPL-3.0 | https://github.com/Mathias-Boulay/android_gamepad_remapper |
-| Glide | Google Inc. | Apache-2.0 | https://github.com/bumptech/glide |
-| Gson | Google Inc. | Apache-2.0 | https://github.com/google/gson |
-| jelf | fornwall | MIT | https://github.com/fornwall/jelf |
-| JNA (Java Native Access) | JNA contributors | Apache-2.0 / LGPL-2.1 | https://github.com/java-native-access/jna |
-| jsoup | Jonathan Hedley | MIT | https://github.com/jhy/jsoup |
-| junrar | junrar contributors | UnRAR freeware license | https://github.com/junrar/junrar |
-| Kotlin (kotlin-stdlib / kotlinx-coroutines / kotlinx-serialization) | JetBrains s.r.o. | Apache-2.0 | https://github.com/JetBrains/kotlin |
-| LWJGL 3 (официальные jar + патчи исходников для Android) | Lightweight Java Game Library Project | BSD-3-Clause | https://github.com/LWJGL/lwjgl3 |
-| lz4-java | Glavo | Apache-2.0 | https://github.com/Glavo/lz4-java |
-| Mesa 3D (OSMesa / Kopper-Zink) | The Mesa Authors | MIT | https://gitlab.freedesktop.org/mesa/mesa |
-| MobileGlues | MobileGL-Dev | LGPL-2.1 | https://github.com/MobileGL-Dev/MobileGlues |
-| NanoHTTPD | NanoHTTPD contributors | BSD-3-Clause | https://github.com/nanohttpd/nanohttpd |
-| NG-GL4ES (рендерер — форк gl4es) | BZLZHH / ShirosakiMio | MIT | https://github.com/ShirosakiMio/NG-GL4ES |
-| oboe | Google Inc. | Apache-2.0 | https://github.com/google/oboe |
-| OpenAL Soft | Chris Robinson | LGPL-2.1 | https://github.com/kcat/openal-soft |
-| OpenJDK (мультиархитектурные среды выполнения, собираются и публикуются FCL-Team) | Oracle / OpenJDK contributors | GPL-2.0 + Classpath Exception | https://github.com/FCL-Team/Android-OpenJDK-Build |
-| OpenNBT | Steveice10 (GeyserMC) | MIT | https://github.com/GeyserMC/OpenNBT |
-| pffft (встроен в OpenAL Soft) | Julien Pommier | все права защищены (ARR) | https://bitbucket.org/jpommier/pffft/src/master/ |
-| SDL3 / SDL2 | Sam Lantinga | Zlib | https://github.com/libsdl-org/SDL |
-| SimpleFPEWrapper | MobileGL-Dev | LGPL-3.0 | https://github.com/MobileGL-Dev/SimpleFPEWrapper |
-| SPIRV-Cross (рефлексия/трансляция SPIR-V, natives aar) | Khronos Group | Apache-2.0 | https://github.com/KhronosGroup/SPIRV-Cross |
-| Terracotta (JNI-обёртка модуля многопользовательской игры) | burningtnt | AGPL-3.0 | https://github.com/burningtnt/Terracotta |
-| TouchController (сенсорный контроллер proxy-client-android) | fifthlight | LGPL-3.0 | https://github.com/TouchController/TouchController |
-| tomlj | tomlj contributors | Apache-2.0 | https://github.com/tomlj/tomlj |
-| virglrenderer | The Virgl Project | MIT | https://gitlab.freedesktop.org/virgl/virglrenderer |
-| XZ for Java | Lasse Collin | 0BSD | https://tukaani.org/xz/java.html |
-| ZipFileSystem (порт OpenJDK zipfs) | OpenJDK contributors | GPL-2.0 + Classpath Exception | https://github.com/openjdk/jdk |
+- Проект распространяется под **GNU General Public License v3.0**, полный текст — в [LICENSE](LICENSE).
+- Производные распространения обязаны сохранять указание авторов, прилагать полный текст GPL-3.0 и публиковать изменённый исходный код под той же лицензией.
+- Полный список благодарностей и замечания о товарных знаках — в [NOTICE.md](NOTICE.md) и на странице лицензий сайта.
+- GCL не связан с Mojang Studios, Microsoft, NetEase и их аффилированными компаниями, не спонсируется и не одобряется ими. Minecraft — товарный знак Mojang Studios. Лаунчер не содержит игровых файлов.

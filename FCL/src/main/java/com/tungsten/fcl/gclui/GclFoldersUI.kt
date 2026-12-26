@@ -57,7 +57,7 @@ class GclFoldersUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             setImageResource(R.drawable.ic_gcl_chevron)
             scaleX = -1f
             GclTheme.tintIcon(this, GclTheme.secondary(c))
-            setOnClickListener { main?.openSettingsV17() }
+            setOnClickListener { if (!GclRouter.pop()) main?.openSettingsV17() }
             layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(6) }
         })
         top.addView(GclUi.text(c, "文件夹管理", 32f, GclTheme.label(c), true))

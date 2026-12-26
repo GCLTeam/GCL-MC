@@ -54,7 +54,7 @@ class GclSettingsUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             setImageResource(R.drawable.ic_gcl_chevron)
             scaleX = -1f
             GclTheme.tintIcon(this, GclTheme.secondary(c))
-            setOnClickListener { main?.openTab(3) }
+            setOnClickListener { if (!GclRouter.pop()) main?.openTab(3) }
             layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(6) }
         })
         top.addView(GclUi.text(c, "设置", 32f, GclTheme.label(c), true))

@@ -186,6 +186,13 @@ object GclRouter {
         push(GclAccountPage(act))
     }
 
+    // 期 F 遗留⑤：5 个旧 FCL 页改走推入页（成功返回 true；没挂上浮层返回 false，调用方退回旧 switchUI）
+    fun openFolders(): Boolean { val act = activity ?: return false; push(GclFoldersLegacyPage(act)); return true }
+    fun openExtras(): Boolean { val act = activity ?: return false; push(GclExtrasLegacyPage(act)); return true }
+    fun openVanilla(): Boolean { val act = activity ?: return false; push(GclVanillaLegacyPage(act)); return true }
+    fun openMultiplayer(): Boolean { val act = activity ?: return false; push(GclMultiplayerLegacyPage(act)); return true }
+    fun openSettingsHome(): Boolean { val act = activity ?: return false; push(GclSettingsHomeLegacyPage(act)); return true }
+
     // ---------------- 启动面板 ----------------
 
     @SuppressLint("ClickableViewAccessibility")
