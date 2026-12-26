@@ -112,6 +112,38 @@ class SkinRenderer(context: Context) {
     var pickSnapshot: PickSnapshot? = null
         private set
 
+    // ---- 3D 绘画：GL 拾取直读（离屏帧缓冲第二遍绘制，屏幕像素 → 贴图像素）----
+    class PickRequest(val nx: Float, val ny: Float, val cb: (target: Int, x: Int, y: Int) -> Unit)
+
+    @Volatile
+    private var pendingPick: PickRequest? = null
+    private var pickProgram = 0
+    private var pickPosLoc = 0
+    private var pickTexLoc = 0
+    private var pickMvpLoc = 0
+    private var pickTargetLoc = 0
+    private var pickFbo = 0
+    private var pickFboTex = 0
+    private var pickFboDepth = 0
+    private var pickFboW = 0
+    private var pickFboH = 0
+    private val pickMainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /**
+     * 请求一次拾取：下一个渲染帧把模型重画到离屏帧缓冲（颜色 = 贴图 UV + 目标），
+     * 读回 (nx,ny) 处像素得到命中贴图像素；回调在主线程执行。与屏幕画面同一帧同一矩阵，无错位。
+     */
+    fun requestPick(nx: Float, ny: Float, cb: (target: Int, x: Int, y: Int) -> Unit) {
+        pendingPick = PickRequest(nx, ny, cb)
+    }
+
+    /** 复位视角（3D 绘画「正视」用） */
+    fun resetRotation() {
+        recentering = false
+        rotationX = 0f
+        rotationY = 0f
+    }
+
     private var snapEntries = ArrayList<PickEntry>()
     private var viewportW = 1
     private var viewportH = 1
@@ -185,8 +217,19 @@ class SkinRenderer(context: Context) {
         // EGL context 是新建的：旧 context 的纹理/VBO id 均已失效，先归零再重建
         skinTextureId = 0
         capeTextureId = 0
+        pickProgram = 0
+        pickFbo = 0
+        pickFboTex = 0
+        pickFboDepth = 0
+        pickFboW = 0
+        pickFboH = 0
         model.resetGpuResources()
         program = buildProgram()
+        pickProgram = buildPickProgram()
+        pickPosLoc = GLES20.glGetAttribLocation(pickProgram, "aPosition")
+        pickTexLoc = GLES20.glGetAttribLocation(pickProgram, "aTexCoord")
+        pickMvpLoc = GLES20.glGetUniformLocation(pickProgram, "uMVPMatrix")
+        pickTargetLoc = GLES20.glGetUniformLocation(pickProgram, "uTarget")
         positionLocation = GLES20.glGetAttribLocation(program, "aPosition")
         texCoordLocation = GLES20.glGetAttribLocation(program, "aTexCoord")
         normalLocation = GLES20.glGetAttribLocation(program, "aNormal")
@@ -298,6 +341,123 @@ class SkinRenderer(context: Context) {
         if (Matrix.invertM(inv, 0, pvMatrix, 0)) {
             pickSnapshot = PickSnapshot(inv, ArrayList(snapEntries))
         }
+        val req = pendingPick
+        if (req != null) {
+            pendingPick = null
+            runPick(req)
+        }
+    }
+
+    // ---- 3D 绘画：FBO 拾取实现 ----
+
+    private fun runPick(req: PickRequest) {
+        if (pickProgram == 0 || viewportW <= 1 || viewportH <= 1) {
+            pickMainHandler.post { req.cb(-1, 0, 0) }
+            return
+        }
+        if (pickFbo == 0 || pickFboW != viewportW || pickFboH != viewportH) {
+            deletePickFbo()
+            val fb = IntArray(1); GLES20.glGenFramebuffers(1, fb, 0); pickFbo = fb[0]
+            val tx = IntArray(1); GLES20.glGenTextures(1, tx, 0); pickFboTex = tx[0]
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, pickFboTex)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, viewportW, viewportH, 0,
+                GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null)
+            val rb = IntArray(1); GLES20.glGenRenderbuffers(1, rb, 0); pickFboDepth = rb[0]
+            GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, pickFboDepth)
+            GLES20.glRenderbufferStorage(GLES20.GL_RENDERBUFFER, GLES20.GL_DEPTH_COMPONENT16, viewportW, viewportH)
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, pickFbo)
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, pickFboTex, 0)
+            GLES20.glFramebufferRenderbuffer(GLES20.GL_FRAMEBUFFER, GLES20.GL_DEPTH_ATTACHMENT, GLES20.GL_RENDERBUFFER, pickFboDepth)
+            pickFboW = viewportW
+            pickFboH = viewportH
+        }
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, pickFbo)
+        GLES20.glViewport(0, 0, pickFboW, pickFboH)
+        GLES20.glDisable(GLES20.GL_BLEND)
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+        GLES20.glDepthFunc(GLES20.GL_LEQUAL)
+        GLES20.glDepthMask(true)
+        GLES20.glClearColor(0f, 0f, 0f, 0f)
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+        GLES20.glUseProgram(pickProgram)
+        GLES20.glEnableVertexAttribArray(pickPosLoc)
+        GLES20.glEnableVertexAttribArray(pickTexLoc)
+        if (skinTextureId != 0) { for (part in model.skinParts) drawPartPick(part, 0) }
+        if (capeTextureId != 0) drawPartPick(model.cape, 1)
+        val w = pickFboW; val h = pickFboH
+        val px = (((req.nx + 1f) * 0.5f) * w).toInt().coerceIn(0, w - 1)
+        val py = (((req.ny + 1f) * 0.5f) * h).toInt().coerceIn(0, h - 1)
+        val buf = ByteArray(4)
+        val bb = java.nio.ByteBuffer.wrap(buf)
+        GLES20.glReadPixels(px, py, 1, 1, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, bb)
+        // 恢复主画面状态
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+        GLES20.glViewport(0, 0, viewportW, viewportH)
+        GLES20.glUseProgram(program)
+        GLES20.glEnable(GLES20.GL_BLEND)
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glDisableVertexAttribArray(pickPosLoc)
+        GLES20.glDisableVertexAttribArray(pickTexLoc)
+        GLES20.glEnableVertexAttribArray(positionLocation)
+        GLES20.glEnableVertexAttribArray(texCoordLocation)
+        GLES20.glDisableVertexAttribArray(normalLocation)
+        GLES20.glVertexAttrib3f(normalLocation, 0f, 0f, 1f)
+        val a = buf[3].toInt() and 0xFF
+        if (a == 0) {
+            pickMainHandler.post { req.cb(-1, 0, 0) }
+            return
+        }
+        val target = (buf[2].toInt() and 0xFF).let { if (it > 127) 1 else 0 }
+        val texW = if (target == 1) (texture[1]?.width ?: 64) else (texture[0]?.width ?: 64)
+        val texH = if (target == 1) (texture[1]?.height ?: 32) else (texture[0]?.height ?: 64)
+        val u = (buf[0].toInt() and 0xFF) / 255f
+        val v = (buf[1].toInt() and 0xFF) / 255f
+        val tx = (u * texW).toInt().coerceIn(0, texW - 1)
+        val ty = (v * texH).toInt().coerceIn(0, texH - 1)
+        pickMainHandler.post { req.cb(target, tx, ty) }
+    }
+
+    private fun deletePickFbo() {
+        if (pickFbo != 0) { GLES20.glDeleteFramebuffers(1, intArrayOf(pickFbo), 0); pickFbo = 0 }
+        if (pickFboTex != 0) { GLES20.glDeleteTextures(1, intArrayOf(pickFboTex), 0); pickFboTex = 0 }
+        if (pickFboDepth != 0) { GLES20.glDeleteRenderbuffers(1, intArrayOf(pickFboDepth), 0); pickFboDepth = 0 }
+    }
+
+    /** 拾取绘制：只画第一层面片（第二层体素不参与），颜色写入 (u, v, target, 1) */
+    private fun drawPartPick(part: PlayerModel.Part, target: Int) {
+        val mesh = part.meshes.firstOrNull() ?: return
+        System.arraycopy(wrapperMatrix, 0, modelMatrix, 0, 16)
+        Matrix.translateM(modelMatrix, 0, part.posX, part.posY, part.posZ)
+        Matrix.rotateM(modelMatrix, 0, Math.toDegrees(part.rotationX.toDouble()).toFloat(), 1f, 0f, 0f)
+        Matrix.rotateM(modelMatrix, 0, Math.toDegrees(part.rotationY.toDouble()).toFloat(), 0f, 1f, 0f)
+        Matrix.rotateM(modelMatrix, 0, Math.toDegrees(part.rotationZ.toDouble()).toFloat(), 0f, 0f, 1f)
+        Matrix.translateM(modelMatrix, 0, part.pivotX, part.pivotY, part.pivotZ)
+        Matrix.translateM(modelMatrix, 0, mesh.offsetX, mesh.offsetY, mesh.offsetZ)
+        Matrix.multiplyMM(mvpMatrix, 0, pvMatrix, 0, modelMatrix, 0)
+        GLES20.glUniformMatrix4fv(pickMvpLoc, 1, false, mvpMatrix, 0)
+        GLES20.glUniform1f(pickTargetLoc, target.toFloat())
+        mesh.box.draw(pickPosLoc, pickTexLoc)
+    }
+
+    private fun buildPickProgram(): Int {
+        val vs = compileShader(GLES20.GL_VERTEX_SHADER, PICK_VERTEX_SHADER)
+        val fs = compileShader(GLES20.GL_FRAGMENT_SHADER, PICK_FRAGMENT_SHADER)
+        val p = GLES20.glCreateProgram()
+        GLES20.glAttachShader(p, vs)
+        GLES20.glAttachShader(p, fs)
+        GLES20.glLinkProgram(p)
+        val st = IntArray(1)
+        GLES20.glGetProgramiv(p, GLES20.GL_LINK_STATUS, st, 0)
+        if (st[0] == 0) {
+            val log = GLES20.glGetProgramInfoLog(p)
+            GLES20.glDeleteProgram(p)
+            throw IllegalStateException("Pick shader link failed: $log")
+        }
+        return p
     }
 
     /**
@@ -667,6 +827,26 @@ class SkinRenderer(context: Context) {
                 // 面片 uLightMix=0 保持无光照观感
                 float light = mix(1.0, 0.70 + 0.42 * max(dot(normalize(vNormal), vec3(0.371, 0.743, 0.557)), 0.0), uLightMix);
                 gl_FragColor = vec4(color.rgb * light, color.a);
+            }
+        """
+
+        private const val PICK_VERTEX_SHADER = """
+            uniform mat4 uMVPMatrix;
+            attribute vec4 aPosition;
+            attribute vec2 aTexCoord;
+            varying vec2 vTexCoord;
+            void main() {
+                gl_Position = uMVPMatrix * aPosition;
+                vTexCoord = aTexCoord;
+            }
+        """
+
+        private const val PICK_FRAGMENT_SHADER = """
+            precision mediump float;
+            uniform float uTarget;
+            varying vec2 vTexCoord;
+            void main() {
+                gl_FragColor = vec4(vTexCoord.x, vTexCoord.y, uTarget, 1.0);
             }
         """
 

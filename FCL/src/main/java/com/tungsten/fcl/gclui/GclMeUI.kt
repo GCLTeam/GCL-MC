@@ -126,7 +126,7 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         })
         g1.addView(GclKit.divider(c, 58))
         g1.addView(GclKit.row(c, "外观与贴图", "皮肤与披风 3D 绘画，图腾/鞘翅/潜影盒", R.drawable.ic_gcl_brush, GclTheme.iconBg(), Color.WHITE) {
-            main()?.openLook()
+            GclRouter.openLook()
         })
         col.addView(g1)
 
@@ -155,6 +155,7 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         })
         g3.addView(GclKit.divider(c, 58))
         g3.addView(buildAboutRow())
+        col.addView(g3)
 
         // 页脚
         val verCode = runCatching {

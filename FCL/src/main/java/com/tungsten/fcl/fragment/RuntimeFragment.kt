@@ -456,7 +456,8 @@ class RuntimeFragment : Fragment() {
             if (!force && now - lastUpdateTime < DETAIL_UPDATE_INTERVAL_MS) return
             lastUpdateTime = now
             mainHandler.post {
-                if (isAdded) {
+                // D7：步骤结束后（progress 已隐藏）迟到的进度回调必须丢弃，否则副行会残留「正在下载 … 99%」
+                if (isAdded && h.progress.visibility == View.VISIBLE) {
                     h.detail.text = text
                     h.detail.visibility = View.VISIBLE
                     if (percent >= 0) h.progress.progress = percent

@@ -160,6 +160,12 @@ object GclRouter {
         push(GclAppearancePage(act))
     }
 
+    /** 外观与贴图（推入页，全屏；替代旧 ViewPager2 的 GclLookUI） */
+    fun openLook() {
+        val act = activity ?: return
+        push(GclLookPage(act))
+    }
+
     fun openMods(versionId: String, backText: String = "版本") {
         val act = activity ?: return
         push(GclModsPage(act, versionId, backText))

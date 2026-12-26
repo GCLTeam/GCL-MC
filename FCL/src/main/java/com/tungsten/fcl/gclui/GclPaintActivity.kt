@@ -3,23 +3,21 @@ package com.tungsten.fcl.gclui
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Rect
-import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -32,20 +30,23 @@ import com.mio.skin.WalkingAnimation
 import com.mio.skin.WaveAnimation
 import com.tungsten.fcl.gclui.GclV16.LookType
 import java.io.File
+import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * GCL 1.8「3D 贴图绘画」：
- * - 皮肤 / 披风：在自带 3D 玩家模型上直接点涂（经典/纤细、披风、动作切换），贴图实时回写；
- * - 图腾 / 鞘翅 / 潜影盒：真实尺寸画布，画在可旋转的立体贴图板上；
- * 支持画笔/橡皮/吸管、笔刷粗细、撤销/重做，保存后写入本地贴图库并设为当前。
+ * GCL 1.8「3D 绘画」（期 F 全方位重构版）：
+ * - 皮肤 / 披风：3D 模型上直接涂（单指涂画、双指拖动旋转），贴图实时回写；
+ *   拾取改为渲染线程离屏帧缓冲直读（同帧同矩阵，不再依赖旧拾取快照，修期 E 缺陷 D4）；
+ * - 图腾 / 鞘翅 / 潜影盒：可旋转的立体贴图板（单指涂画、双指旋转、正视复位）；
+ * - 统一 v17 深色 + 薄荷绿风格：工具/粗细/色板/经典纤细/动作全部有选中态（修 D5/D6）；
+ * - 默认空白模板（纯灰 + 网格提示，不带图）；贴图与模板没有任何差异时禁止保存（保存必须有像素）。
  */
 class GclPaintActivity : Activity() {
     private lateinit var type: LookType
     private lateinit var bmp: Bitmap
+    private lateinit var template: IntArray
     private lateinit var root: FrameLayout
     private var renderer: SkinRenderer? = null
     private var viewer: SkinViewer? = null
@@ -53,55 +54,51 @@ class GclPaintActivity : Activity() {
 
     private val density by lazy { resources.displayMetrics.density }
     private fun dp(v: Int): Int = (v * density + 0.5f).toInt()
+    private fun dpf(v: Number): Float = v.toFloat() * density
 
     private var color: Int = 0xFFFFFFFF.toInt()
     private var eraser = false
     private var picker = false
-    private var brush = 1
-    private var rotateMode = false
+    private var brush = 2
     private var slim = false
     private var capePreview: Bitmap? = null
     private var strokeActive = false
+    private var lastTex = -1
+    private var animName = "站立"
+
+    private var hasLoadedActive = false
 
     private val undo = ArrayDeque<IntArray>()
     private val redo = ArrayDeque<IntArray>()
 
-    private var modeBtn: TextView? = null
-    private var animLabel: TextView? = null
+    // 需要刷新选中态的控件集合
+    private val toolChips = HashMap<Int, TextView>()   // 0 画笔 / 1 橡皮 / 2 吸管
+    private val sizeDots = HashMap<Int, View>()        // 粗细 1 / 2 / 4 / 8
+    private val paletteViews = ArrayList<View>()       // 16 色
+    private var colorPreview: View? = null
+    private var slimChips: List<TextView> = emptyList()
+    private var animChip: TextView? = null
+    private var statusLine: TextView? = null
+
+    private val anims = arrayOf("站立", "走路", "奔跑", "挥手", "飞翔")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         type = LookType.of(intent.getStringExtra("type"))
-        window.statusBarColor = Color.BLACK
-        window.navigationBarColor = Color.BLACK
-        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
+        GclTheme.applySystemBars(window, this)
+        animName = getSharedPreferences("gcl_paint", MODE_PRIVATE).getString("anim", "站立") ?: "站立"
 
         root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         setContentView(root)
+
         bmp = openBitmap(type)
-        if (type == LookType.CAPE) capePreview = null else capePreview = loadActive(LookType.CAPE)
+        template = snapshot()
+        if (type != LookType.CAPE) capePreview = loadActive(LookType.CAPE)
 
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(col, FrameLayout.LayoutParams(-1, -1))
 
-        // 顶栏
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(12), dp(8), dp(6))
-        }
-        top.addView(barBtn("返回") { finish() })
-        top.addView(TextView(this).apply {
-            text = "3D 绘画 · ${type.title}"
-            setTextColor(Color.WHITE); textSize = 17f; typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) }
-        })
-        modeBtn = barBtn("旋转") { setRotateMode(!rotateMode) }
-        top.addView(modeBtn)
-        top.addView(barBtn("撤销") { doUndo() })
-        top.addView(barBtn("重做") { doRedo() })
-        top.addView(barBtn("保存", GclTheme.PRIMARY) { save() })
-        col.addView(top, LinearLayout.LayoutParams(-1, -2))
+        col.addView(buildTopBar(), LinearLayout.LayoutParams(-1, -2))
 
         // 画布区
         val stage = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -109,7 +106,7 @@ class GclPaintActivity : Activity() {
         if (type == LookType.SKIN || type == LookType.CAPE) {
             val r = SkinRenderer(this).apply {
                 overlayEnabled = false
-                playAnimation(IdleAnimation())
+                playAnimation(animByName(animName))
             }
             val v = SkinViewer(this)
             v.setRenderer(r, density)
@@ -118,80 +115,17 @@ class GclPaintActivity : Activity() {
             stage.addView(v, FrameLayout.LayoutParams(-1, -1))
             renderer = r
             viewer = v
-            slim = false
-            if (type == LookType.CAPE) {
-                r.paintUpdate(null, bmp, slim)
-            } else {
-                r.paintUpdate(bmp, capePreview, slim)
-            }
+            if (type == LookType.CAPE) r.paintUpdate(null, bmp, slim) else r.paintUpdate(bmp, capePreview, slim)
+            stage.addView(GridOverlayView(this), FrameLayout.LayoutParams(-1, -1))
         } else {
-            val s = SlabPaintView(this, bmp, { pushUndo() }) { tx, ty, erase, pick -> slabPaint(tx, ty, erase, pick) }
+            val s = SlabPaintView(this, bmp)
+            s.onStrokeStart = { pushUndo(); lastTex = -1 }
+            s.onPaint = { tx, ty -> applyAt(tx, ty) }
             stage.addView(s, FrameLayout.LayoutParams(-1, -1))
             slab = s
         }
 
-        // 底部工具区
-        val bottom = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF111113.toInt())
-            setPadding(dp(8), dp(8), dp(8), dp(14))
-        }
-        col.addView(bottom, LinearLayout.LayoutParams(-1, -2))
-
-        // 工具行
-        val tools = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        tools.addView(toolChip("画笔") { picker = false; eraser = false; refreshTools() })
-        tools.addView(toolChip("橡皮") { picker = false; eraser = true; refreshTools() })
-        tools.addView(toolChip("吸管") { picker = true; eraser = false; refreshTools() })
-        tools.addView(space(dp(8)))
-        tools.addView(toolChip("粗细 1") { brush = 1; refreshTools() })
-        tools.addView(toolChip("2") { brush = 2; refreshTools() })
-        tools.addView(toolChip("4") { brush = 4; refreshTools() })
-        bottom.addView(tools)
-
-        // 颜色行
-        val hs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
-        val pal = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
-        for (c in PALETTE) {
-            pal.addView(View(this).apply {
-                setBackgroundColor(c)
-                setOnClickListener { color = c; picker = false; eraser = false; refreshTools() }
-                layoutParams = LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginEnd = dp(6) }
-            })
-        }
-        hs.addView(pal)
-        bottom.addView(hs)
-
-        if (type == LookType.SKIN || type == LookType.CAPE) {
-            val opts = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(8), 0, 0)
-            }
-            opts.addView(toolChip("经典") { slim = false; refreshTools() })
-            opts.addView(toolChip("纤细") { slim = true; refreshTools() })
-            opts.addView(space(dp(8)))
-            animLabel = TextView(this).apply {
-                setTextColor(Color.WHITE); textSize = 13f
-                setPadding(dp(8), dp(6), dp(8), dp(6))
-                setOnClickListener { cycleAnimation() }
-            }
-            opts.addView(animLabel)
-            bottom.addView(opts)
-        }
-        if (type == LookType.CAPE || type == LookType.SKIN) {
-            bottom.addView(TextView(this).apply {
-                text = if (type == LookType.CAPE) "单指在披风上涂色；点右上角「旋转」后可拖动模型换角度。贴图 64×32。"
-                else "单指在模型上涂色；点右上角「旋转」后可拖动模型换角度。贴图 64×64，支持经典/纤细模型。"
-                setTextColor(0xFFA0A0A8.toInt()); textSize = 12f
-                setPadding(dp(4), dp(8), dp(4), 0)
-            })
-        } else {
-            bottom.addView(TextView(this).apply {
-                text = "${type.title}：${type.w}×${type.h}，单指在立体贴图板上涂色；「旋转」后可翻面，背面同样可画。"
-                setTextColor(0xFFA0A0A8.toInt()); textSize = 12f
-                setPadding(dp(4), dp(8), dp(4), 0)
-            })
-        }
+        col.addView(buildBottomPanel(), LinearLayout.LayoutParams(-1, -2))
         refreshTools()
     }
 
@@ -205,67 +139,233 @@ class GclPaintActivity : Activity() {
         super.onPause()
     }
 
-    private fun space(w: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(w, 1) }
+    // ======================== 顶栏 ========================
 
-    private fun barBtn(text: String, colorInt: Int = Color.WHITE, onClick: () -> Unit): TextView =
+    private fun buildTopBar(): View {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6), dp(10), dp(8), dp(6))
+        }
+        bar.addView(iconBtn("‹", 30f) { finish() })
+        bar.addView(TextView(this).apply {
+            text = "${type.title} · 3D 绘画"
+            setTextColor(Color.WHITE); textSize = 17f; typeface = Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(2) }
+        })
+        bar.addView(iconBtn("撤销") { doUndo() })
+        bar.addView(iconBtn("重做") { doRedo() })
+        bar.addView(TextView(this).apply {
+            text = "保存"
+            textSize = 14f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(GclTheme.ON_PRIMARY)
+            background = GclTheme.rounded(GclTheme.PRIMARY, dpf(16))
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setOnClickListener { save() }
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4) }
+        })
+        return bar
+    }
+
+    private fun iconBtn(text: String, size: Float = 14f, onClick: () -> Unit): TextView =
         TextView(this).apply {
             this.text = text
-            setTextColor(colorInt)
-            textSize = 14f
-            setPadding(dp(10), dp(10), dp(10), dp(10))
+            setTextColor(Color.WHITE)
+            textSize = size
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(8), dp(10), dp(8))
             setOnClickListener { onClick() }
         }
 
-    private fun toolChip(text: String, onClick: () -> Unit): TextView = TextView(this).apply {
-        this.text = text
-        textSize = 13f
-        setPadding(dp(10), dp(6), dp(10), dp(6))
-        setBackgroundColor(0xFF2C2C2E.toInt())
-        setOnClickListener { onClick() }
-        layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) }
+    // ======================== 底部面板 ========================
+
+    private fun buildBottomPanel(): View {
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFF121214.toInt())
+            setPadding(dp(10), dp(10), dp(10), dp(12))
+        }
+
+        // 工具行：画笔 / 橡皮 / 吸管 ｜ 粗细 1 2 4 8 ｜ 当前色
+        val tools = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        tools.addView(toolChip("画笔", 0) { eraser = false; picker = false; refreshTools() })
+        tools.addView(toolChip("橡皮", 1) { eraser = true; picker = false; refreshTools() })
+        tools.addView(toolChip("吸管", 2) { picker = true; eraser = false; refreshTools() })
+        tools.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(1), dp(18)).apply { setMargins(dp(6), 0, dp(6), 0) }; setBackgroundColor(0x33FFFFFF) })
+        for (b in intArrayOf(1, 2, 4, 8)) {
+            tools.addView(buildSizeDot(b))
+        }
+        tools.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        colorPreview = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL; setColor(color); setStroke(dp(2), 0x66FFFFFF)
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+        }
+        tools.addView(colorPreview)
+        bottom.addView(tools)
+
+        // 色板：2 行 × 8 色（不用横向滚动，点哪块就是哪块）
+        val pal = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8), 0, 0) }
+        for (r in 0 until 2) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (i in 0 until 8) {
+                val c = PALETTE[r * 8 + i]
+                val v = View(this).apply {
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(c) }
+                    layoutParams = LinearLayout.LayoutParams(0, dp(30), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
+                    setOnClickListener {
+                        color = c
+                        picker = false; eraser = false
+                        refreshTools()
+                    }
+                }
+                paletteViews.add(v)
+                row.addView(v)
+            }
+            pal.addView(row)
+        }
+        bottom.addView(pal)
+
+        // 选项行：经典/纤细（皮肤与披风）+ 动作（皮肤与披风）；正视复位
+        val opts = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, 0)
+        }
+        if (type == LookType.SKIN) {
+            val c0 = optionChip("经典") { slim = false; refreshTools(); applySlim() }
+            val c1 = optionChip("纤细") { slim = true; refreshTools(); applySlim() }
+            slimChips = listOf(c0, c1)
+            opts.addView(c0); opts.addView(c1)
+        }
+        if (type == LookType.SKIN || type == LookType.CAPE) {
+            animChip = optionChip("动作：$animName") { cycleAnimation() }
+            opts.addView(animChip)
+        }
+        opts.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        opts.addView(optionChip("正视") {
+            renderer?.resetRotation()
+            slab?.resetView()
+        })
+        bottom.addView(opts)
+
+        statusLine = TextView(this).apply {
+            setTextColor(0xFFA8A8B0.toInt()); textSize = 12f
+            setPadding(dp(2), dp(8), dp(2), 0)
+        }
+        bottom.addView(statusLine)
+        return bottom
+    }
+
+    private fun toolChip(label: String, id: Int, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            text = label
+            textSize = 13.5f
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setOnClickListener { onClick() }
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) }
+            toolChips[id] = this
+        }
+
+    private fun optionChip(label: String, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            text = label
+            textSize = 13.5f
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setOnClickListener { onClick() }
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) }
+        }
+
+    private fun buildSizeDot(size: Int): View {
+        val dot = View(this).apply {
+            val r = when (size) { 1 -> 3; 2 -> 5; 4 -> 8; else -> 11 }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) }
+            layoutParams = LinearLayout.LayoutParams(dp(r * 2), dp(r * 2)).apply { setMargins(dp(6), dp(4), dp(6), dp(4)) }
+            setOnClickListener {
+                brush = size
+                refreshTools()
+            }
+        }
+        sizeDots[size] = dot
+        return dot
     }
 
     private fun refreshTools() {
-        modeBtn?.text = if (rotateMode) "绘制" else "旋转"
-        viewer?.paintMode = !rotateMode
-        slab?.rotateMode = rotateMode
-        slab?.erase = eraser
-        slab?.pick = picker
-        animLabel?.let { tv ->
-            val sp = getSharedPreferences("gcl_paint", MODE_PRIVATE)
-            tv.text = "模型预览：${sp.getString("anim", "站立")} · 点击切换"
+        // 工具选中态：选中 = 薄荷绿底 + 深字；未选中 = 深灰底 + 白字
+        for ((id, tv) in toolChips) {
+            val selected = when (id) {
+                0 -> !eraser && !picker
+                1 -> eraser
+                else -> picker
+            }
+            styleChip(tv, selected)
+        }
+        for ((size, dot) in sizeDots) {
+            val selected = size == brush
+            (dot.background as? GradientDrawable)?.setStroke(dp(2), if (selected) GclTheme.PRIMARY else 0x00FFFFFF)
+            dot.scaleX = if (selected) 1.15f else 1f
+            dot.scaleY = if (selected) 1.15f else 1f
+        }
+        for (i in paletteViews.indices) {
+            val v = paletteViews[i]
+            val selected = color == PALETTE[i]
+            (v.background as? GradientDrawable)?.apply {
+                setStroke(dp(3), if (selected) Color.WHITE else 0x00000000)
+            }
+        }
+        (colorPreview?.background as? GradientDrawable)?.setColor(if (picker) 0xFF555555.toInt() else color)
+        slimChips.getOrNull(0)?.let { styleChip(it, !slim) }
+        slimChips.getOrNull(1)?.let { styleChip(it, slim) }
+        animChip?.let { tv -> tv.text = "动作：$animName"; styleChip(tv, false) }
+        statusLine?.text = buildString {
+            append("单指涂画 · 双指拖动旋转")
+            append("  |  ")
+            append(when { picker -> "吸管（点贴图取色）"; eraser -> "橡皮 粗细$brush"; else -> "画笔 粗细$brush" })
         }
     }
 
-    private fun setRotateMode(on: Boolean) {
-        if (rotateMode == on) return
-        rotateMode = on
-        // 退出旋转模式时把模型转回正面，方便继续画
-        refreshTools()
+    private fun styleChip(tv: TextView, selected: Boolean) {
+        if (selected) {
+            tv.background = GclTheme.rounded(GclTheme.PRIMARY, dpf(14))
+            tv.setTextColor(GclTheme.ON_PRIMARY)
+            tv.setTypeface(Typeface.DEFAULT_BOLD)
+        } else {
+            tv.background = GclTheme.rounded(0xFF2C2C2E.toInt(), dpf(14))
+            tv.setTextColor(Color.WHITE)
+            tv.setTypeface(Typeface.DEFAULT)
+        }
+    }
+
+    // ======================== 动作 / 模型 ========================
+
+    private fun animByName(name: String) = when (name) {
+        "走路" -> WalkingAnimation()
+        "奔跑" -> RunningAnimation()
+        "挥手" -> WaveAnimation()
+        "飞翔" -> FlyingAnimation()
+        else -> IdleAnimation()
     }
 
     private fun cycleAnimation() {
-        val sp = getSharedPreferences("gcl_paint", MODE_PRIVATE)
-        val cur = sp.getString("anim", "站立") ?: "站立"
-        val next = when (cur) {
-            "站立" -> "走路"; "走路" -> "奔跑"; "奔跑" -> "挥手"; "挥手" -> "飞翔"; else -> "站立"
-        }
-        sp.edit().putString("anim", next).apply()
-        renderer?.playAnimation(
-            when (next) {
-                "走路" -> WalkingAnimation()
-                "奔跑" -> RunningAnimation()
-                "挥手" -> WaveAnimation()
-                "飞翔" -> FlyingAnimation()
-                else -> IdleAnimation()
-            }
-        )
+        val idx = anims.indexOf(animName).let { if (it < 0) 0 else it }
+        animName = anims[(idx + 1) % anims.size]
+        getSharedPreferences("gcl_paint", MODE_PRIVATE).edit().putString("anim", animName).apply()
+        renderer?.playAnimation(animByName(animName))
         refreshTools()
     }
 
-    // ---------------- 皮肤/披风：3D 模型上直接涂 ----------------
+    /** 经典 / 纤细切换后立刻重建渲染（修 D6：旧实现只改字段不刷新） */
+    private fun applySlim() {
+        val r = renderer ?: return
+        if (type == LookType.CAPE) r.paintUpdate(null, bmp, slim) else r.paintUpdate(bmp, capePreview, slim)
+    }
 
-    private var lastPreviewPush = 0L
+    // ======================== 皮肤 / 披风：模型上涂 ========================
 
     private fun onModelTouch(nx: Float, ny: Float, action: Int) {
         val r = renderer ?: return
@@ -273,80 +373,83 @@ class GclPaintActivity : Activity() {
             MotionEvent.ACTION_DOWN -> {
                 pushUndo()
                 strokeActive = true
-                paintFromPick(r, nx, ny)
+                lastTex = -1
+                requestPick(r, nx, ny)
             }
-            MotionEvent.ACTION_MOVE -> if (strokeActive) paintFromPick(r, nx, ny)
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                strokeActive = false
-                pushPreview(r, force = true)
-            }
+            MotionEvent.ACTION_MOVE -> if (strokeActive) requestPick(r, nx, ny)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> strokeActive = false
         }
     }
 
-    private fun paintFromPick(r: SkinRenderer, nx: Float, ny: Float) {
-        val hit = r.pick(nx, ny) ?: return
-        if (type == LookType.CAPE) {
-            if (hit.target != 1) return
-        } else {
-            if (hit.target != 0) return
+    private fun requestPick(r: SkinRenderer, nx: Float, ny: Float) {
+        r.requestPick(nx, ny) { target, x, y ->
+            if (!strokeActive) return@requestPick
+            if (target < 0) return@requestPick
+            if (type == LookType.CAPE) {
+                if (target != 1) return@requestPick
+            } else {
+                if (target != 0) return@requestPick
+            }
+            if (lastTex >= 0) dabLine(lastTex, x, y) else applyAt(x, y)
+            lastTex = y * 64 + x
         }
+    }
+
+    /** 两次拾取之间按 Bresenham 补点，拖动不断线 */
+    private fun dabLine(fromCode: Int, x1: Int, y1: Int) {
+        var x0 = fromCode % 64
+        var y0 = fromCode / 64
+        var dx = abs(x1 - x0); var sx = if (x0 < x1) 1 else -1
+        var dy = -abs(y1 - y0); var sy = if (y0 < y1) 1 else -1
+        var err = dx + dy
+        var guard = 0
+        while (guard++ < 128) {
+            applyAt(x0, y0)
+            if (x0 == x1 && y0 == y1) break
+            val e2 = 2 * err
+            if (e2 >= dy) { err += dy; x0 += sx }
+            if (e2 <= dx) { err += dx; y0 += sy }
+        }
+    }
+
+    // ======================== 涂色核心 ========================
+
+    /** 在贴图像素 (x,y) 落一笔：吸管取色 / 画笔上色 / 橡皮擦透；所有模式都按当前粗细 */
+    private fun applyAt(x: Int, y: Int) {
+        if (x !in 0 until bmp.width || y !in 0 until bmp.height) return
         if (picker) {
-            val px = bmp.getPixel(hit.x.coerceIn(0, bmp.width - 1), hit.y.coerceIn(0, bmp.height - 1))
+            val px = bmp.getPixel(x, y)
             if (Color.alpha(px) != 0) {
-                color = px
+                color = px or 0xFF000000.toInt()
                 picker = false
                 refreshTools()
                 Toast.makeText(this, "已取色", Toast.LENGTH_SHORT).show()
+                pushPreview()
             }
             return
         }
-        dab(hit.x, hit.y)
-        pushPreview(r, force = false)
-    }
-
-    private fun pushPreview(r: SkinRenderer, force: Boolean) {
-        val now = System.currentTimeMillis()
-        if (!force && now - lastPreviewPush < 16) return
-        lastPreviewPush = now
-        if (type == LookType.CAPE) r.paintUpdate(null, bmp, slim) else r.paintUpdate(bmp, capePreview, slim)
-    }
-
-    private fun dab(x: Int, y: Int) {
         val c = if (eraser) Color.TRANSPARENT else (color or 0xFF000000.toInt())
         val r = (brush - 1) / 2
         for (dy in -r..r) for (dx in -r..r) {
             val xx = x + dx; val yy = y + dy
             if (xx in 0 until bmp.width && yy in 0 until bmp.height) bmp.setPixel(xx, yy, c)
         }
-        if (eraser || picker) {
-            // 橡皮擦出的透明像素在模型上不可见：保持原样即可（透明即镂空）
-        }
+        pushPreview()
     }
 
-    // ---------------- 图腾/鞘翅/潜影盒：立体贴图板 ----------------
+    private var lastPreviewPush = 0L
 
-    private fun slabPaint(tx: Int, ty: Int, erase: Boolean, pick: Boolean) {
-        if (tx !in 0 until bmp.width || ty !in 0 until bmp.height) return
-        if (pick) {
-            val px = bmp.getPixel(tx, ty)
-            if (Color.alpha(px) != 0) {
-                color = px
-                picker = false
-                refreshTools()
-                Toast.makeText(this, "已取色", Toast.LENGTH_SHORT).show()
-            }
-            return
-        }
-        val c = if (erase) Color.TRANSPARENT else (color or 0xFF000000.toInt())
-        val r = (brush - 1) / 2
-        for (dy in -r..r) for (dx in -r..r) {
-            val xx = tx + dx; val yy = ty + dy
-            if (xx in 0 until bmp.width && yy in 0 until bmp.height) bmp.setPixel(xx, yy, c)
+    private fun pushPreview(force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastPreviewPush < 16) return
+        lastPreviewPush = now
+        renderer?.let { r ->
+            if (type == LookType.CAPE) r.paintUpdate(null, bmp, slim) else r.paintUpdate(bmp, capePreview, slim)
         }
         slab?.invalidate()
     }
 
-    // ---------------- 撤销 / 重做 / 保存 ----------------
+    // ======================== 撤销 / 重做 / 保存 ========================
 
     private fun snapshot(): IntArray {
         val arr = IntArray(bmp.width * bmp.height)
@@ -356,42 +459,57 @@ class GclPaintActivity : Activity() {
 
     private fun pushUndo() {
         undo.addLast(snapshot())
-        if (undo.size > 30) undo.removeFirst()
+        if (undo.size > 40) undo.removeFirst()
         redo.clear()
     }
 
     private fun restore(arr: IntArray) {
         bmp.setPixels(arr, 0, bmp.width, 0, 0, bmp.width, bmp.height)
-        renderer?.let { pushPreview(it, force = true) }
-        slab?.invalidate()
+        pushPreview(force = true)
     }
 
     private fun doUndo() {
-        if (undo.isEmpty()) { Toast.makeText(this, "没有可撤销的步骤", Toast.LENGTH_SHORT).show(); return }
+        if (undo.isEmpty()) { toast("没有可撤销的步骤"); return }
         redo.addLast(snapshot())
         restore(undo.removeLast())
+        refreshTools()
     }
 
     private fun doRedo() {
-        if (redo.isEmpty()) { Toast.makeText(this, "没有可重做的步骤", Toast.LENGTH_SHORT).show(); return }
+        if (redo.isEmpty()) { toast("没有可重做的步骤"); return }
         undo.addLast(snapshot())
         restore(redo.removeLast())
+        refreshTools()
+    }
+
+    /** 与进入时的模板相比是否有任何像素被改过（保存必须有像素） */
+    private fun changedPixels(): Int {
+        val cur = snapshot()
+        var n = 0
+        for (i in cur.indices) if (cur[i] != template[i]) n++
+        return n
     }
 
     private fun save() {
+        if (changedPixels() == 0) {
+            toast("还没有画任何内容（空白模板不能保存）")
+            return
+        }
         val name = "${type.key}_${System.currentTimeMillis() % 10000000}.png"
         val f = runCatching { GclV16.saveLookBitmap(this, type, name, bmp) }.getOrNull()
         if (f == null) {
-            Toast.makeText(this, "保存失败：无法写入贴图库", Toast.LENGTH_SHORT).show()
+            toast("保存失败：无法写入贴图库")
             return
         }
         GclV16.setActive(this, type, f.name)
-        Toast.makeText(this, "已保存并设为当前：${f.name}（${type.w}×${type.h}）", Toast.LENGTH_SHORT).show()
+        toast("已保存并设为当前：${f.name}（${type.w}×${type.h}）")
         setResult(RESULT_OK)
         finish()
     }
 
-    // ---------------- 画布载入 / 空白模板 ----------------
+    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+
+    // ======================== 画布载入 / 空白模板 ========================
 
     private fun loadActive(t: LookType): Bitmap? {
         val name = GclV16.activeName(this, t) ?: return null
@@ -401,57 +519,28 @@ class GclPaintActivity : Activity() {
     }
 
     private fun normalize(src: Bitmap, w: Int, h: Int): Bitmap {
-        val out = if (src.width == w && src.height == h) src.copy(Bitmap.Config.ARGB_8888, true)
+        return if (src.width == w && src.height == h) src.copy(Bitmap.Config.ARGB_8888, true)
         else Bitmap.createScaledBitmap(src, w, h, false).copy(Bitmap.Config.ARGB_8888, true)
-        return out
     }
 
+    /**
+     * 打开画布：有当前贴图就接着画；没有就生成空白模板（纯灰打底，不带图，网格由视图叠画）。
+     * 皮肤：整张铺浅灰，避免空透模型看不见；披风/鞘翅/潜影盒：在对应盒式 UV 区铺浅灰底。
+     */
     private fun openBitmap(t: LookType): Bitmap {
-        loadActive(t)?.let { return it }
-        // 无已有贴图：生成可绘的空白模板（尺寸为真实尺寸）
+        loadActive(t)?.let { hasLoadedActive = true; return it }
         val b = Bitmap.createBitmap(t.w, t.h, Bitmap.Config.ARGB_8888)
         when (t) {
-            LookType.SKIN -> {
-                // 默认皮肤模板（经典 Steve 布局），避免空透模型不可见
-                val def = runCatching {
-                    @Suppress("DEPRECATION")
-                    val res = resources.getIdentifier("steve", "drawable", packageName)
-                    if (res != 0) Bitmap.createScaledBitmap(
-                        android.graphics.BitmapFactory.decodeResource(resources, res), 64, 64, false
-                    ) else null
-                }.getOrNull()
-                if (def != null) {
-                    b.recycle()
-                    return def.copy(Bitmap.Config.ARGB_8888, true)
-                }
-                // 兜底：整体铺浅灰，保证模型可见可画
-                b.eraseColor(0xFFD8D8D8.toInt())
-            }
-            LookType.CAPE -> {
-                // 披风盒式 UV：宽 10 高 16 深 1 → 占 x0..22, y0..17
-                val c = Canvas(b); val p = Paint().apply { color = 0xFFB0B0B0.toInt() }
-                c.drawRect(0f, 0f, 22f, 17f, p)
-            }
-            LookType.ELYTRA -> {
-                // 鞘翅盒式 UV：宽 10 高 20 深 2 → 占 x0..24, y0..22
-                val c = Canvas(b); val p = Paint().apply { color = 0xFFB0B0B0.toInt() }
-                c.drawRect(0f, 0f, 24f, 22f, p)
-            }
-            LookType.SHULKER -> {
-                // 潜影盒盒式 UV：16×16×16 顶左起 → 占 x0..64, y0..32
-                val c = Canvas(b); val p = Paint().apply { color = 0xFFB080C0.toInt() }
-                c.drawRect(0f, 0f, 64f, 32f, p)
-            }
-            LookType.TOTEM -> b.eraseColor(0xFFD8D8D8.toInt())
-        }
-        if (t == LookType.SKIN && b.width == 64 && b.height == 64 && b.getPixel(32, 0) == 0 && b.getPixel(8, 8) == 0) {
-            b.eraseColor(0xFFD8D8D8.toInt())
+            LookType.SKIN, LookType.TOTEM -> b.eraseColor(0xFFD8D8D8.toInt())
+            LookType.CAPE -> Canvas(b).also { c -> c.drawRect(0f, 0f, 22f, 17f, Paint().apply { color = 0xFFB0B0B0.toInt() }) }
+            LookType.ELYTRA -> Canvas(b).also { c -> c.drawRect(0f, 0f, 24f, 22f, Paint().apply { color = 0xFFB0B0B0.toInt() }) }
+            LookType.SHULKER -> Canvas(b).also { c -> c.drawRect(0f, 0f, 64f, 32f, Paint().apply { color = 0xFFB080C0.toInt() }) }
         }
         return b
     }
 
     companion object {
-        private val PALETTE = intArrayOf(
+        val PALETTE = intArrayOf(
             0xFFFFFFFF.toInt(), 0xFF1C1C1E.toInt(), 0xFF8B8B8B.toInt(), 0xFF6B3FA0.toInt(),
             0xFF2E8B57.toInt(), 0xFFD4AF37.toInt(), 0xFFB22222.toInt(), 0xFF3A7BD5.toInt(),
             0xFFE67E22.toInt(), 0xFF40C4FF.toInt(), 0xFFB0E57C.toInt(), 0xFFFF7EB3.toInt(),
@@ -460,116 +549,158 @@ class GclPaintActivity : Activity() {
     }
 }
 
+/** 网格提示：在画布上叠一层细网格（不拦截触摸），呼应「默认空白 + 网格」 */
+class GridOverlayView(context: Context) : View(context) {
+    private val paint = Paint().apply { color = 0x14FFFFFF; strokeWidth = 1f }
+    private val step = 26f * context.resources.displayMetrics.density
+    override fun onTouchEvent(event: MotionEvent?): Boolean = false
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        if (step <= 1f) return
+        var x = 0f
+        while (x < width) { canvas.drawLine(x, 0f, x, height.toFloat(), paint); x += step }
+        var y = 0f
+        while (y < height) { canvas.drawLine(0f, y, width.toFloat(), y, paint); y += step }
+    }
+}
+
 /**
- * 立体贴图板（Canvas 伪 3D）：把整张纹理贴在带厚度的板上，可旋转翻面，正面/背面点涂。
- * 用于图腾（16×16）、鞘翅（64×32）、潜影盒（64×64）这类 2D 贴图。
+ * 立体贴图板（Canvas 伪 3D，期 F 重写）：整张贴图贴在带厚度的板上，双指拖动可旋转翻面。
+ * 单指涂画：把触点在屏幕上的坐标经透视仿射反变换回贴图像素；棋盘格显示透明区。
  */
-class SlabPaintView(
-    context: Context,
-    private val bmp: Bitmap,
-    private val onStrokeStart: () -> Unit,
-    private val onPaint: (tx: Int, ty: Int, erase: Boolean, pick: Boolean) -> Unit
-) : View(context) {
-    var rotateMode = false
-    var erase = false
-    var pick = false
+class SlabPaintView(context: Context, private val bmp: Bitmap) : View(context) {
+    var onStrokeStart: () -> Unit = {}
+    var onPaint: (Int, Int) -> Unit = { _, _ -> }
     private var yaw = -18f
     private var pitch = 8f
     private var downX = 0f; private var downY = 0f
-    private var lastYaw = 0f; private var lastPitch = 0f
-    private var dragging = false
+    private var lastYaw = -18f; private var lastPitch = 8f
+    private var drawing = false
+    private var rotating = false
+    private var prevMidX = 0f; private var prevMidY = 0f
+    private var cursorX = -1; private var cursorY = -1
+    private var cursorFace: Face? = null
 
-    private class Face(
-        val src: Array<FloatArray>,   // 3 个源点（左上/右上/左下）
-        val dst: Array<FloatArray>,   // 投影后的 3 个目标点
-        val depth: Float,
-        val poly: Path
-    )
+    private class Face(val src: FloatArray, val dst: FloatArray, val depth: Float, val poly: Path)
 
     private var faces: List<Face> = emptyList()
-    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val border = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = 0x66FFFFFF }
+    private val texPaint = Paint().apply { isFilterBitmap = false; isAntiAlias = false }
+    private val border = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = 0x55FFFFFF }
+    private val gridPaint = Paint().apply { color = 0x33000000; strokeWidth = 1f }
+    private val cursorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f; color = 0xFF3DDC97.toInt() }
+    private val checkerA = Paint().apply { color = 0xFF151517.toInt() }
+    private val checkerB = Paint().apply { color = 0xFF1D1D21.toInt() }
+
+    fun resetView() {
+        yaw = -18f; pitch = 8f
+        invalidate()
+    }
 
     private fun project(x: Float, y: Float, z: Float, cx: Float, cy: Float, s: Float): FloatArray {
         val ry = Math.toRadians(yaw.toDouble()); val rx = Math.toRadians(pitch.toDouble())
-        // 绕 Y 轴
         val x1 = (x * cos(ry) + z * sin(ry)).toFloat()
         val z1 = (-x * sin(ry) + z * cos(ry)).toFloat()
-        // 绕 X 轴
         val y2 = (y * cos(rx) - z1 * sin(rx)).toFloat()
         val z2 = (y * sin(rx) + z1 * cos(rx)).toFloat()
         val f = 6f / (6f - z2)
         return floatArrayOf(cx + x1 * s * f, cy - y2 * s * f, z2)
     }
 
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        canvas.drawColor(Color.BLACK)
-        val w = width.toFloat(); val h = height.toFloat()
-        if (w <= 0 || h <= 0) return
+    private fun buildFaces(w: Float, h: Float): List<Face> {
         val texW = bmp.width; val texH = bmp.height
         val modelW = texW / 16f; val modelH = texH / 16f; val d = 0.09f
-        val s = min(w / (modelW * 1.9f), h / (modelH * 1.9f))
+        val s = min(w / (modelW * 1.75f), h / (modelH * 1.75f))
         val cx = w / 2f; val cy = h / 2f
         val hw = modelW / 2f; val hh = modelH / 2f
-
-        // 背面（法线 -Z）与正面（法线 +Z）
-        val back = arrayOf(
-            floatArrayOf(hw, hh, -d), floatArrayOf(-hw, hh, -d), floatArrayOf(-hw, -hh, -d)
-        )
-        val front = arrayOf(
-            floatArrayOf(-hw, hh, d), floatArrayOf(hw, hh, d), floatArrayOf(hw, -hh, d)
-        )
-        val list = ArrayList<Pair<Float, Face>>()
+        val back = arrayOf(floatArrayOf(hw, hh, -d), floatArrayOf(-hw, hh, -d), floatArrayOf(-hw, -hh, -d))
+        val front = arrayOf(floatArrayOf(-hw, hh, d), floatArrayOf(hw, hh, d), floatArrayOf(hw, -hh, d))
+        val out = ArrayList<Pair<Float, Face>>()
         for ((pts, isFront) in listOf(Pair(back, false), Pair(front, true))) {
             val p0 = project(pts[0][0], pts[0][1], pts[0][2], cx, cy, s)
             val p1 = project(pts[1][0], pts[1][1], pts[1][2], cx, cy, s)
             val p2 = project(pts[2][0], pts[2][1], pts[2][2], cx, cy, s)
-            val src = if (isFront) arrayOf(
-                floatArrayOf(0f, 0f), floatArrayOf(texW.toFloat(), 0f), floatArrayOf(texW.toFloat(), texH.toFloat())
-            ) else arrayOf(
-                floatArrayOf(texW.toFloat(), 0f), floatArrayOf(0f, 0f), floatArrayOf(0f, texH.toFloat())
-            )
+            val p3x = p0[0] + p2[0] - p1[0]; val p3y = p0[1] + p2[1] - p1[1]
+            val src = if (isFront) floatArrayOf(0f, 0f, texW.toFloat(), 0f, texW.toFloat(), texH.toFloat())
+            else floatArrayOf(texW.toFloat(), 0f, 0f, 0f, 0f, texH.toFloat())
             val poly = Path().apply {
-                moveTo(p0[0], p0[1]); lineTo(p1[0], p1[1]); lineTo(p2[0], p2[1])
-                // 第四点由平行四边形补齐（3D 平面中心投影近似，足够命中与绘制）
-                val p3x = p0[0] + p2[0] - p1[0]; val p3y = p0[1] + p2[1] - p1[1]
-                lineTo(p3x, p3y); close()
+                moveTo(p0[0], p0[1]); lineTo(p1[0], p1[1]); lineTo(p2[0], p2[1]); lineTo(p3x, p3y); close()
             }
-            val depth = ((p0[2] + p1[2] + p2[2]) / 3f)
-            list.add(Pair(depth, Face(src, arrayOf(p0, p1, p2), depth, poly)))
+            val dst = floatArrayOf(p0[0], p0[1], p1[0], p1[1], p2[0], p2[1])
+            out.add(Pair((p0[2] + p1[2] + p2[2]) / 3f, Face(src, dst, (p0[2] + p1[2] + p2[2]) / 3f, poly)))
         }
-        // 先画远的
-        faces = list.sortedBy { it.first }.map { it.second }
+        return out.sortedBy { it.first }.map { it.second }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat(); val h = height.toFloat()
+        if (w <= 0 || h <= 0) return
+        // 深色棋盘格背景
+        val cs = 22f * resources.displayMetrics.density
+        var yy = 0f; var r = 0
+        while (yy < h) {
+            var xx = 0f; var col = r
+            while (xx < w) {
+                canvas.drawRect(xx, yy, min(xx + cs, w), min(yy + cs, h), if ((col and 1) == 0) checkerA else checkerB)
+                xx += cs; col++
+            }
+            yy += cs; r++
+        }
+        faces = buildFaces(w, h)
         for (f in faces) {
             val m = Matrix()
-            val srcPts = floatArrayOf(f.src[0][0], f.src[0][1], f.src[1][0], f.src[1][1], f.src[2][0], f.src[2][1])
-            val dstPts = floatArrayOf(f.dst[0][0], f.dst[0][1], f.dst[1][0], f.dst[1][1], f.dst[2][0], f.dst[2][1])
-            m.setPolyToPoly(srcPts, 0, dstPts, 0, 3)
-            canvas.drawBitmap(bmp, m, paint)
+            if (!m.setPolyToPoly(f.src, 0, f.dst, 0, 3)) continue
+            canvas.drawBitmap(bmp, m, texPaint)
             canvas.drawPath(f.poly, border)
+            // 贴图空间网格：每 8 个贴图像素一条线（贴图坐标经 m 投到屏幕）
+            val step = 8
+            var gx = 0
+            while (gx <= bmp.width) {
+                val pts = floatArrayOf(gx.toFloat(), 0f, gx.toFloat(), bmp.height.toFloat())
+                m.mapPoints(pts)
+                canvas.drawLine(pts[0], pts[1], pts[2], pts[3], gridPaint)
+                gx += step
+            }
+            var gy = 0
+            while (gy <= bmp.height) {
+                val pts = floatArrayOf(0f, gy.toFloat(), bmp.width.toFloat(), gy.toFloat())
+                m.mapPoints(pts)
+                canvas.drawLine(pts[0], pts[1], pts[2], pts[3], gridPaint)
+                gy += step
+            }
+        }
+        // 当前笔尖所在贴图像素的高亮框（落在最近一次命中的那一面上）
+        val curFace = cursorFace
+        if (curFace != null && cursorX in 0 until bmp.width && cursorY in 0 until bmp.height) {
+            val m = Matrix()
+            if (m.setPolyToPoly(curFace.src, 0, curFace.dst, 0, 3)) {
+                val p = floatArrayOf(cursorX.toFloat(), cursorY.toFloat(), cursorX + 1f, cursorY.toFloat(),
+                    cursorX + 1f, cursorY + 1f, cursorX.toFloat(), cursorY + 1f)
+                m.mapPoints(p)
+                val path = Path().apply {
+                    moveTo(p[0], p[1]); lineTo(p[2], p[3]); lineTo(p[4], p[5]); lineTo(p[6], p[7]); close()
+                }
+                canvas.drawPath(path, cursorPaint)
+            }
         }
     }
 
-    private fun toTexel(x: Float, y: Float): Pair<Face, FloatArray>? {
-        // 命中点：测试两个面的四边形（第四点按平行四边形补齐）
-        var hit: Face? = null
-        var hitUv: FloatArray? = null
+    /** 屏幕坐标 → 命中面 + 贴图像素；未命中返回 null */
+    private fun toTexel(x: Float, y: Float): Pair<Face, IntArray>? {
         for (f in faces.asReversed()) {
-            val srcPts = floatArrayOf(f.src[0][0], f.src[0][1], f.src[1][0], f.src[1][1], f.src[2][0], f.src[2][1])
-            val dstPts = floatArrayOf(f.dst[0][0], f.dst[0][1], f.dst[1][0], f.dst[1][1], f.dst[2][0], f.dst[2][1])
             val m = Matrix()
-            if (!m.setPolyToPoly(srcPts, 0, dstPts, 0, 3)) continue
+            if (!m.setPolyToPoly(f.src, 0, f.dst, 0, 3)) continue
             val inv = Matrix()
             if (!m.invert(inv)) continue
             val p = floatArrayOf(x, y)
             inv.mapPoints(p)
-            if (p[0] >= -1f && p[0] <= bmp.width + 1f && p[1] >= -1f && p[1] <= bmp.height + 1f) {
-                hit = f; hitUv = p; break
+            if (p[0] >= -0.5f && p[0] <= bmp.width + 0.5f && p[1] >= -0.5f && p[1] <= bmp.height + 0.5f) {
+                val tx = p[0].toInt().coerceIn(0, bmp.width - 1)
+                val ty = p[1].toInt().coerceIn(0, bmp.height - 1)
+                return Pair(f, intArrayOf(tx, ty))
             }
         }
-        val f = hit ?: return null
-        return Pair(f, hitUv!!)
+        return null
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -577,32 +708,50 @@ class SlabPaintView(
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x; downY = event.y
                 lastYaw = yaw; lastPitch = pitch
-                dragging = false
-                if (!rotateMode) {
-                    if (toTexel(event.x, event.y) != null) {
-                        onStrokeStart()
-                        toTexel(event.x, event.y)?.let { (_, uv) ->
-                            onPaint(uv[0].toInt(), uv[1].toInt(), erase, pick)
-                        }
-                    }
+                prevMidX = event.x; prevMidY = event.y
+                drawing = false; rotating = false
+                val hit = toTexel(event.x, event.y)
+                if (hit != null) {
+                    drawing = true
+                    onStrokeStart()
+                    cursorFace = hit.first
+                    cursorX = hit.second[0]; cursorY = hit.second[1]
+                    onPaint(cursorX, cursorY)
+                    invalidate()
                 }
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                // 第二指落下：切换为旋转手势（只转不画）
+                drawing = false
+                rotating = true
+                prevMidX = midX(event); prevMidY = midY(event)
+                lastYaw = yaw; lastPitch = pitch
             }
             MotionEvent.ACTION_MOVE -> {
-                if (rotateMode) {
-                    if (!dragging && (Math.abs(event.x - downX) > 4 || Math.abs(event.y - downY) > 4)) dragging = true
-                    if (dragging) {
-                        yaw = lastYaw + (event.x - downX) * 0.5f
-                        pitch = (lastPitch + (event.y - downY) * 0.5f).coerceIn(-80f, 80f)
+                if (rotating && event.pointerCount >= 2) {
+                    val mx = midX(event); val my = midY(event)
+                    yaw = lastYaw + (mx - prevMidX) * 0.45f
+                    pitch = (lastPitch + (my - prevMidY) * 0.45f).coerceIn(-80f, 80f)
+                    invalidate()
+                } else if (drawing) {
+                    toTexel(event.x, event.y)?.let { hit ->
+                        cursorFace = hit.first
+                        cursorX = hit.second[0]; cursorY = hit.second[1]
+                        onPaint(cursorX, cursorY)
                         invalidate()
-                    }
-                } else {
-                    toTexel(event.x, event.y)?.let { (_, uv) ->
-                        onPaint(uv[0].toInt(), uv[1].toInt(), erase, pick)
                     }
                 }
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {}
+            MotionEvent.ACTION_POINTER_UP -> {
+                rotating = false
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                drawing = false; rotating = false
+            }
         }
         return true
     }
+
+    private fun midX(e: MotionEvent): Float = (e.getX(0) + e.getX(1)) / 2f
+    private fun midY(e: MotionEvent): Float = (e.getY(0) + e.getY(1)) / 2f
 }
