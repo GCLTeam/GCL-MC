@@ -56,6 +56,13 @@ jobs:
           chmod +x gradlew
           ./gradlew :FCL:testFordebugUnitTest -Darch=arm64 --no-daemon
 
+      - name: Upload unit test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: FCL/build/test-results/testFordebugUnitTest/*.xml
+
       - name: Build arm64-v8a release APK
         env:
           GCL_KEYSTORE_PASSWORD: ${{ secrets.GCL_KEYSTORE_PASSWORD }}
