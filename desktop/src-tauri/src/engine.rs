@@ -620,6 +620,23 @@ pub struct JavaInfo {
     pub version: Option<String>,
 }
 
+/// 扫描游戏目录 versions/<id>/<id>.json，返回可用于启动的本地版本 id。
+pub fn list_versions(game_dir: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let dir = Path::new(game_dir).join("versions");
+    if let Ok(rd) = fs::read_dir(&dir) {
+        for ent in rd.flatten() {
+            if let Some(name) = ent.file_name().to_str() {
+                if ent.path().join(format!("{}.json", name)).is_file() {
+                    out.push(name.to_string());
+                }
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
 pub fn detect_javas(extra: Option<&str>) -> Vec<JavaInfo> {
     let mut candidates: Vec<String> = Vec::new();
     let exe = if cfg!(windows) { "javaw.exe" } else { "java" };
@@ -642,6 +659,23 @@ pub fn detect_javas(extra: Option<&str>) -> Vec<JavaInfo> {
                 for ent in rd.flatten() {
                     let p = ent.path().join("bin").join("javaw.exe");
                     candidates.push(p.to_string_lossy().to_string());
+                }
+            }
+        }
+    }
+    // Minecraft 自带运行时（%APPDATA%\.minecraft\runtime\<组件>\bin）
+    {
+        let mut mc_roots: Vec<PathBuf> = Vec::new();
+        if let Ok(v) = std::env::var("APPDATA") { mc_roots.push(Path::new(&v).join(".minecraft")); }
+        if let Ok(v) = std::env::var("USERPROFILE") { mc_roots.push(Path::new(&v).join(".minecraft")); }
+        if let Ok(v) = std::env::var("HOME") { mc_roots.push(Path::new(&v).join(".minecraft")); }
+        for root in mc_roots {
+            if let Ok(rd) = fs::read_dir(root.join("runtime")) {
+                for ent in rd.flatten() {
+                    for n in [exe, "java.exe", "java"] {
+                        let p = ent.path().join("bin").join(n);
+                        if p.is_file() { candidates.push(p.to_string_lossy().to_string()); }
+                    }
                 }
             }
         }
@@ -677,6 +711,16 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    #[test]
+    fn list_versions_scans_installed_json() {
+        let d = tmp("vers");
+        let v = d.join("versions");
+        fs::create_dir_all(v.join("1.20.1")).unwrap();
+        fs::write(v.join("1.20.1").join("1.20.1.json"), "{}").unwrap();
+        fs::create_dir_all(v.join("broken")).unwrap();
+        assert_eq!(list_versions(&d.to_string_lossy()), vec!["1.20.1".to_string()]);
     }
 
     #[test]

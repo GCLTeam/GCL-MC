@@ -516,6 +516,7 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
     {id:'1.16.5', name:'Minecraft 1.16.5', kind:'old', group:'old', sub:'经典版 · 下界更新', color:'p'},
     {id:'1.12.2', name:'Minecraft 1.12.2', kind:'old', group:'old', sub:'经典版 · 模组黄金版本', color:'o'}
   ];
+  var usingLocalVersions = false;
   var sites = [
     {name:'爱发电', host:'afdian.com', url:'https://afdian.com', cat:'创作者', desc:'创作者赞助与社区支持平台，可关注 GCL 相关创作者。', icon:'爱', img:''},
     {name:'BBSMC', host:'bbsmc.net', url:'https://bbsmc.net', cat:'社区', desc:'中文 Minecraft 社区，讨论整合包、模组与服务器。', icon:'B', img:'assets/fav-bbsmc.png'},
@@ -595,8 +596,9 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
   var versionFilter = 'all';
   function versionCard(v){
     var cur = state.version === v.id;
+    var iconText = v.id.length > 9 ? v.id.slice(0, 8) + '…' : v.id;
     return '<button class="vcard" data-version="' + v.id + '">' +
-      '<div class="vicon ' + v.color + '">' + v.id + '</div>' +
+      '<div class="vicon ' + v.color + '">' + iconText + '</div>' +
       '<div class="row"><b>' + v.name + '</b>' + (cur ? '<span class="pill">当前</span>' : '') + '</div>' +
       '<small>' + v.sub + '</small></button>';
   }
@@ -618,7 +620,7 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
     box.innerHTML = list.length ? list.map(function(v){
       var cur = state.version === v.id;
       return '<div class="vrow' + (cur ? ' current' : '') + '">' +
-        '<div class="badge">' + v.id.split('.')[0] + '.' + v.id.split('.')[1] + '</div>' +
+        '<div class="badge" style="max-width:82px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + v.id + '</div>' +
         '<div class="meta"><b>' + v.name + '</b><span>' + v.sub + '</span></div>' +
         (cur ? '<span class="pill">当前版本</span>' : '<button class="btn ghost sm" data-set-version="' + v.id + '">设为当前</button>') +
         '</div>';
@@ -675,6 +677,25 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
     $('#heroTitle').textContent = v.name;
     $('#heroDesc').textContent = 'Java 版 · ' + (v.group === 'release' ? '正式版' : '经典版') + ' · 由 GCL 管理版本、Java 运行环境与游戏目录。';
   }
+  // 扫描游戏目录 versions 下真实已安装版本
+  function applyLocalVersions(list){
+    if(!list || !list.length) return false;
+    var colors = ['g', 'b', 'p', 'o'];
+    versions = list.map(function(id, i){ return {id:id, name:'Minecraft ' + id, kind:'real', group:'release', sub:'本地已安装 · 启动使用此版本', color:colors[i % colors.length]}; });
+    usingLocalVersions = true;
+    if(!versions.some(function(v){ return v.id === state.version; })) state.version = versions[0].id;
+    saveState(); renderShelf(); renderVersionList(); syncHero();
+    return true;
+  }
+  function loadLocalVersions(dir, silent){
+    if(!hasTauri() || !dir) return Promise.resolve(false);
+    return invoke('list_versions', { gameDir: dir }).then(function(list){
+      var ok = applyLocalVersions(list);
+      if(!ok && !silent){ toast('该游戏目录的 versions 下没有已安装版本'); }
+      return ok;
+    }).catch(function(e){ if(!silent){ toast('读取本地版本失败：' + e); } return false; });
+  }
+
   // 桌面启动引擎（Tauri 命令 launch_game；浏览器预览仅提示）
   $('#heroPlay').addEventListener('click', function(){
     readForm();
@@ -682,13 +703,24 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
     if(!state.game_dir){ toast('请先在设置里填写游戏目录（.minecraft 路径）'); switchView('settings'); return; }
     if(!state.java_path){ toast('请先在设置里填写 Java 路径，或点「检测」'); switchView('settings'); return; }
     saveState();
-    toast('正在启动 ' + state.version + ' …');
-    invoke('launch_game', { opts: {
-      game_dir: state.game_dir, version_id: state.version, java_path: state.java_path,
-      player_name: state.account_name || 'Player', max_memory_mb: 2048, extra_jvm_args: [], extra_game_args: [], dry_run: false
-    }}).then(function(r){
-      toast('已启动 ' + state.version + '（进程 ' + r.pid + '，classpath ' + r.classpath_count + ' 项）');
-    }).catch(function(e){ toast('启动失败：' + e); });
+    var doLaunch = function(){
+      toast('正在启动 ' + state.version + ' …');
+      invoke('launch_game', { opts: {
+        game_dir: state.game_dir, version_id: state.version, java_path: state.java_path,
+        player_name: state.account_name || 'Player', max_memory_mb: 2048, extra_jvm_args: [], extra_game_args: [], dry_run: false
+      }}).then(function(r){
+        toast('已启动 ' + state.version + '（进程 ' + r.pid + '，classpath ' + r.classpath_count + ' 项）');
+      }).catch(function(e){ toast('启动失败：' + e); });
+    };
+    invoke('list_versions', { gameDir: state.game_dir }).then(function(list){
+      if(!list || !list.length){
+        toast('游戏目录 versions 下没有已安装版本：' + state.game_dir);
+        switchView('versions');
+        return;
+      }
+      applyLocalVersions(list);
+      doLaunch();
+    }).catch(function(e){ toast('读取本地版本失败：' + e); });
   });
 
   $('#cfgDetectJava').addEventListener('click', function(){
@@ -788,6 +820,11 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
   }
   $('#btnSave').addEventListener('click', function(){
     readForm(); saveState(); toast('配置已保存');
+    if(hasTauri() && state.game_dir){ loadLocalVersions(state.game_dir, false); }
+  });
+  $('#cfgGameDir').addEventListener('change', function(){
+    readForm(); saveState();
+    if(hasTauri() && state.game_dir){ loadLocalVersions(state.game_dir, true); }
   });
   $$('#themeSeg button').forEach(function(b){
     b.addEventListener('click', function(){ applyTheme(b.dataset.theme); saveState(); });
@@ -795,6 +832,7 @@ h2.big{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 4px;fo
 
   // 引导
   renderShelf(); renderVersionList(); renderSites(); syncHero(); syncForm();
+  if(hasTauri() && state.game_dir){ loadLocalVersions(state.game_dir, true); }
 
   // 弹窗
   var modalMode = 'export';

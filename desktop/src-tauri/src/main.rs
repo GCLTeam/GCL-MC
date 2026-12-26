@@ -74,6 +74,11 @@ fn detect_java(extra: Option<String>) -> Vec<engine::JavaInfo> {
 }
 
 #[tauri::command]
+fn list_versions(game_dir: String) -> Vec<String> {
+    engine::list_versions(&game_dir)
+}
+
+#[tauri::command]
 fn launch_game(opts: engine::LaunchOptions) -> Result<engine::LaunchResult, String> {
     engine::launch_version(&opts)
 }
@@ -92,6 +97,7 @@ fn main() {
             fs_copy,
             fs_delete,
             detect_java,
+            list_versions,
             launch_game
         ])
         .run(tauri::generate_context!())
