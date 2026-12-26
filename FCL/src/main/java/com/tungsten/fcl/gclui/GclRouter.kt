@@ -138,7 +138,7 @@ object GclRouter {
 
     fun clearPush() {
         val host = pushHost ?: return
-        while (stack.isNotEmpty()) host.removeView(stack.removeLast())
+        while (stack.isNotEmpty()) host.removeView(stack.removeAt(stack.size - 1))
     }
 
     /** 返回键：先关启动面板，再关最上层推入页；都没有返回 false 交还 Activity */
