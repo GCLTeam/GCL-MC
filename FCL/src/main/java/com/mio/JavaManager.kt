@@ -64,7 +64,8 @@ object JavaManager {
     }
 
     /** 目录名兜底：jre8 / jre17 / jre21 / jre25（大小写不敏感）；其它名字返回 null */
-    private fun versionFromDirName(name: String): String? {
+    @JvmStatic
+    fun versionFromDirName(name: String): String? {
         val m = Regex("(?i)^jre-?(\\d+)$").find(name) ?: return null
         val n = m.groupValues[1]
         return if (n == "8") "1.8" else n
