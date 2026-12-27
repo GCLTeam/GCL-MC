@@ -46,3 +46,15 @@
 3. U-04 / U-05 / U-06：旧 FCL 页清零（B2 批）：安装页、设置壳、关于页改走新 gclui 页面。
 4. U-09 / U-10 / U-12 / U-13：样式/入口/文案对齐。
 5. 修完重出包（GV1.0.1），云手机重走固定 10 步，全过再谈发版。
+## 第二批修复（commit 2b6cdcc，GV1.0.1 重建包，2026-12-27）
+
+| 项 | 内容 | 状态 |
+|---|---|---|
+| 主页配图 | `GclData.artPool` 剔除带「Tricky Trials / 1.21 UPDATE」字样的 hero3/hero4，拆出只给 1.21.x 的 `art121`；新增 `artFor(id, ordinal)` 按版本号哈希稳定选图、`uniqueArtFor(id, used)` 同屏去重；`itemOf` 用它；`GclHomeUI` 最新版轮播不再写死 hero3，缩略图按序错开 | 已改，待新包复验 |
+| 账户头像 | 首页右上角、「我的」账户卡原本用应用图标 `gcl_icon`，改为 `GclKit.accountAvatar`：账户名首字 + 按名字固定底色圆角方块 | 已改，待新包复验 |
+| P0 进入游戏无反应 | `MainActivity.launchVersionById` 加 `java.util.logging` 埋点（id / repoLoaded / hasVersion / selectedBefore / controllers）；`profile.selectedVersion != versionId` 时先刷新版本列表再重设，仍不行弹 `FCLAlertDialog`；`launchVersion` 也加日志 | 已加日志与可见失败提示；根因待新包读 `fcl.log` |
+| 旧 FCL 页清零（U-04/05/06） | 安装页 `VersionInstallInfoPage`+downloadUI、「关于 GCL」走旧 SettingUI 壳、旧下载/管理页 | 未开工 |
+| 样式项 U-07/09/10/12/13 | 白底 Material 弹窗、轮播错位、管理版本名不副实、详情页无删除/重命名、我的页底部留白 | 未开工 |
+| U-08 安装后版本页仍显示「获取」 | 需 `repository.refreshVersionsAsync()` 刷新后重读 | 未修 |
+
+发布包资产已替换为新构建（`GCL-GV1.0-arm64-v8a.apk`，SHA256 `455f41764a5701587e0ea1ec35b1f7ae4a9f0339ba877e44e4798d0da1b26b43`），`SHA256SUMS.txt` 已同步。
