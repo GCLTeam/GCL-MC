@@ -58,3 +58,20 @@
 | U-08 安装后版本页仍显示「获取」 | 需 `repository.refreshVersionsAsync()` 刷新后重读 | 未修 |
 
 发布包资产已替换为新构建（`GCL-GV1.0-arm64-v8a.apk`，SHA256 `455f41764a5701587e0ea1ec35b1f7ae4a9f0339ba877e44e4798d0da1b26b43`），`SHA256SUMS.txt` 已同步。
+
+## 第三批修复（commit 合并于 main，CI run 52050633492 success，2026-12-27）
+
+| 项 | 内容 |
+|---|---|
+| U-04/U-14 旧安装页 | 新增 `GclInstallPage`（原生深色）：版本名输入、安装器（Fabric/Forge/NeoForge/OptiFine/Quilt…）版本选择（走 DownloadProviders 清单 + 深色列表弹窗）、安装进度弹窗、成功/失败弹窗；复用 GameBuilder 真实任务链。`MainActivity.installVersionById`、`GclVanillaUI.openInstall` 改走 `GclRouter.openInstall` |
+| U-05/U-06 旧设置壳/关于页 | 新增 `GclAboutPage`（承载已重做的 AboutPage 内容，不再套 SettingUI 四 tab 壳）；新增 `GclMoreSettingsPage`（下载源、自动/最大并发连接、检查更新）；`MainActivity.openAbout`、`GclSettingsHomePage/GclSettingsPage` 的「更多系统设置」及下载源/并发/内存/JVM 项均在页内完成，不再 `openSettings()` 切旧壳 |
+| U-07 白底弹窗 | 新增 `GclDialog`（深色圆角卡片，跟随 GclTheme 明暗）：alert / alertScroll / confirm / list / input / progress；替换 gclui 内全部 `android.app.AlertDialog` 选择与提示弹窗（设置主页、设置页、文件夹、最新版迁移、日志查看、检查更新） |
+| U-08 安装后不刷新 | 安装成功回调里 `UIManager.instance.versionUI.refreshProfile()`；`GclVersionsUI.reload` 线程内先 `repository.refreshVersions()` |
+| U-09 轮播错位 | 首页轮播按 `track.width` 实测宽度重排每张卡并归零滚动，滚动下标用实测宽度取整 |
+| U-10 管理版本/外观值 | 「管理版本」改为打开「版本」页签（已安装列表）；「外观」右侧值改为当前主题模式（深色/浅色/跟随系统） |
+| U-12 详情页无管理动作 | 详情页新增「重命名版本」(`repository.renameVersion`) 与「删除实例」(`repository.removeVersionFromDisk`)，不再跳旧管理页；新增 `ic_gcl_trash` 矢量图标 |
+| U-13 我的页底部遮挡 | 页脚留白 110dp → 132dp |
+| 下载/下载管理入口 | 版本页「+」、我的页「下载管理」→ 全版本列表（再进新版安装页），不再进旧 DownloadUI |
+| 仍未清零 | 账户登录（GclAccountPage → 旧 AccountUI）、键位（GclKeysPage → 旧 ControllerUI）两处仍进旧 FCL 页；旧 SettingUI / DownloadUI / ManageUI / AccountUI / ControllerUI 代码未删（已无新界面入口，除上述两处） |
+
+发布资产 `GCL-GV1.0-arm64-v8a.apk` 已替换为本次构建，SHA256 `2174d7f7b88f623ef415949a04b020540bcacdfe2b3881e298c59451e00655e7`；`SHA256SUMS.txt` 已同步。
