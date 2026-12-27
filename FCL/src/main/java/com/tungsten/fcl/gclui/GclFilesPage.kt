@@ -32,15 +32,19 @@ class GclFilesPage(
 
     override fun createView(): View {
         col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        listWrap = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        // GV1.0 修：frameWithHeader 会往 col 末尾追加「状态栏+顶栏」占位高度；
+        // 旧写法先 addView(meta) 再加占位，路径文字被塞到顶栏底下与标题叠字。
+        // 现在先搭骨架（占位在最前），路径与列表再依次接在占位之后。
+        val v = frameWithHeader(titleText, backText, col)
         meta = GclKit.text(c, "", 13f, GclTheme.secondary(c), 400, 3).apply {
-            setPadding(dp(32), dp(8), dp(20), 0)
+            setPadding(dp(32), dp(10), dp(20), 0)
         }
         col.addView(meta)
-        listWrap = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(listWrap)
-        col.addView(View(c), LinearLayout.LayoutParams(1, dp(40)))
+        col.addView(View(c), LinearLayout.LayoutParams(1, dp(44)))
         refresh()
-        return frameWithHeader(titleText, backText, col)
+        return v
     }
 
     private fun refresh() {
@@ -77,7 +81,13 @@ class GclFilesPage(
                 setPadding(dp(14), dp(10), dp(14), dp(10))
                 isClickable = true
                 setOnClickListener {
-                    GclRouter.toast(if (f.isDirectory) "文件夹：${f.name}" else "${f.name} · ${f.length() / 1024} KB")
+                    if (f.isDirectory) {
+                        GclRouter.toast("文件夹：${f.name}")
+                    } else if (f.name.endsWith(".log", true)) {
+                        showLog(f)
+                    } else {
+                        GclRouter.toast("${f.name} · ${f.length() / 1024} KB")
+                    }
                 }
             }
             row.addView(
@@ -101,6 +111,19 @@ class GclFilesPage(
         }
         listWrap.addView(grp)
         GclGlass.requestRefresh()
+    }
+
+    /** GV1.0 修：日志文件可点开看末尾内容（只读，最多取最后 12000 字） */
+    private fun showLog(f: File) {
+        val text = runCatching {
+            val s = f.readText()
+            if (s.length > 12000) "…（仅显示末尾 12000 字）\n" + s.takeLast(12000) else s
+        }.getOrNull()
+        android.app.AlertDialog.Builder(c)
+            .setTitle(f.name)
+            .setMessage(text?.ifBlank { "（空文件）" } ?: "读取失败")
+            .setPositiveButton("关闭", null)
+            .show()
     }
 
     private fun hint(msg: String): View = GclKit.group(c, 18).apply {

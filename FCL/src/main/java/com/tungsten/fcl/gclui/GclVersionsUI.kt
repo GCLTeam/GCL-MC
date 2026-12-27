@@ -177,9 +177,10 @@ class GclSegmented @JvmOverloads constructor(
         background = GclTheme.rounded(0x2E767680, dpi(context, 10f).toFloat())
         clipToOutline = true
         setPadding(dpi(context, 2f), dpi(context, 2f), dpi(context, 2f), dpi(context, 2f))
+        // GV1.0 修：原来给滑块加了 elevation，Android 按 Z 轴绘制会把后加的文字层整个盖住，
+        // 深色下选中段只剩一个没有字的白块。滑块在文字层之下（先 addView），不要 elevation。
         thumb = View(context).apply {
             background = GclTheme.rounded(0xFFFFFFFF.toInt(), dpi(context, 8f).toFloat())
-            elevation = dpi(context, 2f).toFloat()
         }
         addView(thumb, LayoutParams(0, LayoutParams.MATCH_PARENT))
         val row = LinearLayout(context).apply {
