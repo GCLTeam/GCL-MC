@@ -24,6 +24,8 @@ abstract class AbstractPlugin<T> {
     fun init(context: Context) {
         isInit = true
         onInit(context)
+        // GV1.0：安全模式（连续启动崩溃后自动进入）下不加载任何第三方插件（渲染器/驱动），只保留内置项
+        if (com.tungsten.fcl.util.CrashGuard.isSafeMode(context)) return
         PluginManager.enabledApps(context).forEach {
             parse(it)
         }

@@ -231,6 +231,11 @@ class LauncherHelper(
         val fclBridge = prepareLaunch(repository, version, javaVersion, authInfo)
 
         runPreLaunchChecks(repository, fclBridge, scannedMods)
+        // GV1.0：启动前自动备份世界（开关默认开；失败只记日志，不拦启动）
+        runCatching {
+            val backup = com.tungsten.fcl.util.WorldBackup.backupIfEnabled(context, repository.getRunDirectory(selectedVersion))
+            if (backup != null) LOG.info("World backed up before launch: ${backup.absolutePath}")
+        }.onFailure { LOG.log(Level.WARNING, "World backup before launch failed", it) }
         startGame(repository, version, fclBridge, javaVersion)
     }
 

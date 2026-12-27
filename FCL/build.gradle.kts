@@ -78,8 +78,8 @@ android {
         applicationId = "com.gcl.launcher"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 18010
-        versionName = "1.8.1"
+        versionCode = 100000
+        versionName = "GV1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {

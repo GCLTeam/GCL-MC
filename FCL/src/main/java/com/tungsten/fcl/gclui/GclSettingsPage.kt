@@ -114,6 +114,11 @@ class GclSettingsPage(activity: MainActivity, private val backText: String) : Gc
             GclRouter.toast(if (on) "已开启版本隔离" else "已关闭版本隔离")
         }, iconRes = 0))
         g2.addView(GclKit.divider(c, 16))
+        g2.addView(GclKit.switchRow(c, "启动前自动备份世界", com.tungsten.fcl.util.WorldBackup.isEnabled(c), { on ->
+            com.tungsten.fcl.util.WorldBackup.setEnabled(c, on)
+            GclRouter.toast(if (on) "已开启启动前备份世界（保留最近 3 份）" else "已关闭启动前备份世界")
+        }, sub = "存档打包到 backups/worlds，保留最近 3 份"))
+        g2.addView(GclKit.divider(c, 16))
         g2.addView(GclKit.switchRow(c, "自动分配内存", vs?.isAutoMemory ?: true, { on ->
             runCatching { vs?.isAutoMemory = on }
             GclRouter.toast(if (on) "已开启自动分配内存" else "已改为手动内存")
