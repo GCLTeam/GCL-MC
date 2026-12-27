@@ -143,7 +143,7 @@ class GclSettingsPage(activity: MainActivity, private val backText: String) : Gc
                     GclRouter.clearPush(); GclRouter.push(GclSettingsPage(activity, backText))
                 }
             }
-        }
+        })
         // D-14 修复：新设置页原来没有图形后端/渲染器入口，Vulkan 警告让用户「切 OpenGL/MobileGlues」却无处可切
         g2.addView(GclKit.divider(c, 16))
         val curRenderer = runCatching {
@@ -170,7 +170,7 @@ class GclSettingsPage(activity: MainActivity, private val backText: String) : Gc
                 GclRouter.toast(if (v.isBlank()) "已清空 JVM 参数（默认）" else "已保存 JVM 参数")
                 GclRouter.clearPush(); GclRouter.push(GclSettingsPage(activity, backText))
             }
-        }
+        })
         col.addView(g3)
 
         // ---------------- 更多工具（保留 1.6 / 1.7 功能） ----------------
