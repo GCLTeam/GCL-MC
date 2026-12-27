@@ -348,16 +348,15 @@ class MainActivity : FCLActivity() {
         binding.tabBar.setSelected(-1)
     }
 
-    /** 完整「关于 GCL」页：进入设置壳的第 4 个内页（关于），隐藏底部 tab 高亮 */
+    /** 完整「关于 GCL」页：GV1.0.1 起走新版深色推入页（不再进旧 FCL 设置壳，缺陷 U-05/U-06） */
     fun openAbout() {
-        if (!::uiManager.isInitialized) return
-        val setting = uiManager.settingUI
-        uiManager.switchUI(setting)
-        binding.tabBar.setSelected(-1)
-        runCatching {
-            setting.tabLayout.getTabAt(3)?.select()
-            setting.showPage(3)
+        if (com.tungsten.fcl.gclui.GclRouter.activity != null) {
+            com.tungsten.fcl.gclui.GclRouter.openAbout()
+            return
         }
+        if (!::uiManager.isInitialized) return
+        uiManager.switchUI(uiManager.settingUI)
+        binding.tabBar.setSelected(-1)
     }
 
     /** 站点 tab（首页「站点大全」卡片跳转） */
@@ -396,8 +395,9 @@ class MainActivity : FCLActivity() {
         launchSelectedVersion()
     }
 
-    /** v17：从启动面板/详情页打开真实安装页（指定版本） */
+    /** v17：从启动面板/详情页打开新版深色安装页（指定版本）；不再进旧 FCL 安装页（缺陷 U-04/U-14） */
     fun installVersionById(versionId: String) {
+        if (com.tungsten.fcl.gclui.GclRouter.openInstall(versionId)) return
         if (!::uiManager.isInitialized) return
         runCatching {
             val page = com.tungsten.fcl.ui.download.version.VersionInstallInfoPage(

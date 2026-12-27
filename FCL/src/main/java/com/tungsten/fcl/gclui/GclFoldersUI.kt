@@ -147,12 +147,7 @@ class GclFoldersUI(context: Context, id: Int) : FCLCommonUI(context, id) {
     }
 
     private fun confirmDanger(e: GclV17.FolderEntry, onOk: () -> Unit) {
-        AlertDialog.Builder(c)
-            .setTitle("⚠ 勿动目录")
-            .setMessage("${e.file.name} 属于「勿动」项：${e.risk.reason}\n\n确定仍要编辑这个名字吗？")
-            .setPositiveButton("我确定，继续") { _, _ -> onOk() }
-            .setNegativeButton("取消", null)
-            .show()
+        GclDialog.confirm(c, "⚠ 勿动目录", "${e.file.name} 属于「勿动」项：${e.risk.reason}\n\n确定仍要编辑这个名字吗？", ok = "我确定，继续", onOk = onOk)
     }
 
     private fun openEdit(e: GclV17.FolderEntry) {

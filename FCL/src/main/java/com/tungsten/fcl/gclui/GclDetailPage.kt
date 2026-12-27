@@ -201,19 +201,18 @@ class GclDetailPage(activity: MainActivity, private val versionId: String) : Gcl
         })
         body.addView(g2)
 
-        // 删除实例
-        val g3 = group18()
-        g3.addView(GclKit.text(c, "删除实例", 17f, GclTheme.red(), 500).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(15), 0, dp(15))
-            isClickable = true
-            setOnClickListener {
-                GclRouter.toast("请在管理版本页删除实例")
-                GclRouter.clearPush()
-                activity.openManage(it0.id)
-            }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        body.addView(g3)
+        // 版本管理动作（U-12）：重命名 / 删除实例，就在详情页完成，不再跳旧管理页
+        if (it0.installed) {
+            val g3 = group18()
+            g3.addView(GclKit.row(c, "重命名版本", "改本地版本名；存档、模组随目录一起保留", iconRes = R.drawable.ic_gcl_sliders, iconBg = GclTheme.iconBg2(), iconTint = Color.WHITE, minHeightDp = 52) {
+                renameVersion(it0.id)
+            })
+            g3.addView(GclKit.divider(c, 58))
+            g3.addView(GclKit.row(c, "删除实例", "删除版本文件、模组与存档，不可恢复", iconRes = R.drawable.ic_gcl_trash, iconBg = GclTheme.red(), iconTint = Color.WHITE, titleColor = GclTheme.red(), chevron = false, minHeightDp = 52) {
+                confirmDelete(it0.id, it0.name)
+            })
+            body.addView(g3)
+        }
 
         // 后台统计目录占用
         Thread {
@@ -229,6 +228,58 @@ class GclDetailPage(activity: MainActivity, private val versionId: String) : Gcl
                 }
             }
         }.start()
+    }
+
+    /** U-12：重命名本地版本（repository.renameVersion 会同步改目录、json、jar 与继承关系） */
+    private fun renameVersion(oldId: String) {
+        GclDialog.input(c, "重命名版本", "新的版本名（字母、数字、. _ -）", oldId, ok = "重命名") { v ->
+            if (v == oldId) return@input
+            val repo = runCatching { Profiles.getSelectedProfile().repository }.getOrNull() ?: return@input
+            when {
+                v.isBlank() || !com.tungsten.fcl.game.FCLGameRepository.isValidVersionId(v) ->
+                    GclRouter.toast("版本名不合法：只能用字母、数字和 . _ -")
+                repo.versionIdConflicts(v) -> GclRouter.toast("已有同名版本「$v」")
+                else -> Thread {
+                    val ok = runCatching { repo.renameVersion(oldId, v) }.getOrDefault(false)
+                    if (ok) runCatching {
+                        val p = Profiles.getSelectedProfile()
+                        if (Profiles.getSelectedVersion() == oldId) p.selectedVersion = v
+                        repo.saveVersionSetting(v)
+                        repo.refreshVersions()
+                    }
+                    main.post {
+                        if (ok) {
+                            GclRouter.toast("已重命名为「$v」")
+                            runCatching { com.tungsten.fcl.ui.UIManager.instance.versionUI.refreshProfile() }
+                            GclRouter.clearPush()
+                            GclRouter.openDetail(v)
+                        } else {
+                            GclRouter.toast("重命名失败：目标名已存在或文件被占用")
+                        }
+                    }
+                }.start()
+            }
+        }
+    }
+
+    /** U-12：删除本地实例（repository.removeVersionFromDisk 会连同目录与版本 json 一起删掉） */
+    private fun confirmDelete(id: String, name: String) {
+        GclDialog.confirm(c, "删除实例", "将删除「$name」的版本文件、模组、资源包与存档，且不可恢复。\n\n确定删除吗？", ok = "删除", cancel = "取消") {
+            Thread {
+                val repo = runCatching { Profiles.getSelectedProfile().repository }.getOrNull()
+                val ok = runCatching { repo?.removeVersionFromDisk(id) ?: false }.getOrDefault(false)
+                main.post {
+                    if (ok) {
+                        runCatching { Profiles.getSelectedProfile().repository.refreshVersions() }
+                        runCatching { com.tungsten.fcl.ui.UIManager.instance.versionUI.refreshProfile() }
+                        GclRouter.toast("已删除「$name」")
+                        GclRouter.clearPush()
+                    } else {
+                        GclRouter.toast("删除失败：文件被占用，请关闭游戏后重试")
+                    }
+                }
+            }.start()
+        }
     }
 
     private fun plainRow(title: String, value: String): Pair<View, TextView> {

@@ -119,11 +119,7 @@ class GclFilesPage(
             val s = f.readText()
             if (s.length > 12000) "…（仅显示末尾 12000 字）\n" + s.takeLast(12000) else s
         }.getOrNull()
-        android.app.AlertDialog.Builder(c)
-            .setTitle(f.name)
-            .setMessage(text?.ifBlank { "（空文件）" } ?: "读取失败")
-            .setPositiveButton("关闭", null)
-            .show()
+        GclDialog.alertScroll(c, f.name, text?.ifBlank { "（空文件）" } ?: "读取失败")
     }
 
     private fun hint(msg: String): View = GclKit.group(c, 18).apply {

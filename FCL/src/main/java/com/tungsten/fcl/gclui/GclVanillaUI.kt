@@ -241,6 +241,8 @@ class GclVanillaUI(context: Context, id: Int) : FCLCommonUI(context, id) {
     }
 
     private fun openInstall(v: RemoteVer) {
+        // GV1.0.1：改走新版深色安装页推入层，不再进旧 FCL 安装页
+        if (GclRouter.openInstall(v.id)) return
         runCatching {
             val page = VersionInstallInfoPage(c, FCLPage.PAGE_ID_TEMP, v.id)
             UIManager.instance.downloadUI.showTempPage(page)

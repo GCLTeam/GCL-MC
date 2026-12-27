@@ -65,10 +65,9 @@ class GclSettingsHomePage(activity: MainActivity) : GclPushPage(activity) {
 
         col.addView(GclKit.sectionLabel(c, "系统"))
         col.addView(group(
-            GclKit.row(c, "更多系统设置", "运行环境、内存、渲染器与账户",
+            GclKit.row(c, "更多系统设置", "下载源、并发连接、检查更新",
                 iconRes = R.drawable.ic_gcl_gear, iconBg = GclTheme.secondary(c)) {
-                GclRouter.clearPush()
-                activity.openSettings()
+                GclRouter.openMoreSettings()
             },
             GclKit.row(c, "导出配置", "把 GCL 配置与别名、文件夹备注打包到 gcl/backup",
                 iconRes = R.drawable.ic_gcl_download, iconBg = GclTheme.green()) {
@@ -89,21 +88,19 @@ class GclSettingsHomePage(activity: MainActivity) : GclPushPage(activity) {
         val items = ArrayList<String>()
         items.add("不选定（关闭提醒）")
         items.addAll(ids)
-        AlertDialog.Builder(c)
-            .setTitle("永远最新版本存档 · 选择实例")
-            .setItems(items.toTypedArray()) { _, which ->
-                if (which == 0) {
-                    GclV17.setLatestInstance(c, null)
-                    Toast.makeText(c, "已关闭「永远最新版本存档」", Toast.LENGTH_SHORT).show()
-                } else {
-                    val id = ids[which - 1]
-                    GclV17.setLatestInstance(c, id)
-                    Toast.makeText(c, "已选定：$id", Toast.LENGTH_SHORT).show()
-                }
-                GclRouter.clearPush()
-                GclRouter.push(GclSettingsHomePage(activity))
+        val cur = GclV17.latestInstance(c)
+        GclDialog.list(c, "永远最新版本存档 · 选择实例", items, if (cur == null) 0 else ids.indexOf(cur) + 1) { which ->
+            if (which == 0) {
+                GclV17.setLatestInstance(c, null)
+                Toast.makeText(c, "已关闭「永远最新版本存档」", Toast.LENGTH_SHORT).show()
+            } else {
+                val id = ids[which - 1]
+                GclV17.setLatestInstance(c, id)
+                Toast.makeText(c, "已选定：$id", Toast.LENGTH_SHORT).show()
             }
-            .show()
+            GclRouter.clearPush()
+            GclRouter.push(GclSettingsHomePage(activity))
+        }
     }
 
     private fun pickBallMode() {
@@ -112,15 +109,13 @@ class GclSettingsHomePage(activity: MainActivity) : GclPushPage(activity) {
             GclV17.BallMode.ON to "开启悬浮球",
             GclV17.BallMode.OFF to "关闭悬浮球"
         )
-        AlertDialog.Builder(c)
-            .setTitle("悬浮球")
-            .setItems(modes.map { it.second }.toTypedArray()) { _, which ->
-                val m = modes[which].first
-                GclV17.setBallMode(c, m)
-                if (m == GclV17.BallMode.ON) GclFloatingBall.show(c) else GclFloatingBall.hide(c)
-                GclRouter.clearPush()
-                GclRouter.push(GclSettingsHomePage(activity))
-            }
-            .show()
+        val cur = modes.indexOfFirst { it.first == GclV17.ballMode(c) }
+        GclDialog.list(c, "悬浮球", modes.map { it.second }, cur) { which ->
+            val m = modes[which].first
+            GclV17.setBallMode(c, m)
+            if (m == GclV17.BallMode.ON) GclFloatingBall.show(c) else GclFloatingBall.hide(c)
+            GclRouter.clearPush()
+            GclRouter.push(GclSettingsHomePage(activity))
+        }
     }
 }

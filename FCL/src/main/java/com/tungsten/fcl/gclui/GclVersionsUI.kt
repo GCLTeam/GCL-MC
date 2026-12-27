@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.tungsten.fcl.R
+import com.tungsten.fcl.setting.Profiles
 import com.tungsten.fcllibrary.component.ui.FCLCommonUI
 
 private fun dpi(context: Context, v: Float): Int = (v * context.resources.displayMetrics.density + 0.5f).toInt()
@@ -73,7 +74,8 @@ class GclVersionsUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         val plus = GclGlassIconButton(c).apply {
             setIcon(R.drawable.ic_gcl_plus, GclTheme.label(c))
             setOnClickListener {
-                (c as? com.tungsten.fcl.activity.MainActivity)?.openDownloadPanel()
+                // GV1.0.1：加号改开「全版本列表」（在那里搜索并进入新版安装页），不再进旧 FCL 下载页
+                GclRouter.openVanilla()
             }
         }
         titleRow.addView(plus, LinearLayout.LayoutParams(dp(36), dp(36)))
@@ -116,6 +118,8 @@ class GclVersionsUI(context: Context, id: Int) : FCLCommonUI(context, id) {
     private fun reload(fetch: Boolean) {
         val app = c.applicationContext
         Thread {
+            // U-08 修：先从磁盘刷新版本仓库（新装的版本刚落地时内存清单还没它），再读已安装列表
+            runCatching { Profiles.getSelectedProfile()?.repository?.refreshVersions() }
             val cached = runCatching { GclData.cachedManifest(app) }.getOrDefault(emptyList())
             val initial = runCatching { GclData.allVersions(app) }.getOrDefault(emptyList())
             main.post { all = initial; renderList() }

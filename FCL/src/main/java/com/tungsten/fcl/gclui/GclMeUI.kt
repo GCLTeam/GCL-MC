@@ -103,14 +103,15 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         // ---------------- 内容与游戏 ----------------
         col.addView(gf("内容与游戏"))
         val g1 = GclKit.group(c).apply { layoutParams = groupLp(2) }
-        g1.addView(GclKit.row(c, "下载管理", "版本、模组与整合包", R.drawable.ic_gcl_download, GclTheme.PRIMARY, GclTheme.ON_PRIMARY) {
-            main()?.openDownloadPanel()
+        // GV1.0.1：原「下载管理」进旧 FCL 下载页，改走全版本列表 → 新版深色安装页
+        g1.addView(GclKit.row(c, "版本下载", "搜索《我的世界》全量版本并安装", R.drawable.ic_gcl_download, GclTheme.PRIMARY, GclTheme.ON_PRIMARY) {
+            GclRouter.openVanilla()
         })
         g1.addView(GclKit.divider(c, 58))
         // D-07 修复：原来打开旧 FCL 管理页（ManageUI），现走新界面版本详情页
-        g1.addView(GclKit.row(c, "管理版本", "重命名、删除与查看版本文件", R.drawable.ic_gcl_cube, GclTheme.PRIMARY, GclTheme.ON_PRIMARY) {
-            if (selectedId == null) GclRouter.toast("尚未选中版本，请先到「版本」页选择一个版本")
-            else GclRouter.openDetail(selectedId)
+        // U-10：管理版本 = 打开「版本」页签（已安装列表，可逐个进详情重命名/删除），不再直接跳单个版本的详情
+        g1.addView(GclKit.row(c, "管理版本", "已安装版本列表，进出逐个重命名、删除", R.drawable.ic_gcl_cube, GclTheme.PRIMARY, GclTheme.ON_PRIMARY, value = selectedId) {
+            main()?.openTab(1)
         })
         g1.addView(GclKit.divider(c, 58))
         g1.addView(GclKit.row(
@@ -142,8 +143,14 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         // ---------------- 偏好 ----------------
         col.addView(gf("偏好"))
         val g3 = GclKit.group(c).apply { layoutParams = groupLp(2) }
-        g3.addView(GclKit.row(c, "外观", null, R.drawable.ic_gcl_appear, GclTheme.iconBg(), Color.WHITE,
-            value = if (GclTheme.glassLevel < 0.5f) "透明" else "色调") {
+        // U-10：右侧值原来显示的是毛玻璃强度（「透明」），改为当前主题模式
+        val modeVal = when (runCatching { GclTheme.mode(c) }.getOrDefault("dark")) {
+            "light" -> "浅色"
+            "system" -> "跟随系统"
+            else -> "深色"
+        }
+        g3.addView(GclKit.row(c, "外观", "主题模式、背景与图标色调", R.drawable.ic_gcl_appear, GclTheme.iconBg(), Color.WHITE,
+            value = modeVal) {
             GclRouter.openAppearance()
         })
         g3.addView(GclKit.divider(c, 58))
@@ -162,7 +169,8 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             gravity = Gravity.CENTER
             setPadding(0, dp(22), 0, 0)
         })
-        col.addView(View(c), LinearLayout.LayoutParams(1, dp(110)))
+        // U-13：页脚再留足底部标签栏高度，关于卡片/D 版权文字不再被胶囊遮住
+        col.addView(View(c), LinearLayout.LayoutParams(1, dp(132)))
         scroll.post { scroll.scrollTo(0, oldY) }
         GclGlass.requestRefresh()
     }

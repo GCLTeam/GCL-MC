@@ -187,6 +187,26 @@ object GclRouter {
         push(GclAccountPage(act))
     }
 
+    /** GV1.0.1：新版深色安装页（替代旧 FCL VersionInstallInfoPage） */
+    fun openInstall(versionId: String): Boolean {
+        val act = activity ?: return false
+        if (pushHost == null) return false
+        push(GclInstallPage(act, versionId))
+        return true
+    }
+
+    /** GV1.0.1：新版深色「关于 GCL» 推入页（替代旧 SettingUI 壳的关于 tab） */
+    fun openAbout() {
+        val act = activity ?: return
+        push(GclAboutPage(act))
+    }
+
+    /** GV1.0.1：新版深色「更多系统设置」推入页（替代旧 SettingUI 壳） */
+    fun openMoreSettings() {
+        val act = activity ?: return
+        push(GclMoreSettingsPage(act))
+    }
+
     // 期 F 遗留⑤：5 个旧 FCL 页改走推入页（成功返回 true；没挂上浮层返回 false，调用方退回旧 switchUI）
     fun openFolders(): Boolean { val act = activity ?: return false; push(GclFoldersLegacyPage(act)); return true }
     fun openExtras(): Boolean { val act = activity ?: return false; push(GclExtrasLegacyPage(act)); return true }

@@ -34,16 +34,18 @@ object GclLatestSave {
     }
 
     private fun promptNewRelease(activity: Activity, target: String, instMc: String?, latestMc: String) {
-        AlertDialog.Builder(activity)
-            .setTitle("Minecraft $latestMc 已发布")
-            .setMessage("「永远最新版本存档」目标实例 $target（${instMc ?: "未知版本"}）需要迁移。\n\n将迁移：存档、mod、整合包、光影包、资源包到 $latestMc 的实例。")
-            .setPositiveButton("立即迁移") { _, _ -> startMigrate(activity, target, latestMc) }
-            .setNeutralButton("稍后") { _, _ -> }
-            .setNegativeButton("不再提醒") { _, _ ->
-                val p = activity.getSharedPreferences("gcl_v17", 0)
-                p.edit().putBoolean("latest_mute_$latestMc", true).apply()
+        GclDialog.list(activity, "Minecraft $latestMc 已发布",
+            listOf("立即迁移", "稍后", "不再提醒"),
+            -1, cancel = "关闭") { which ->
+            when (which) {
+                0 -> startMigrate(activity, target, latestMc)
+                2 -> {
+                    val p = activity.getSharedPreferences("gcl_v17", 0)
+                    p.edit().putBoolean("latest_mute_$latestMc", true).apply()
+                }
+                else -> {}
             }
-            .show()
+        }
     }
 
     private fun findDst(profile: com.tungsten.fcl.setting.Profile, latestMc: String): String? {
@@ -69,14 +71,9 @@ object GclLatestSave {
         val profile = Profiles.getSelectedProfile() ?: return
         val dstId = findDst(profile, latestMc)
         if (dstId == null) {
-            AlertDialog.Builder(activity)
-                .setTitle("还没有 $latestMc 的实例")
-                .setMessage("请先在「全版本列表」里安装 Minecraft $latestMc，安装完成后再迁入。")
-                .setPositiveButton("去全版本列表") { _, _ ->
-                    (activity as? com.tungsten.fcl.activity.MainActivity)?.openVanilla()
-                }
-                .setNegativeButton("取消", null)
-                .show()
+            GclDialog.confirm(activity, "还没有 $latestMc 的实例", "请先在「全版本列表」里安装 Minecraft $latestMc，安装完成后再迁入。", ok = "去全版本列表") {
+                (activity as? com.tungsten.fcl.activity.MainActivity)?.openVanilla()
+            }
             return
         }
         val fromDir = runCatching { profile.repository.getRunDirectory(fromId) }.getOrNull() ?: return
@@ -86,13 +83,12 @@ object GclLatestSave {
             doMigrate(activity, fromDir, dstDir, fromId, dstId)
         } else {
             val preview = missing.take(8).joinToString("\n") + if (missing.size > 8) "\n…等 ${missing.size} 项" else ""
-            AlertDialog.Builder(activity)
-                .setTitle("部分内容还没有 $latestMc 版本")
-                .setMessage("未就绪：\n$preview\n\n怎么处理？")
-                .setPositiveButton("等待（下次启动再提醒）") { _, _ -> }
-                .setNeutralButton("强制用旧版本迁移") { _, _ -> doMigrate(activity, fromDir, dstDir, fromId, dstId) }
-                .setNegativeButton("取消本次迁移", null)
-                .show()
+            GclDialog.list(activity, "部分内容还没有 $latestMc 版本", listOf("等待（下次启动再提醒）", "强制用旧版本迁移", "取消本次迁移"), -1, cancel = "关闭") { which ->
+                when (which) {
+                    1 -> doMigrate(activity, fromDir, dstDir, fromId, dstId)
+                    else -> {}
+                }
+            }
         }
     }
 

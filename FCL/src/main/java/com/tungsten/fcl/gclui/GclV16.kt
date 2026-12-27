@@ -410,23 +410,18 @@ object GclV16 {
             val info = runCatching { checkUpdate(ctx) }.getOrNull()
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 runCatching {
-                    val b = android.app.AlertDialog.Builder(ctx)
                     if (info == null) {
-                        b.setTitle("检查更新").setMessage("无法连接到 GitHub Releases，请检查网络后重试。")
-                            .setPositiveButton(android.R.string.ok, null).show()
+                        GclDialog.alert(ctx, "检查更新", "无法连接到 GitHub Releases，请检查网络后重试。")
                         return@post
                     }
                     if (info.newer) {
-                        b.setTitle("发现 GCL 新版本 ${info.latest}")
-                            .setMessage("当前版本 ${currentVersion(ctx)}。\n\n" +
+                        GclDialog.confirm(ctx, "发现 GCL 新版本 ${info.latest}",
+                            "当前版本 ${currentVersion(ctx)}。\n\n" +
                                 (if (info.notes.isNotBlank()) info.notes.take(300) + "\n\n" else "") +
-                                "要前往 GitHub Release 下载更新吗？")
-                            .setPositiveButton("去下载") { _, _ -> openLatestRelease(ctx, info.url) }
-                            .setNegativeButton("以后再说", null)
-                            .show()
+                                "要前往 GitHub Release 下载更新吗？",
+                            ok = "去下载", cancel = "以后再说") { openLatestRelease(ctx, info.url) }
                     } else if (!silentIfLatest) {
-                        b.setTitle("检查更新").setMessage("当前已是最新版本 ${currentVersion(ctx)}。")
-                            .setPositiveButton(android.R.string.ok, null).show()
+                        GclDialog.alert(ctx, "检查更新", "当前已是最新版本 ${currentVersion(ctx)}。")
                     }
                 }
             }

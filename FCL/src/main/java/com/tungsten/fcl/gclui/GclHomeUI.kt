@@ -163,6 +163,9 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         val trackRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
         track.addView(trackRow, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val screenW = c.resources.displayMetrics.widthPixels
+        // U-09 修：显示宽度与实际视图宽度可能不一致（云手机/刘海屏），先按实测宽度铺齐每一张，
+        // 避免第二张卡片露边、第一张被裁成只剩半截文字
+        val slideViews = ArrayList<View>()
         val dotViews = ArrayList<View>()
         slides.forEachIndexed { index, s ->
             val slide = FrameLayout(c)
@@ -227,6 +230,14 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             dotRows.add(dots)
             slide.addView(bot, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
             trackRow.addView(slide, LinearLayout.LayoutParams(screenW, ViewGroup.LayoutParams.MATCH_PARENT))
+            slideViews.add(slide)
+        }
+        track.post {
+            val w = track.width
+            if (w > 0 && w != screenW) {
+                slideViews.forEach { v -> v.layoutParams = v.layoutParams.apply { width = w } }
+                track.scrollTo(0, 0)
+            }
         }
         hero.addView(track, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         // 顶部大标题 + 头像
@@ -248,7 +259,8 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         top.addView(avatar, LinearLayout.LayoutParams(dp(40), dp(40)).apply { gravity = Gravity.BOTTOM })
         hero.addView(top, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, statusBarH() + dp(62), Gravity.TOP))
         track.setOnScrollChangeListener { _, x, _, _, _ ->
-            val idx = (x + screenW / 2) / screenW
+            val w = track.width.takeIf { it > 0 } ?: screenW
+            val idx = ((x + w / 2) / w).coerceIn(0, slides.size - 1)
             updateDots(idx)
             GclGlass.requestRefresh()
         }
