@@ -128,7 +128,7 @@ object GclDialog {
         return d
     }
 
-    fun confirm(ctx: Context, title: String? = null, message: String, ok: String = "确定", cancel: String = "取消", onOk: () -> Unit, onCancel: (() -> Unit)? = null): Dialog {
+    fun confirm(ctx: Context, title: String? = null, message: String, ok: String = "确定", cancel: String = "取消", onCancel: (() -> Unit)? = null, onOk: () -> Unit): Dialog {
         val (d, col) = base(ctx)
         titleView(ctx, title)?.let { col.addView(it) }
         col.addView(bodyView(ctx, message))

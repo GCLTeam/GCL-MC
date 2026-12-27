@@ -90,7 +90,7 @@ class GclSettingsPage(activity: MainActivity, private val backText: String) : Gc
                 GclRouter.toast("已切换下载源：${labels[which]}")
                 GclRouter.clearPush(); GclRouter.push(GclSettingsPage(activity, backText))
             }
-        }
+        })
         g1.addView(GclKit.divider(c, 16))
         val autoThreads = runCatching { cfg?.autoDownloadThreads ?: true }.getOrDefault(true)
         val threads = runCatching { cfg?.downloadThreads ?: 0 }.getOrDefault(0)
@@ -104,7 +104,7 @@ class GclSettingsPage(activity: MainActivity, private val backText: String) : Gc
                     GclRouter.clearPush(); GclRouter.push(GclSettingsPage(activity, backText))
                 }
             }
-        }
+        })
         g1.addView(GclKit.divider(c, 16))
         g1.addView(GclKit.switchRow(c, "自动调整并发连接", autoThreads, { on ->
             runCatching { cfg?.autoDownloadThreads = on }

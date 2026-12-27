@@ -9,7 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
-import com.mio.util.AndroidUtilKt
+import com.mio.util.getLocalizedText
 import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.MainActivity
 import com.tungsten.fcl.game.FCLGameRepository
@@ -26,6 +26,7 @@ import com.tungsten.fclcore.task.Schedulers
 import com.tungsten.fclcore.task.Task
 import com.tungsten.fclcore.task.TaskExecutor
 import com.tungsten.fclcore.task.TaskListener
+import com.tungsten.fclcore.util.function.ExceptionalRunnable
 
 /**
  * GV1.0.1 新版安装页（原生深色，替代旧 FCL VersionInstallInfoPage 的浅紫蓝 Material 页，缺陷 U-04/U-14）：
@@ -90,7 +91,7 @@ class GclInstallPage(activity: MainActivity, private val gameVersion: String) : 
             val sub = when {
                 badGame -> "该版本不可用"
                 badLib != null -> runCatching {
-                    c.getString(R.string.install_installer_incompatible, AndroidUtilKt.getLocalizedText(c, "install_installer_" + badLib!!.replace("-", "_")))
+                    c.getString(R.string.install_installer_incompatible, getLocalizedText(c, "install_installer_" + badLib!!.replace("-", "_")))
                 }.getOrDefault("与已选安装器冲突")
                 chosen != null -> "已选 ${chosen.selfVersion}"
                 else -> "点击选择版本（可不选）"
@@ -165,7 +166,7 @@ class GclInstallPage(activity: MainActivity, private val gameVersion: String) : 
     private fun doInstall(name: String) {
         if (installing) return
         installing = true
-        val builder: GameBuilder = Profiles.getSelectedProfile().dependency.gameBuilder()
+        val builder: GameBuilder = Profiles.getSelectedProfile().getDependency().gameBuilder()
         builder.name(name)
         builder.gameVersion(gameVersion)
         map.forEach { (k, v) ->
@@ -173,12 +174,13 @@ class GclInstallPage(activity: MainActivity, private val gameVersion: String) : 
         }
         val task: Task<*> = builder.buildAsync()
             .whenComplete { _ -> runCatching { Profiles.getSelectedProfile().repository.refreshVersions() } }
-            .thenRunAsync(Schedulers.androidUIThread(), Runnable {
+            .thenRunAsync(Schedulers.androidUIThread(), ExceptionalRunnable<Exception> {
                 runCatching {
                     val profile = Profiles.getSelectedProfile()
                     profile.selectedVersion = name
-                    if (map.isNotEmpty() && map.size == 1 && map.containsKey(LibraryAnalyzer.LibraryType.OPTIFINE.patchId)) return@Runnable
-                    java.io.File(profile.repository.getRunDirectory(profile.selectedVersion), "mods").mkdirs()
+                    if (!(map.isNotEmpty() && map.size == 1 && map.containsKey(LibraryAnalyzer.LibraryType.OPTIFINE.patchId))) {
+                        java.io.File(profile.repository.getRunDirectory(profile.selectedVersion), "mods").mkdirs()
+                    }
                 }
             })
 
