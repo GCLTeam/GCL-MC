@@ -37,3 +37,10 @@
 - 本地 vm 无 Android SDK / 无 KVM，不能本机编译；本轮靠 GitHub Actions `gcl-release.yml`（workflow_dispatch）跑单测与 arm64 release 构建。
 - 运行 52036042654（main `5dfb4a2`）：**completed success**（Unit tests ✓、Build arm64-v8a release APK ✓）。
 - 云手机复验（装新包重走固定 10 步）尚未做。
+## 四、第二批（main `e658cef`，CI 52037334225 success）
+
+- 版本号：`FCL/build.gradle.kts` → `versionName = "GV1.0"`、`versionCode = 100000`；
+- 启动前自动备份世界：新增 `com.tungsten.fcl.util.WorldBackup`（saves 打包 zip 到 `实例/backups/worlds/`，保留最近 3 份），`LauncherHelper.launch0()` 在 `startGame` 前调用，设置 → 运行 新增开关，默认开；
+- 安全模式禁第三方插件：`AbstractPlugin.init()` 在 `CrashGuard.isSafeMode(context)` 为真时跳过 `PluginManager.enabledApps` 的解析（渲染器/驱动插件都不加载）；
+- 发布工作流支持 `gv*` 标签（`gcl-release.yml`），新增 `docs/releases/gv1.0.md`；`GCL-CHANGELOG.md` 增加 GV1.0 条目；
+- 未做：tag `gv1.0` 未打、Release 未发（待云手机用新包复验后由 S 拍板）。
