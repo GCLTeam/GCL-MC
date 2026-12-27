@@ -75,3 +75,27 @@
 | 仍未清零 | 账户登录（GclAccountPage → 旧 AccountUI）、键位（GclKeysPage → 旧 ControllerUI）两处仍进旧 FCL 页；旧 SettingUI / DownloadUI / ManageUI / AccountUI / ControllerUI 代码未删（已无新界面入口，除上述两处） |
 
 发布资产 `GCL-GV1.0-arm64-v8a.apk` 已替换为本次构建，SHA256 `2174d7f7b88f623ef415949a04b020540bcacdfe2b3881e298c59451e00655e7`；`SHA256SUMS.txt` 已同步。
+
+## 第四批修复（commit fb26d99 + 修 GclGlass 字面量，CI 52062162629 success，2026-12-27）
+
+| 项 | 内容 | 真机复验（云手机小米 5X，Android 12） |
+|---|---|---|
+| P0 点进入游戏无反应 / 启动后必崩 | 云手机 latest.log 坐实根因：`Device [AMD Radeon Graphics (RADV POLARIS10)] does not support Vulkan 1.2` → `Failed to create backend Vulkan` → `BackendCreationException (VulkanBackend.checkDeviceSuitability:401)`。`GclDialog.choice()` 新增多按钮深色弹窗；`MainActivity` Vulkan 链全部换 GclDialog（UNSUPPORTED / NEED_CHECK 不支持时弹「设备不支持 Vulkan 渲染」→ 一键设 `graphicsBackend=opengl` + `renderer=Renderer.ID_MOBILEGLUES` 再启动）；登录异常、启动错误、`GameMenu.onExit` 同样换 GclDialog；新增 `VulkanCrashDetector`：崩溃页读到 Vulkan 失败自动切 OpenGL+MobileGlues 并在副标题明示「本机 GPU 不支持 Vulkan 1.2，已自动改用 OpenGL + MobileGlues 渲染器。点「重启游戏」即可用新渲染器重试」；`SplashActivity` 安全模式弹窗换 GclDialog；删除 `SkipLoginDialog`/`TipReLoginLoginDialog` | **通过**：崩溃页出现上述明示文案；设置页「渲染器」显示 `MobileGlues (OpenGL 4.0)`；随后「继续游戏→进入游戏」直达 Minecraft 26.4.1 主菜单（单人游戏/多人游戏/Minecraft Realms/选项…），连续两次复现可进 |
+| 启动面板假五步打勾（U-11 再现） | `GclLaunchSheet` 重写：去掉假清单，改为如实说明「点进入游戏后真实检查、GPU 不支持 Vulkan 时自动改用 OpenGL + MobileGlues」 | **通过**：面板只显示版本头 + 一段说明 + 「进入游戏」按钮，无打勾清单 |
+| 推入页顶栏叠字 / 裁切 | `GclPushPage.pushHeader` 改不透明黑底、返回字样固定「返回」；`GclAboutPage` 加同一 pushHeader、内容下移 statusBar+54dp | **部分通过→第五批补修**：叠字已消失，但设置/账户/键位等页首条内容仍被固定顶栏盖住（见第五批） |
+| 缩略图重复 | `GclData.artPool` 扩为 6 张（新增 hero5 雪原村庄、hero6 珊瑚海洋）；`GclHomeUI` 缩略图前两张与轮播一致，其余去重 | **通过**：主页「继续游玩」一排 5 张各不相同（蓝洞/樱花/封面/珊瑚海底/雪原村庄）；新增 `GclArtSelectionTest` 回归测试 |
+| 首页卡片图片/图标不对 | `GclData.artFor/uniqueArtFor` 按版本哈希稳定选图 + 同屏去重；整合包用文件夹图标 | 已改；主页轮播与缩略图与版本对应正确 |
+| 旧页清零：账户 / 键位 | `GclAccountPage` 重写为页内账户列表点选切换 + 离线账户 `GclDialog.input` 直接创建；`GclKeysPage` 重写为页内控制器布局列表（写 `VersionSetting.controller`，注明自定义拖拽编辑未内置） | **通过**：两页均为新深色页，不再跳旧 AccountUI / ControllerUI |
+| 真折射液态玻璃 + 动效 | `GclGlass` 重写（根视图 0.5 倍快照 + 箱式模糊 + 圆角 SDF 边缘折射位移 + RGB 色散 + 顶部柔光/折射描边/底部内阴影，刷新合并 90ms）；`GclRouter` 推入/退出尊重 `GclMotion.reduceMotion`（系统关动画时不滑入） | **通过**：启动面板/底部导航可见真实背景模糊与玻璃描边；无卡顿 |
+
+## 第五批修复（commit c203fec，CI 52067721334 success，2026-12-27）
+
+| 项 | 内容 | 复验 |
+|---|---|---|
+| 推入页首条内容被固定顶栏盖住（第四批遗留） | 根因：`GclPushPage.frameWithHeader` 把「状态栏+54dp」占位 `col.addView` 追加到了 col **末尾**，先建内容再调用的页面（设置/更多系统设置/账户/键位/外观/安装页等）内容从 y=0 起画，被固定顶栏盖住——表现为「返回」后面叠着半截页面标题、首条卡片被裁。改为 `col.addView(spacer, 0, …)` 插到 index 0；先调 `frameWithHeader` 再追加内容的 `GclFilesPage` 结果不变 | **通过**（云手机装第五批包后）：设置页首项「下载源」卡片完整显示在顶栏下方；账户页「tester 离线账户」卡片完整；键位布局页预览图与列表完整；关于 GCL 页图标/版本/统计卡完整，无叠字裁切 |
+
+> 观察（非应用缺陷）：网易云手机在游玩时会在屏幕顶部叠一条绿色「您正在享受免费畅玩权益…【菜单】开通会员…」提示条，覆盖应用顶栏区域；截图里顶栏「返回/标题」被绿色遮挡属云手机提示条，不是 GCL 界面问题。
+
+发布包资产 `GCL-GV1.0-arm64-v8a.apk` 已替换为第五批构建（82,254,258 B，SHA256 `1f571f0dbf36268f3d4731c0cccaf2254620aa31c8178e731bd3620efcf13a7b`），`SHA256SUMS.txt` 已同步。
+
+> 下载注意：`ghfile.geekertao.top` 等走 JsDelivr 的镜像会按 URL 缓存旧 APK，替换 Release 资产后需在链接后加 `?v=…` 破缓存或直接走 GitHub。
