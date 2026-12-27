@@ -16,12 +16,17 @@ class GclAboutPage(activity: MainActivity) : GclPushPage(activity) {
         val content = page?.contentView
         if (content != null) {
             (content.parent as? ViewGroup)?.removeView(content)
-            // 状态栏区域留一条与页面同色的底，避免 hero 图贴到状态栏下面
+            // GV1.0.1 第四批：关于页不再裸贴 AboutPage 内容（横屏下标题/图标顶进状态栏、被裁切）；
+            // 统一加不透明深色顶栏（同一个 pushHeader），内容从顶栏下方开始，状态栏区留黑底
             val sb = statusBarH()
-            val wrap = android.widget.FrameLayout(c)
-            wrap.addView(View(c).apply { setBackgroundColor(android.graphics.Color.BLACK) },
-                android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, sb))
-            wrap.addView(content, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply { topMargin = sb })
+            val barH = GclKit.dp(c, 54)
+            val wrap = android.widget.FrameLayout(c).apply { setBackgroundColor(android.graphics.Color.BLACK) }
+            wrap.addView(content, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
+                topMargin = sb + barH
+            })
+            wrap.addView(pushHeader("关于 GCL"), android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclKit.dp(c, 52)).apply {
+                topMargin = sb + GclKit.dp(c, 2)
+            })
             return wrap
         }
         // 兜底：AboutPage 构造失败时给一个不空的说明，不留白屏

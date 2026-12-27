@@ -140,6 +140,42 @@ object GclDialog {
         return d
     }
 
+    /**
+     * 多按钮深色选择弹窗（替代启动链路旧白底 FCLAlertDialog，缺陷 U-07）：
+     * buttons 按传入顺序从左到右排，点击后先关弹窗再执行回调；返回 Dialog 供协程取消时关闭。
+     */
+    fun choice(
+        ctx: Context,
+        title: String? = null,
+        message: String,
+        cancelable: Boolean = false,
+        buttons: List<Pair<String, () -> Unit>>
+    ): Dialog {
+        val (d, col) = base(ctx)
+        d.setCancelable(cancelable)
+        titleView(ctx, title)?.let { col.addView(it) }
+        if (message.isNotBlank()) col.addView(bodyView(ctx, message))
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        }
+        buttons.forEach { (label, action) ->
+            val tv = TextView(ctx).apply {
+                text = GclText.t(ctx, label)
+                textSize = 16f
+                typeface = GclTheme.typeface(600)
+                setTextColor(GclTheme.PRIMARY)
+                setPadding(GclTheme.dp(ctx, 14), GclTheme.dp(ctx, 12), GclTheme.dp(ctx, 14), GclTheme.dp(ctx, 12))
+                isClickable = true
+                setOnClickListener { d.dismiss(); action() }
+            }
+            row.addView(tv)
+        }
+        col.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        d.show()
+        return d
+    }
+
     fun list(ctx: Context, title: String? = null, items: List<String>, selected: Int = -1, cancel: String = "取消", onPick: (Int) -> Unit): Dialog {
         val (d, col) = base(ctx)
         titleView(ctx, title)?.let { col.addView(it) }

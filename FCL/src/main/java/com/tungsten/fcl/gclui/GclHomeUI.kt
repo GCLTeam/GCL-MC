@@ -279,11 +279,17 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
                 if (thumbItems.size < 5 && thumbItems.none { it.id == rv.id }) thumbItems.add(GclData.itemOf(rv.id, rv))
             }
         }
-        // GV1.0 修：缩略图按序错开选图，避免同一排出现重复图或别的版本的专属图
+        // GV1.0.1 修：缩略图与顶部轮播用同一张图（前两张固定 樱花 / 封面），其余从 6 张通用池里
+        // 按版本号稳定取且整排去重——一排 5 张不再出现两张相同的樱花图，也不会贴 1.21 专属图
+        val heroArts = HashMap<String, Int>()
+        ordered.take(2).forEachIndexed { i, v ->
+            heroArts[v.id] = if (i == 0) R.drawable.gcl_art_cherry else R.drawable.gcl_art_cover
+        }
         val usedArts = HashSet<Int>()
         thumbItems.forEachIndexed { i, item ->
+            val art = heroArts[item.id]?.also { usedArts.add(it) } ?: GclData.uniqueArtFor(item.id, usedArts)
             val img = ImageView(c).apply {
-                setImageResource(GclData.uniqueArtFor(item.id, usedArts))
+                setImageResource(art)
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 clipToOutline = true
                 background = GclTheme.roundedStroke(0xFF1C1C1E.toInt(), if (i == 0) GclTheme.PRIMARY else 0x1AFFFFFF, dp(if (i == 0) 2 else 1), dp(18).toFloat())

@@ -468,16 +468,20 @@ class LauncherHelper(
                 if (cont.isActive) cont.resume(choice)
             }
 
-            val builder = FCLAlertDialog.Builder(context)
-            builder.setCancelable(false)
-            builder.setMessage(message)
-            builder.setPositiveButton(positiveText) { choose(Choice.POSITIVE) }
-            builder.setNegativeButton(negativeText) { choose(Choice.NEGATIVE) }
-            if (neutralText != null) builder.setNeutralButton(neutralText) { choose(Choice.NEUTRAL) }
-            val dialog = builder.create()
+            // GV1.0.1：启动前确认弹窗统一走新版深色 GclDialog，不再出现旧白底 FCLAlertDialog（U-07）
+            val buttons = ArrayList<Pair<String, () -> Unit>>()
+            if (neutralText != null) buttons.add(neutralText to { choose(Choice.NEUTRAL) })
+            buttons.add(positiveText to { choose(Choice.POSITIVE) })
+            buttons.add(negativeText to { choose(Choice.NEGATIVE) })
+            val dialog = com.tungsten.fcl.gclui.GclDialog.choice(
+                context,
+                title = context.getString(R.string.version_launch),
+                message = message,
+                cancelable = false,
+                buttons = buttons
+            )
             // 启动协程被取消（如任务弹窗点取消）时一并收掉停留屏幕上的检查弹窗
-            cont.invokeOnCancellation { dialog.dismiss() }
-            dialog.show()
+            cont.invokeOnCancellation { runCatching { dialog.dismiss() } }
         }
     }
 
@@ -742,17 +746,27 @@ class LauncherHelper(
                 } catch (e: CredentialExpiredException) {
                     LOG.log(Level.INFO, "Credential has expired", e)
                     // 凭证过期：跳过则离线进入，确认则取消启动
-                    if (awaitLoginChoice { callback ->
-                            TipReLoginLoginDialog(
-                                context,
-                                callback
+                    if (awaitLoginChoice(
+                            context.getString(R.string.account_failed),
+                            context.getString(R.string.account_failed_expired),
+                            listOf(
+                                context.getString(R.string.action_skip) to LoginChoice.SKIP_OFFLINE,
+                                context.getString(R.string.dialog_positive) to LoginChoice.CANCEL
                             )
-                        } == LoginChoice.CANCEL)
+                        ) == LoginChoice.CANCEL)
                         throw CancellationException()
                     return account.playOffline()
                 } catch (e: AuthenticationException) {
                     LOG.log(Level.WARNING, "Authentication failed, try skipping refresh", e)
-                    when (awaitLoginChoice { callback -> SkipLoginDialog(context, callback) }) {
+                    when (awaitLoginChoice(
+                        context.getString(R.string.account_failed),
+                        context.getString(R.string.account_failed_server_disconnected),
+                        listOf(
+                            context.getString(R.string.action_retry) to LoginChoice.RETRY,
+                            context.getString(R.string.action_skip) to LoginChoice.SKIP_OFFLINE,
+                            context.getString(R.string.dialog_negative) to LoginChoice.CANCEL
+                        )
+                    )) {
                         LoginChoice.RETRY -> {} // 继续循环重试登录
                         LoginChoice.SKIP_OFFLINE -> return account.playOffline()
                         LoginChoice.CANCEL -> throw CancellationException()
@@ -766,16 +780,21 @@ class LauncherHelper(
         }
     }
 
-    /** 弹出登录异常处理弹窗并挂起等待选择 */
-    private suspend fun awaitLoginChoice(create: ((LoginChoice) -> Unit) -> FCLDialog): LoginChoice =
-        withContext(Dispatchers.Main) {
-            suspendCancellableCoroutine { cont ->
-                val dialog = create { choice -> if (cont.isActive) cont.resume(choice) }
-                // 启动协程被取消（如任务弹窗点取消）时一并收掉停留屏幕上的登录弹窗
-                cont.invokeOnCancellation { dialog.dismiss() }
-                dialog.show()
+    /** 弹出登录异常处理弹窗并挂起等待选择（GV1.0.1：统一走深色 GclDialog，旧白底 SkipLoginDialog 已移除） */
+    private suspend fun awaitLoginChoice(
+        title: String,
+        message: String,
+        buttons: List<Pair<String, LoginChoice>>,
+    ): LoginChoice = withContext(Dispatchers.Main) {
+        suspendCancellableCoroutine { cont ->
+            val acts = buttons.map { (label, choice) ->
+                label to { if (cont.isActive) cont.resume(choice) }
             }
+            val dialog = com.tungsten.fcl.gclui.GclDialog.choice(context, title, message, false, acts)
+            // 启动协程被取消（如任务弹窗点取消）时一并收掉停留屏幕上的登录弹窗
+            cont.invokeOnCancellation { runCatching { dialog.dismiss() } }
         }
+    }
 
     /** 解包内置补丁 jar 到目标路径，本地文件与包内 .sha1 记录一致时跳过，失败仅记录警告不阻断启动 */
     private fun unpackJar(resourcePath: String, targetPath: String, logName: String) {
@@ -873,70 +892,14 @@ class LauncherHelper(
             else -> StringUtils.getStackTrace(ex)
         }
 
-        val builder = FCLAlertDialog.Builder(context)
-        builder.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
-        builder.setCancelable(false)
-        builder.setTitle(context.getString(R.string.launch_failed))
-        builder.setMessage(message)
-        builder.setNegativeButton(context.getString(R.string.dialog_positive), null)
-        builder.create().show()
-    }
-
-    /** 认证失败弹窗：重试登录 / 跳过离线进入 / 取消启动 */
-    private class SkipLoginDialog(
-        context: Context,
-        private val onChoice: (LoginChoice) -> Unit,
-    ) : FCLDialog(context), View.OnClickListener {
-
-        private val retry: FCLButton
-        private val skip: FCLButton
-        private val cancel: FCLButton
-
-        init {
-            setContentView(R.layout.dialog_skip_login)
-            setCancelable(false)
-            retry = findViewById(R.id.retry)!!
-            skip = findViewById(R.id.skip)!!
-            cancel = findViewById(R.id.cancel)!!
-            retry.setOnClickListener(this)
-            skip.setOnClickListener(this)
-            cancel.setOnClickListener(this)
-        }
-
-        override fun onClick(view: View) {
-            when (view) {
-                retry -> onChoice(LoginChoice.RETRY)
-                skip -> onChoice(LoginChoice.SKIP_OFFLINE)
-                cancel -> onChoice(LoginChoice.CANCEL)
-            }
-            dismiss()
+        // GV1.0.1：启动失败提示改走新版深色 GclDialog（长堆栈用可滚动样式），不再弹旧白底弹窗
+        val title = context.getString(R.string.launch_failed)
+        val ok = context.getString(R.string.dialog_positive)
+        if (message.length > 300) {
+            com.tungsten.fcl.gclui.GclDialog.alertScroll(context, title, message, ok)
+        } else {
+            com.tungsten.fcl.gclui.GclDialog.alert(context, title, message, ok)
         }
     }
 
-    /** 凭证过期弹窗：跳过离线进入 / 取消启动 */
-    private class TipReLoginLoginDialog(
-        context: Context,
-        private val onChoice: (LoginChoice) -> Unit,
-    ) : FCLDialog(context), View.OnClickListener {
-
-        private val skip: FCLButton
-        private val ok: FCLButton
-
-        init {
-            setContentView(R.layout.dialog_tip_relogin)
-            setCancelable(false)
-            skip = findViewById(R.id.skip)!!
-            ok = findViewById(R.id.ok)!!
-            skip.setOnClickListener(this)
-            ok.setOnClickListener(this)
-        }
-
-        override fun onClick(view: View) {
-            when (view) {
-                skip -> onChoice(LoginChoice.SKIP_OFFLINE)
-                ok -> onChoice(LoginChoice.CANCEL)
-            }
-            dismiss()
-        }
-    }
 }

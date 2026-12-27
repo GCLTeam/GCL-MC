@@ -263,12 +263,11 @@ class MainActivity : FCLActivity() {
             binding.tabBar.setSelected(TAB_HOME)
             if (!checkNotificationPermission() && sharedPreferences.getBoolean("check_notification_permission", true)) {
                 sharedPreferences.edit { putBoolean("check_notification_permission", false) }
-                FCLAlertDialog.Builder(this@MainActivity)
-                    .setMessage(getString(R.string.notification_permission))
-                    .setPositiveButton { requestNotificationPermission() }
-                    .setNegativeButton {}
-                    .create()
-                    .show()
+                com.tungsten.fcl.gclui.GclDialog.confirm(
+                    this@MainActivity, null, getString(R.string.notification_permission),
+                    ok = getString(R.string.dialog_positive), cancel = "取消",
+                    onOk = { requestNotificationPermission() }
+                )
             }
             if (!modpackHandled) {
                 handleModpack(intent)
@@ -383,11 +382,11 @@ class MainActivity : FCLActivity() {
             }
             if (profile.selectedVersion != versionId) {
                 lg.warning("GCL launch aborted: repository does not know version $versionId")
-                val b = FCLAlertDialog.Builder(this)
-                b.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
-                b.setMessage("启动失败：版本列表里还没有「$versionId」。请到「版本」页下拉刷新或重装该版本后再试。")
-                b.setPositiveButton(getString(R.string.dialog_positive)) { }
-                b.create().show()
+                com.tungsten.fcl.gclui.GclDialog.alert(
+                    this, "启动失败",
+                    "版本列表里还没有「$versionId」。请到「版本」页下拉刷新或重装该版本后再试。",
+                    getString(R.string.dialog_positive)
+                )
                 return
             }
             Profiles.getSelectedProfile().selectedVersion = versionId
@@ -508,10 +507,12 @@ class MainActivity : FCLActivity() {
         val prefs = getSharedPreferences("gcl_v17", MODE_PRIVATE)
         if (prefs.getBoolean("ball_asked", false)) return
         prefs.edit().putBoolean("ball_asked", true).apply()
-        com.tungsten.fcllibrary.component.dialog.FCLAlertDialog.Builder(this)
-            .setTitle("开启悬浮球？")
-            .setMessage("悬浮球贴在屏幕右侧，不挡操作：点开可看存档状态、已走过的区块小地图、是否已启动游戏与内存。之后可在「设置 > 悬浮球」随时开关。")
-            .setPositiveButton("开启") {
+        com.tungsten.fcl.gclui.GclDialog.confirm(
+            this, "开启悬浮球？",
+            "悬浮球贴在屏幕右侧，不挡操作：点开可看存档状态、已走过的区块小地图、是否已启动游戏与内存。之后可在「设置 > 悬浮球」随时开关。",
+            ok = "开启", cancel = "关闭",
+            onCancel = { GclV17.setBallMode(this, GclV17.BallMode.OFF) },
+            onOk = {
                 GclV17.setBallMode(this, GclV17.BallMode.ON)
                 if (GclFloatingBall.canShow(this)) {
                     GclFloatingBall.show(this)
@@ -523,9 +524,7 @@ class MainActivity : FCLActivity() {
                     }
                 }
             }
-            .setNegativeButton("关闭") { GclV17.setBallMode(this, GclV17.BallMode.OFF) }
-            .create()
-            .show()
+        )
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -739,6 +738,7 @@ class MainActivity : FCLActivity() {
                 return@launch
             }
             val versionSetting = profile.getVersionSetting(launchId)
+            // 已切到 OpenGL 后端（或用户关掉检测）：直接走 OpenGL + MobileGlues 启动
             if (versionSetting.isNotCheckVulkan || versionSetting.graphicsBackend == "opengl") {
                 doLaunchVersion(profile, versionId)
                 return@launch
@@ -751,77 +751,69 @@ class MainActivity : FCLActivity() {
             when (VulkanCheckManager.ensureSupported(gameVersion, useCustomDriver, driver)) {
                 VulkanEnsureResult.SUPPORTED -> doLaunchVersion(profile, versionId)
                 VulkanEnsureResult.NEED_CHECK ->
-                    promptVulkanCheck(gameVersion, useCustomDriver, driver, profile, versionId)
-                VulkanEnsureResult.UNSUPPORTED -> warnVulkanUnsupported(profile, versionId)
+                    promptVulkanCheck(gameVersion, useCustomDriver, driver, profile, versionId, launchId)
+                VulkanEnsureResult.UNSUPPORTED ->
+                    promptSwitchToOpengl(profile, versionId, launchId)
             }
         }
     }
 
-    private fun warnVulkanUnsupported(profile: Profile, versionId: String?) {
-        val builder = FCLAlertDialog.Builder(this)
-        builder.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
-        builder.setMessage(getString(R.string.vulkan_check_launch_warning_cached))
-        builder.setPositiveButton(getString(R.string.vulkan_check_launch_continue)) {
-            doLaunchVersion(profile, versionId)
-        }
-        builder.setNegativeButton { }
-        builder.create().show()
+    /**
+     * GV1.0.1 P0 根因修复（云手机 latest.log 实测）：
+     * Device [AMD Radeon Graphics (RADV POLARIS10)] does not support Vulkan 1.2 →
+     * Failed to create backend Vulkan → BackendCreationException → 启动约 10 秒后崩溃。
+     * 原先检测到不支持仍弹「继续」把人送进必崩链路；现在直接建议切到 OpenGL + MobileGlues，
+     * 一键把版本设置改好再启动，不再出现旧白底弹窗链（U-07）。
+     */
+    private fun promptSwitchToOpengl(profile: Profile, versionId: String?, launchId: String?) {
+        com.tungsten.fcl.gclui.GclDialog.confirm(
+            this,
+            "设备不支持 Vulkan 渲染",
+            "该版本需要 Vulkan 1.2，本机 GPU / 驱动不满足；直接用 Vulkan（Krypton Wrapper）启动会在进入游戏时崩溃。\n\n点「改用 OpenGL 启动」：GCL 会把此版本的图形后端切到 OpenGL，并用内置 MobileGlues 渲染器启动。",
+            ok = "改用 OpenGL 启动",
+            cancel = "取消",
+            onOk = {
+                runCatching {
+                    val vs = profile.getVersionSetting(launchId)
+                    vs.graphicsBackend = "opengl"
+                    vs.renderer = com.mio.data.Renderer.ID_MOBILEGLUES
+                }
+                doLaunchVersion(profile, versionId)
+            }
+        )
     }
 
     private fun promptVulkanCheck(
         gameVersion: String, useCustomDriver: Boolean, driver: DriverPlugin.Driver?,
-        profile: Profile, versionId: String?
+        profile: Profile, versionId: String?, launchId: String?
     ) {
-        val builder = FCLAlertDialog.Builder(this)
-        builder.setAlertLevel(FCLAlertDialog.AlertLevel.INFO)
-        builder.setMessage(getString(R.string.vulkan_check_launch_tip))
-        builder.setPositiveButton(getString(R.string.dialog_positive)) {
-            lifecycleScope.launch {
-                runVulkanCheckAndDecide(gameVersion, useCustomDriver, driver, profile, versionId)
+        com.tungsten.fcl.gclui.GclDialog.confirm(
+            this,
+            "Vulkan 兼容性检测",
+            getString(R.string.vulkan_check_launch_tip),
+            ok = getString(R.string.dialog_positive),
+            cancel = "取消",
+            onOk = {
+                lifecycleScope.launch {
+                    runVulkanCheckAndDecide(gameVersion, useCustomDriver, driver, profile, versionId, launchId)
+                }
             }
-        }
-        builder.setNegativeButton { doLaunchVersion(profile, versionId) }
-        builder.create().show()
+        )
     }
 
     private suspend fun runVulkanCheckAndDecide(
         gameVersion: String, useCustomDriver: Boolean, driver: DriverPlugin.Driver?,
-        profile: Profile, versionId: String?
+        profile: Profile, versionId: String?, launchId: String?
     ) {
         val capabilities = withContext(Dispatchers.IO) {
             VulkanCheckManager.check(useCustomDriver, driver)
         }
-        val usedCustomDriver = capabilities?.usedCustomDriver == true
-        val driverName = if (usedCustomDriver) driver?.driver else null
-        VulkanCheckDialog(this, capabilities, usedCustomDriver, driverName) {
-            decideVulkanLaunch(gameVersion, capabilities, profile, versionId)
-        }.show()
-    }
-
-    private fun decideVulkanLaunch(
-        gameVersion: String, capabilities: VulkanCapabilities?, profile: Profile, versionId: String?
-    ) {
         val support = capabilities?.supportFor(normalizeMcVersion(gameVersion))
         if (support?.isSupported == true) {
             doLaunchVersion(profile, versionId)
-            return
-        }
-        val message = if (support == null) {
-            getString(R.string.vulkan_check_launch_warning_cached)
         } else {
-            getString(
-                R.string.vulkan_check_launch_warning,
-                support.missingRequired.joinToString("\n") { "· ${it.dependency.name}" }
-            )
+            promptSwitchToOpengl(profile, versionId, launchId)
         }
-        val builder = FCLAlertDialog.Builder(this)
-        builder.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
-        builder.setMessage(message)
-        builder.setPositiveButton(getString(R.string.vulkan_check_launch_continue)) {
-            doLaunchVersion(profile, versionId)
-        }
-        builder.setNegativeButton { }
-        builder.create().show()
     }
 
     private fun doLaunchVersion(profile: Profile, versionId: String?) {

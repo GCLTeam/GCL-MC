@@ -155,17 +155,19 @@ class SplashActivity : FCLActivity() {
 
     /** 连续 3 次启动失败后进入安全模式：禁用补丁中心注入并提示用户 */
     private fun showSafeModeDialog() {
-        FCLAlertDialog.Builder(this).apply {
-            setCancelable(false)
-            setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
-            setMessage(getString(R.string.safe_mode_message, CrashGuard.SAFE_MODE_THRESHOLD))
-            setPositiveButton(getString(R.string.safe_mode_keep)) { proceedAfterSafeMode() }
-            setNegativeButton(getString(R.string.safe_mode_exit)) {
+        // GV1.0.1：安全模式提示改走新版深色 GclDialog，不再弹旧白底 FCLAlertDialog
+        com.tungsten.fcl.gclui.GclDialog.confirm(
+            this,
+            "已进入安全模式",
+            getString(R.string.safe_mode_message, CrashGuard.SAFE_MODE_THRESHOLD),
+            ok = getString(R.string.safe_mode_exit),
+            cancel = getString(R.string.safe_mode_keep),
+            onCancel = { proceedAfterSafeMode() },
+            onOk = {
                 CrashGuard.disableSafeMode(this@SplashActivity)
                 proceedAfterSafeMode()
             }
-            create().show()
-        }
+        )
     }
 
     private fun proceedAfterSafeMode() {

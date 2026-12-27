@@ -114,13 +114,22 @@ object GclRouter {
         if (stack.any { it === page }) return
         page.build()
         GclText.localize(page)
-        page.translationX = host.width.coerceAtLeast(dp(page.context, 320)).toFloat()
+        // 动效技巧①可关闭：系统关掉动画（开发者选项「动画时长 0」/移除动画）时不做推入滑动
+        val reduce = GclMotion.reduceMotion(page.context)
+        if (!reduce) {
+            page.translationX = host.width.coerceAtLeast(dp(page.context, 320)).toFloat()
+        }
         host.addView(page)
         stack.add(page)
         minibar?.let { it.animate().alpha(0f).setDuration(120).start() }
-        if (host.width == 0) page.translationX = dp(page.context, 390).toFloat()
-        page.animate().translationX(0f).setDuration(440)
-            .setInterpolator(PathInterpolator(0.32f, 0.72f, 0f, 1f)).start()
+        if (!reduce) {
+            if (host.width == 0) page.translationX = dp(page.context, 390).toFloat()
+            // 动效技巧②空间连续性＋③非匀速缓动：新页从右侧滑入，减速曲线收尾；时长 380ms（大转场慢）
+            page.animate().translationX(0f).setDuration(380)
+                .setInterpolator(PathInterpolator(0.32f, 0.72f, 0f, 1f)).start()
+        } else {
+            page.translationX = 0f
+        }
         GclGlass.requestRefresh()
     }
 
@@ -129,10 +138,15 @@ object GclRouter {
         val page = stack.removeLastOrNull() ?: return false
         if (!page.onWillPop()) return false
         val w = host.width.coerceAtLeast(dp(page.context, 320)).toFloat()
-        page.animate().translationX(w).setDuration(340)
-            .setInterpolator(PathInterpolator(0.32f, 0.72f, 0f, 1f))
-            .withEndAction { host.removeView(page) }.start()
         page.isEnabled = false
+        if (GclMotion.reduceMotion(page.context)) {
+            host.removeView(page)
+        } else {
+            // 动效技巧④跟随手势/可中断：边缘右滑超过阈值即走同一回退曲线（300ms，退出比进入略快）
+            page.animate().translationX(w).setDuration(300)
+                .setInterpolator(PathInterpolator(0.32f, 0.72f, 0f, 1f))
+                .withEndAction { host.removeView(page) }.start()
+        }
         GclGlass.requestRefresh()
         return true
     }

@@ -251,7 +251,12 @@ object GclKit {
             isClickable = true
             setOnClickListener { onClick() }
         }
-        row.addView(creeper(ctx, 42))
+        // GV1.0.1：整合包实例用文件夹图标，普通/快照版本才用苦力怕脸图标（原来整合包也贴苦力怕，图标不对）
+        if (item.type == 3) {
+            row.addView(setIcon(ctx, R.drawable.ic_gcl_folder, GclTheme.blue(ctx), Color.WHITE, 42))
+        } else {
+            row.addView(creeper(ctx, 42))
+        }
         val tx = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(ctx, 12) }

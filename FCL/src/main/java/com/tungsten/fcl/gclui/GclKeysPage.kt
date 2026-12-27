@@ -7,13 +7,15 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
 import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.MainActivity
+import com.tungsten.fcl.setting.Controllers
+import com.tungsten.fcl.setting.Profiles
 
 /**
- * 键位布局推入页（v17 #keysPage）：横屏默认布局玻璃按键预览（按父容器实测宽高定位，
- * 横竖屏切换不重叠）＋ 真实入口「控制器与按键设置」（打开 FCL 控制器页调整按钮）。
+ * 键位布局推入页（v17 #keysPage）：横屏默认布局玻璃按键预览＋原生深色控制器布局切换。
+ * GV1.0.1 旧页清零：不再跳旧 FCL ControllerUI（白底 Material 页），改为页内列出已加载的控制器布局，
+ * 点选即写入当前版本的 VersionSetting.controller（立即持久化）。
  */
 class GclKeysPage(activity: MainActivity) : GclPushPage(activity) {
 
@@ -33,7 +35,6 @@ class GclKeysPage(activity: MainActivity) : GclPushPage(activity) {
             scaleType = ImageView.ScaleType.CENTER_CROP
             alpha = 0.78f
         }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        // 按键表：左/上 或 右/上，宽高（dp）与 v17 概念稿一致
         data class Key(val label: String, val left: Int, val right: Int, val top: Int, val w: Int, val h: Int, val round: Boolean = false)
         val keys = listOf(
             Key("ESC", 10, -1, 10, 54, 38),
@@ -66,21 +67,53 @@ class GclKeysPage(activity: MainActivity) : GclPushPage(activity) {
         })
         col.addView(GclKit.footnote(c, "按键按容器实测宽高计算位置，横竖屏切换后自动重排、不重叠。", 9))
 
-        col.addView(GclKit.text(c, "控制", 13f, GclTheme.secondary(c)).apply {
+        // 控制器布局切换（原生页内完成，不再进旧 ControllerUI）
+        col.addView(GclKit.text(c, "控制器布局", 13f, GclTheme.secondary(c)).apply {
             setPadding(dp(32), dp(22), dp(20), dp(7))
         })
+        val vs = runCatching { Profiles.getSelectedProfile().getVersionSetting(Profiles.getSelectedVersion()) }.getOrNull()
+        val currentId = vs?.controller ?: Controllers.DEFAULT_CONTROLLER?.id
+        val list = runCatching { Controllers.getControllers()?.toList() }.getOrNull().orEmpty()
         val g = GclKit.group(c).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 setMargins(dp(16), 0, dp(16), 0)
             }
         }
-        g.addView(GclKit.row(c, "控制器与按键设置", "调整按钮位置、大小与透明度", R.drawable.ic_gcl_keys, GclTheme.iconBg(), Color.WHITE) {
-            GclRouter.clearPush()
-            activity.openController()
-        })
+        if (list.isEmpty()) {
+            g.addView(GclKit.text(c, "尚未加载到控制器布局（首次启动会自动释放默认布局）", 15f, GclTheme.secondary(c), 400, 2).apply {
+                setPadding(dp(16), dp(16), dp(16), dp(16))
+            })
+        } else {
+            list.forEachIndexed { i, ctrl ->
+                if (i > 0) g.addView(GclKit.divider(c, 56))
+                val active = ctrl.id == currentId
+                val sub = buildString {
+                    val d = runCatching { ctrl.description }.getOrNull().orEmpty()
+                    if (d.isNotBlank()) append(d) else append("按键布局")
+                    val a = runCatching { ctrl.author }.getOrNull().orEmpty()
+                    if (a.isNotBlank()) append(" · ").append(a)
+                }
+                val row = GclKit.row(c, ctrl.name ?: "未命名布局", sub, chevron = false, minHeightDp = 56) {
+                    if (vs == null) {
+                        GclRouter.toast("尚未选中版本，无法切换布局")
+                        return@row
+                    }
+                    vs.controller = ctrl.id
+                    GclRouter.toast("已切换为「${ctrl.name}」")
+                    GclRouter.clearPush()
+                    GclRouter.push(GclKeysPage(activity))
+                }
+                if (active) {
+                    row.addView(GclKit.icon(c, R.drawable.ic_gcl_check, 18, GclTheme.PRIMARY).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(2) }
+                    })
+                }
+                g.addView(row)
+            }
+        }
         col.addView(g)
-        col.addView(GclKit.footnote(c, "键位设置会随屏幕尺寸与横竖屏方向自动校正；此处显示的是默认布局预览。", 12))
+        col.addView(GclKit.footnote(c, "点选布局即写入当前选中版本，下次启动生效。自定义布局的逐键拖拽编辑暂未内置，可在后续版本补充。", 12))
         col.addView(View(c), LinearLayout.LayoutParams(1, dp(40)))
-        return frameWithHeader("键位布局", "我的", col)
+        return frameWithHeader("键位布局", "返回", col)
     }
 }

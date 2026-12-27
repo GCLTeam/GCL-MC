@@ -1115,10 +1115,43 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
             com.tungsten.fcl.util.CrashGuard.recordLaunchFailure(activity, exitCode);
         }
         if (exitCode != 0 && fclBridge != null) {
-            JVMCrashActivity.startCrashActivity(true, activity, exitCode, fclBridge.getLogPath());
+            // GV1.0.1 P0：Vulkan 后端创建失败（GPU 不支持 Vulkan 1.2）→ 自动切 OpenGL + MobileGlues，
+            // 崩溃页告知用户点「重启游戏」即可用新渲染器重试
+            boolean vulkanFallback = handleVulkanCrashFallback(fclBridge.getLogPath());
+            JVMCrashActivity.startCrashActivity(true, activity, exitCode, fclBridge.getLogPath(), vulkanFallback);
             Logging.LOG.log(Level.INFO, "JVM crashed, start jvm crash activity to show errors now!");
         }
         android.os.Process.killProcess(android.os.Process.myPid());
+    }
+
+    /**
+     * GV1.0.1 P0：读游戏日志识别 Vulkan 后端创建失败（设备不支持 Vulkan 1.2），
+     * 把当前版本的图形后端自动改为 opengl + 内置 MobileGlues 渲染器并返回 true。
+     */
+    private boolean handleVulkanCrashFallback(String logPath) {
+        try {
+            if (logPath == null) return false;
+            java.io.File log = new java.io.File(logPath);
+            if (!log.exists() || log.length() > 4L * 1024 * 1024) return false;
+            String text = new String(java.nio.file.Files.readAllBytes(log.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            boolean vulkanFail = com.tungsten.fcl.util.VulkanCrashDetector.isVulkanBackendFailure(text);
+            if (!vulkanFail) return false;
+            String vid = com.tungsten.fcl.setting.Profiles.getSelectedVersion();
+            com.tungsten.fcl.setting.Profile pf = com.tungsten.fcl.setting.Profiles.getSelectedProfile();
+            if (vid != null && pf != null) {
+                com.tungsten.fcl.setting.VersionSetting vs = pf.getVersionSetting(vid);
+                if (vs != null && !"opengl".equals(vs.getGraphicsBackend())) {
+                    vs.setGraphicsBackend("opengl");
+                    vs.setRenderer(com.mio.data.Renderer.ID_MOBILEGLUES);
+                    Logging.LOG.log(Level.INFO, "Vulkan backend creation failed on " + vid
+                            + "; switched to OpenGL + MobileGlues automatically");
+                }
+            }
+            return true;
+        } catch (Throwable t) {
+            Logging.LOG.log(Level.WARNING, "handleVulkanCrashFallback failed", t);
+            return false;
+        }
     }
 
     @NonNull

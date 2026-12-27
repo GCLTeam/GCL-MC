@@ -50,7 +50,8 @@ object GclData {
      * 现在分成：通用池（无版本字样）＋ 只给 1.21.x 用的专属池；按版本号稳定选图。
      */
     private val artPool = intArrayOf(
-        R.drawable.hero1, R.drawable.hero2, R.drawable.gcl_art_cherry, R.drawable.gcl_art_cover
+        R.drawable.hero1, R.drawable.hero2, R.drawable.hero5, R.drawable.hero6,
+        R.drawable.gcl_art_cherry, R.drawable.gcl_art_cover
     )
     private val art121 = intArrayOf(R.drawable.hero3, R.drawable.hero4)
 

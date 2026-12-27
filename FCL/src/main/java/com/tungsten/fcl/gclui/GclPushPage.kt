@@ -61,10 +61,18 @@ abstract class GclPushPage(protected val activity: MainActivity) : FrameLayout(a
         return wrap
     }
 
-    /** v17 推入页顶部栏：玻璃圆返回键 + 返回字样 + 居中标题 */
+    /**
+     * v17 推入页顶部栏：玻璃圆返回键 + 返回字样 + 居中标题。
+     * GV1.0.1 修（第四批复验）：
+     * 1) 顶部栏必须是不透明底：原来透明，页面往下滚时内容从标题/返回键下面透出来叠字
+     *    （设置页出现「我的」「Java 运行时」残影、更多系统设置页「下载源」被顶掉）；
+     * 2) 返回字样统一显示「返回」：原来传「我的 / 设置主页」等长文案，在窄屏上会顶到居中标题。
+     */
     protected fun pushHeader(title: String, backText: String? = "返回"): View {
+        val label = if (backText.isNullOrBlank()) null else "返回"
         val wrap = FrameLayout(c).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclKit.dp(c, 52))
+            setBackgroundColor(Color.BLACK)
         }
         val left = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -84,8 +92,8 @@ abstract class GclPushPage(protected val activity: MainActivity) : FrameLayout(a
         }
         circle.addView(back, FrameLayout.LayoutParams(GclKit.dp(c, 18), GclKit.dp(c, 18), Gravity.CENTER))
         left.addView(circle, LinearLayout.LayoutParams(GclKit.dp(c, 36), GclKit.dp(c, 36)))
-        if (!backText.isNullOrBlank()) {
-            left.addView(GclKit.text(c, backText, 17f, GclTheme.PRIMARY, 500).apply {
+        if (label != null) {
+            left.addView(GclKit.text(c, label, 17f, GclTheme.PRIMARY, 500).apply {
                 setPadding(GclKit.dp(c, 6), 0, 0, 0)
             })
         }

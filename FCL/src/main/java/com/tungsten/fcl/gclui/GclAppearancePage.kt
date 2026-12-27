@@ -108,7 +108,7 @@ class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
         glassGroup.addView(GclKit.divider(c, 16))
         glassGroup.addView(rowTint.first)
         col.addView(glassGroup)
-        col.addView(GclKit.footnote(c, "“透明”更通透，能看清玻璃下方的内容；“色调”提高不透明度与对比度。"))
+        col.addView(GclKit.footnote(c, "真折射液态玻璃（GV1.0.1）：面板边缘按圆角透镜折射背景、带轻微色散与上亮下暗的玻璃高光，不再是一层糊上去的假毛玻璃。“透明”更通透；“色调”提高不透明度与对比度。"))
 
         // ---------- 玻璃强度 ----------
         col.addView(gf("玻璃强度"))
@@ -138,7 +138,7 @@ class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
         col.addView(View(c), LinearLayout.LayoutParams(1, dp(40)))
 
         paintTicks()
-        return frameWithHeader("外观", "我的", col)
+        return frameWithHeader("外观", "返回", col)
     }
 
     private fun gf(text: String, topDp: Int = 22): TextView = GclKit.text(c, text, 13f, GclTheme.secondary(c)).apply {

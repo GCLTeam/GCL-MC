@@ -91,6 +91,12 @@ class JVMCrashActivity : FCLActivity(), View.OnClickListener {
         binding.title.text =
             if (game) getString(R.string.gcl_crash_title) else getString(R.string.jar_executor_crash_title)
 
+        // GV1.0.1 P0：Vulkan 1.2 缺失导致的崩溃，GameMenu 已自动把版本切到 OpenGL + MobileGlues，这里明说
+        if (intent.extras?.getBoolean("vulkanFallback") == true) {
+            findViewById<android.widget.TextView>(R.id.crash_subtitle).text =
+                "本机 GPU 不支持 Vulkan 1.2，已自动改用 OpenGL + MobileGlues 渲染器。点「重启游戏」即可用新渲染器重试。"
+        }
+
         loadLog()
     }
 
@@ -217,11 +223,17 @@ class JVMCrashActivity : FCLActivity(), View.OnClickListener {
 
         @JvmStatic
         fun startCrashActivity(game: Boolean, context: Context, exitCode: Int, logPath: String?) {
+            startCrashActivity(game, context, exitCode, logPath, false)
+        }
+
+        @JvmStatic
+        fun startCrashActivity(game: Boolean, context: Context, exitCode: Int, logPath: String?, vulkanFallback: Boolean) {
             val intent = Intent(context, JVMCrashActivity::class.java)
             val bundle = Bundle()
             bundle.putBoolean("isGame", game)
             bundle.putInt("exitCode", exitCode)
             bundle.putString("logPath", logPath)
+            bundle.putBoolean("vulkanFallback", vulkanFallback)
             intent.putExtras(bundle)
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

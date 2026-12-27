@@ -2,24 +2,23 @@ package com.tungsten.fcl.gclui
 
 import android.annotation.SuppressLint
 import android.graphics.Color
-import android.os.Handler
-import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.MainActivity
 
 /**
  * v17 启动面板（#launch）：底部 8dp 内缩的玻璃圆角面板，
- * 头部（苦力怕图标 + 版本名 + 加载器/Java/内存）+ 进度条 + 五步清单 + 主按钮。
- * 五步为启动前展示的管线步骤（检查版本文件 → 校对资源与前置库 → 检查 Java 运行时 → 解压本地库 → 启动游戏进程），
- * 走完后按按钮才真正调用现有启动管线；未安装版本按钮为「安装此版本」，打开真实安装页。
+ * 头部（苦力怕图标 + 版本名 + 加载器/Java/内存）+ 说明 + 主按钮。
+ *
+ * GV1.0.1 修（第四批复验发现的假打勾缺陷）：
+ * 原来面板里画了五步清单（检查版本文件 → 校对资源 → 检查 Java → 解压本地库 → 启动游戏进程），
+ * 还没点按钮就自动逐条打勾、把「启动游戏进程」也钩上，未安装的版本同样全勾——纯装饰假进度。
+ * 现在只如实说明「点按钮后由启动器真实检查并显示进度」，不再预演假打勾。
  */
 @SuppressLint("ViewConstructor")
 class GclLaunchSheet(
@@ -28,17 +27,8 @@ class GclLaunchSheet(
     private val onClosed: () -> Unit
 ) : FrameLayout(act) {
 
-    private val steps = listOf("检查版本文件", "校对资源与前置库", "检查 Java 运行时", "解压本地库", "启动游戏进程")
-    private val stepRows = ArrayList<LinearLayout>()
-    private val stepDots = ArrayList<FrameLayout>()
-    private val stepLabels = ArrayList<TextView>()
-    private var fill: View? = null
-    private var trackW = 0
     private var btn: TextView? = null
-    private var idx = 0
-    private var done = false
     private var closed = false
-    private val handler = Handler(Looper.getMainLooper())
 
     init {
         layoutParams = FrameLayout.LayoutParams(
@@ -91,149 +81,58 @@ class GclLaunchSheet(
         head.addView(ht)
         root.addView(head, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
-        // 进度条
-        val bar = FrameLayout(act).apply {
-            background = GclTheme.rounded(0x52787880, dp(3).toFloat())
-            clipToOutline = true
-        }
-        val f = View(act).apply { background = GclTheme.rounded(GclTheme.PRIMARY, dp(3).toFloat()) }
-        bar.addView(f, FrameLayout.LayoutParams(0, LayoutParams.MATCH_PARENT))
-        fill = f
-        bar.addOnLayoutChangeListener { _, l, _, r, _, _, _, _, _ -> trackW = r - l }
-        root.addView(bar, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(6)).apply {
-            topMargin = dp(16)
+        // 如实说明（不再预演五步假打勾）
+        val note = if (item.installed)
+            "点「进入游戏」后，启动器会真实检查版本文件、资源与 Java 运行时，并在任务列表里逐步打勾；本机 GPU 不支持 Vulkan 时会自动改用 OpenGL + MobileGlues 启动。"
+        else
+            "该版本尚未安装。点「安装此版本」进入安装页选择安装器（可不选＝原版），装完自动回到版本页。"
+        root.addView(GclKit.text(act, note, 13.5f, GclTheme.secondary(act), 400, 4).apply {
+            setLineSpacing(dp(3).toFloat(), 1f)
+            setPadding(0, dp(16), 0, 0)
         })
-
-        // 五步清单
-        steps.forEachIndexed { i, label ->
-            val row = LinearLayout(act).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(7), 0, dp(7))
-            }
-            val dot = FrameLayout(act).apply {
-                background = GclTheme.roundedStroke(0x00000000, 0x3DEBEBF5, dp(2), dp(9).toFloat())
-            }
-            row.addView(dot, LinearLayout.LayoutParams(dp(18), dp(18)))
-            val tv = GclKit.text(act, label, 15f, GclTheme.tertiary(act))
-            row.addView(tv, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                leftMargin = dp(10)
-            })
-            stepRows.add(row); stepDots.add(dot); stepLabels.add(tv)
-            root.addView(row, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                topMargin = if (i == 0) dp(12) else 0
-            })
-        }
 
         // 主按钮
         val b = TextView(act).apply {
             gravity = Gravity.CENTER
-            text = "取消"
+            text = if (item.installed) "进入游戏" else "安装此版本"
             textSize = 17f
-            typeface = GclTheme.typeface(600)
-            setTextColor(Color.WHITE)
+            typeface = GclTheme.typeface(700)
+            setTextColor(if (item.installed) Color.BLACK else GclTheme.ON_PRIMARY)
             includeFontPadding = false
-            background = GclTheme.rounded(0x3D767680, dp(16).toFloat())
+            background = GclTheme.rounded(if (item.installed) Color.WHITE else GclTheme.PRIMARY, dp(16).toFloat())
             isClickable = true
             setOnClickListener { onBtn() }
         }
         btn = b
-        root.addView(b, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(50)).apply {
-            topMargin = dp(10)
+        root.addView(b, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(52)).apply {
+            topMargin = dp(18)
         })
     }
 
-    private fun setProgress(p: Float) {
-        val w = trackW
-        val f = fill ?: return
-        val target = (w * p.coerceIn(0f, 1f)).toInt()
-        if (w <= 0) return
-        f.animate().cancel()
-        f.layoutParams = (f.layoutParams as FrameLayout.LayoutParams).apply { width = target }
-        f.requestLayout()
-    }
-
-    private fun paintStep(i: Int, state: Int) { // 0 待办 1 进行中 2 完成
-        val dot = stepDots[i]
-        val label = stepLabels[i]
-        when (state) {
-            1 -> {
-                label.setTextColor(Color.WHITE)
-                dot.background = GclTheme.roundedStroke(0x00000000, GclTheme.PRIMARY, dp(2), dp(9).toFloat())
-                dot.removeAllViews()
-                val inner = View(act).apply { background = GclTheme.rounded(GclTheme.PRIMARY, dp(4).toFloat()) }
-                dot.addView(inner, FrameLayout.LayoutParams(dp(8), dp(8), Gravity.CENTER))
-            }
-            2 -> {
-                label.setTextColor(GclTheme.secondary(act))
-                dot.background = GclTheme.rounded(GclTheme.PRIMARY, dp(9).toFloat())
-                dot.removeAllViews()
-                val ic = ImageView(act).apply {
-                    setImageResource(R.drawable.ic_gcl_check)
-                    GclTheme.tintIcon(this, Color.WHITE)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                }
-                dot.addView(ic, FrameLayout.LayoutParams(dp(11), dp(11), Gravity.CENTER))
-            }
-            else -> {
-                label.setTextColor(GclTheme.tertiary(act))
-                dot.removeAllViews()
-                dot.background = GclTheme.roundedStroke(0x00000000, 0x3DEBEBF5, dp(2), dp(9).toFloat())
-            }
-        }
-    }
-
     private fun onBtn() {
-        if (done) {
-            val id = item.id
-            if (item.installed) {
-                GclRouter.toast("已启动 ${item.displayTitle()}")
-                close()
-                act.launchVersionById(id)
-            } else {
-                GclRouter.toast("正在打开 ${item.displayTitle()} 安装页")
-                close()
-                act.installVersionById(id)
-            }
-        } else {
-            GclRouter.toast("已取消启动")
+        val id = item.id
+        if (item.installed) {
             close()
+            act.launchVersionById(id)
+        } else {
+            close()
+            act.installVersionById(id)
         }
     }
 
     fun open() {
-        translationY = dp(520).toFloat()
+        translationY = dp(420).toFloat()
         alpha = 0f
         post {
-            animate().translationY(0f).alpha(1f).setDuration(500)
+            animate().translationY(0f).alpha(1f).setDuration(360)
                 .setInterpolator(PathInterpolator(0.22f, 1f, 0.36f, 1f)).start()
         }
-        handler.postDelayed({ step() }, 260)
-    }
-
-    private fun step() {
-        if (closed) return
-        if (idx > 0) paintStep(idx - 1, 2)
-        if (idx >= steps.size) {
-            done = true
-            setProgress(1f)
-            val b = btn ?: return
-            b.text = if (item.installed) "进入游戏" else "安装此版本"
-            b.setTextColor(Color.BLACK)
-            b.background = GclTheme.rounded(Color.WHITE, dp(16).toFloat())
-            return
-        }
-        paintStep(idx, 1)
-        setProgress((idx + 1f) / steps.size)
-        idx++
-        handler.postDelayed({ step() }, 560)
     }
 
     fun close(then: (() -> Unit)? = null) {
         if (closed) { then?.invoke(); return }
         closed = true
-        handler.removeCallbacksAndMessages(null)
-        animate().translationY(height.coerceAtLeast(dp(300)).toFloat()).alpha(0f).setDuration(300)
+        animate().translationY(height.coerceAtLeast(dp(300)).toFloat()).alpha(0f).setDuration(260)
             .setInterpolator(PathInterpolator(0.32f, 0.72f, 0f, 1f))
             .withEndAction { then?.invoke() ?: onClosed() }.start()
     }
