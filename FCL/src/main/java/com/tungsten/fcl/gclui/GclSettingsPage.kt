@@ -9,8 +9,12 @@ import android.widget.LinearLayout
 import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.MainActivity
 import com.tungsten.fcl.activity.RuntimeActivity
+import android.app.AlertDialog
+import com.mio.data.Renderer
+import com.mio.manager.RendererManager
 import com.tungsten.fcl.setting.ConfigHolder
 import com.tungsten.fcl.setting.Profiles
+import com.tungsten.fcl.setting.VersionSetting
 
 /**
  * 设置推入页（v17 #settingsPage）：下载 / 运行 / Java 三组真实设置，
@@ -34,6 +38,34 @@ class GclSettingsPage(activity: MainActivity, private val backText: String) : Gc
     private fun leaveTo(action: () -> Unit) {
         GclRouter.clearPush()
         action()
+    }
+
+    /** 渲染器单选：写入当前选中版本的 VersionSetting.renderer（立即持久化） */
+    private fun pickRenderer(vs: VersionSetting?) {
+        if (vs == null) {
+            GclRouter.toast("尚未选中版本，无法切换渲染器")
+            return
+        }
+        val list = runCatching { RendererManager.rendererList.toList() }.getOrDefault(emptyList())
+        if (list.isEmpty()) {
+            GclRouter.toast("渲染器列表为空")
+            return
+        }
+        val labels = list.map { r ->
+            val src = if (r.source.isNullOrBlank()) "" else " · ${r.source}"
+            r.des + src + if (r.id == vs.renderer) "（当前）" else "" 
+        }.toTypedArray()
+        val current = list.indexOfFirst { it.id == vs.renderer }
+        AlertDialog.Builder(c)
+            .setTitle("选择渲染器")
+            .setSingleChoiceItems(labels, current) { d, which ->
+                val r = list[which]
+                vs.renderer = r.id
+                GclRouter.toast("已切换渲染器：${r.des}")
+                d.dismiss()
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     override fun createView(): View {
@@ -90,6 +122,14 @@ class GclSettingsPage(activity: MainActivity, private val backText: String) : Gc
         g2.addView(GclKit.row(c, "内存分配", null, value = if (mem > 0) "$mem MB" else "自动", minHeightDp = 50) {
             GclRouter.toast("在系统设置页拖动调节内存")
             leaveTo { activity.openSettings() }
+        })
+        // D-14 修复：新设置页原来没有图形后端/渲染器入口，Vulkan 警告让用户「切 OpenGL/MobileGlues」却无处可切
+        g2.addView(GclKit.divider(c, 16))
+        val curRenderer = runCatching {
+            RendererManager.getRenderer(vs?.renderer ?: Renderer.ID_NGGL4ES).des
+        }.getOrDefault("Krypton Wrapper")
+        g2.addView(GclKit.row(c, "渲染器", "Vulkan 不可用或启动报错时，换 OpenGL 系渲染器", value = curRenderer, minHeightDp = 50) {
+            pickRenderer(vs)
         })
         col.addView(g2)
 

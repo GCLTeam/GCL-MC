@@ -112,8 +112,10 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             main()?.openDownloadPanel()
         })
         g1.addView(GclKit.divider(c, 58))
+        // D-07 修复：原来打开旧 FCL 管理页（ManageUI），现走新界面版本详情页
         g1.addView(GclKit.row(c, "管理版本", "重命名、删除与查看版本文件", R.drawable.ic_gcl_cube, GclTheme.PRIMARY, GclTheme.ON_PRIMARY) {
-            main()?.openManage(selectedId)
+            if (selectedId == null) GclRouter.toast("尚未选中版本，请先到「版本」页选择一个版本")
+            else GclRouter.openDetail(selectedId)
         })
         g1.addView(GclKit.divider(c, 58))
         g1.addView(GclKit.row(

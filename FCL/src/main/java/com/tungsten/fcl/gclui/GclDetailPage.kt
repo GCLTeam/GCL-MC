@@ -17,6 +17,7 @@ import android.widget.TextView
 import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.MainActivity
 import com.tungsten.fcl.setting.Profiles
+import com.tungsten.fclauncher.utils.FCLPath
 import java.io.File
 
 /**
@@ -170,12 +171,13 @@ class GclDetailPage(activity: MainActivity, private val versionId: String) : Gcl
             GclRouter.openMods(it0.id, it0.name)
         })
         g1.addView(GclKit.divider(c, 58))
+        // D-17 修复：原来只弹 toast，现打开实例真实的 resourcepacks / shaderpacks 目录
         g1.addView(GclKit.row(c, "资源包", null, R.drawable.ic_gcl_folder, GclTheme.iconBg2(), Color.WHITE, value = it0.packs.toString(), minHeightDp = 52) {
-            GclRouter.toast("资源包：${it0.packs} 个")
+            GclRouter.push(GclFilesPage(activity, "资源包", it0.name, { runDirOf(it0.id)?.let { d -> File(d, "resourcepacks") } }))
         })
         g1.addView(GclKit.divider(c, 58))
         g1.addView(GclKit.row(c, "光影", null, R.drawable.ic_gcl_photo, GclTheme.iconBg2(), Color.WHITE, value = it0.shaders.toString(), minHeightDp = 52) {
-            GclRouter.toast("光影：${it0.shaders} 个")
+            GclRouter.push(GclFilesPage(activity, "光影", it0.name, { runDirOf(it0.id)?.let { d -> File(d, "shaderpacks") } }))
         })
         body.addView(g1)
 
@@ -186,8 +188,16 @@ class GclDetailPage(activity: MainActivity, private val versionId: String) : Gcl
             activity.openFolders()
         })
         g2.addView(GclKit.divider(c, 58))
+        // D-16 修复：原来跳去文件夹管理，现打开真实日志目录（FCL/log 与实例 logs/ 合并展示在说明里）
         g2.addView(GclKit.row(c, "日志与崩溃报告", null, R.drawable.ic_gcl_doc, GclTheme.iconBg2(), Color.WHITE, minHeightDp = 52) {
-            activity.openFolders()
+            GclRouter.push(GclFilesPage(activity, "日志与崩溃报告", it0.name, {
+                val runLogs = runDirOf(it0.id)?.let { File(it, "logs") }
+                when {
+                    runLogs != null && runLogs.exists() && (runLogs.listFiles()?.isNotEmpty() == true) -> runLogs
+                    File(FCLPath.LOG_DIR).exists() -> File(FCLPath.LOG_DIR)
+                    else -> runLogs ?: File(FCLPath.LOG_DIR)
+                }
+            }))
         })
         body.addView(g2)
 
@@ -239,11 +249,16 @@ class GclDetailPage(activity: MainActivity, private val versionId: String) : Gcl
         }
     }
 
+    /** D-18：递归统计实例目录全部文件（原来只算 3 层，和文件夹管理看到的体积对不上） */
     private fun dirSizeMb(dir: File): Long {
         var total = 0L
         runCatching {
-            dir.walkTopDown().maxDepth(3).forEach { if (it.isFile) total += it.length() }
+            dir.walkTopDown().forEach { if (it.isFile) total += it.length() }
         }
         return total / (1024 * 1024)
     }
+
+    private fun runDirOf(versionId: String): File? = runCatching {
+        Profiles.getSelectedProfile()?.repository?.getRunDirectory(versionId)
+    }.getOrNull()
 }

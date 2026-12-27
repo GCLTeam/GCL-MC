@@ -1,0 +1,116 @@
+package com.tungsten.fcl.gclui
+
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.tungsten.fcl.R
+import com.tungsten.fcl.activity.MainActivity
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * 通用「目录内容」推入页（GV1.0 B2）：给资源包 / 光影 / 日志与崩溃报告这类真实目录用。
+ * 只读列出文件夹与文件（名称、大小/修改时间、条目数），空目录或目录不存在给出明确说明。
+ * 点击条目只提示路径，不做删改，避免误触。
+ */
+class GclFilesPage(
+    activity: MainActivity,
+    private val titleText: String,
+    private val backText: String?,
+    private val dirProvider: () -> File?
+) : GclPushPage(activity) {
+
+    private lateinit var col: LinearLayout
+    private lateinit var listWrap: LinearLayout
+    private var meta: TextView? = null
+
+    private fun dp(v: Int): Int = GclTheme.dp(c, v)
+
+    override fun createView(): View {
+        col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        meta = GclKit.text(c, "", 13f, GclTheme.secondary(c), 400, 3).apply {
+            setPadding(dp(32), dp(8), dp(20), 0)
+        }
+        col.addView(meta)
+        listWrap = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(listWrap)
+        col.addView(View(c), LinearLayout.LayoutParams(1, dp(40)))
+        refresh()
+        return frameWithHeader(titleText, backText, col)
+    }
+
+    private fun refresh() {
+        listWrap.removeAllViews()
+        val dir = runCatching { dirProvider() }.getOrNull()
+        if (dir == null) {
+            meta?.text = "无法定位目录"
+            listWrap.addView(hint("当前没有选中的实例，无法定位${titleText}目录。"))
+            GclGlass.requestRefresh()
+            return
+        }
+        val entries = dir.listFiles()?.sortedWith(
+            compareByDescending<File> { it.isDirectory }.thenBy { it.name.lowercase() }
+        ).orEmpty()
+        meta?.text = "${dir.absolutePath}\n共 ${entries.size} 项"
+        if (entries.isEmpty()) {
+            val msg = if (dir.exists()) "这里还没有内容。" else "目录尚未创建：\n${dir.absolutePath}\n启动一次游戏或放入对应文件后会出现。"
+            listWrap.addView(hint(msg))
+            GclGlass.requestRefresh()
+            return
+        }
+        val grp = GclKit.group(c, 18).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(dp(16), dp(10), dp(16), 0)
+            }
+        }
+        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+        entries.forEachIndexed { i, f ->
+            if (i > 0) grp.addView(GclKit.divider(c, 58))
+            val row = LinearLayout(c).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(58)
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                isClickable = true
+                setOnClickListener {
+                    GclRouter.toast(if (f.isDirectory) "文件夹：${f.name}" else "${f.name} · ${f.length() / 1024} KB")
+                }
+            }
+            row.addView(
+                GclKit.icon(c, if (f.isDirectory) R.drawable.ic_gcl_folder else R.drawable.ic_gcl_doc, 22, GclTheme.secondary(c)),
+                LinearLayout.LayoutParams(dp(28), dp(28))
+            )
+            val tx = LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), 0, 0, 0)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            tx.addView(GclKit.text(c, f.name, 15.5f, GclTheme.label(c), 500))
+            val sub = if (f.isDirectory) {
+                "${f.listFiles()?.size ?: 0} 项 · ${fmt.format(Date(f.lastModified()))}"
+            } else {
+                "${f.length() / 1024} KB · ${fmt.format(Date(f.lastModified()))}"
+            }
+            tx.addView(GclKit.text(c, sub, 12.5f, GclTheme.secondary(c)).apply { setPadding(0, dp(2), 0, 0) })
+            row.addView(tx)
+            grp.addView(row)
+        }
+        listWrap.addView(grp)
+        GclGlass.requestRefresh()
+    }
+
+    private fun hint(msg: String): View = GclKit.group(c, 18).apply {
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(dp(16), dp(10), dp(16), 0)
+        }
+        addView(GclKit.text(c, msg, 15f, GclTheme.secondary(c), 400, 5).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(26), dp(20), dp(26))
+            setLineSpacing(dp(3).toFloat(), 1f)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+}

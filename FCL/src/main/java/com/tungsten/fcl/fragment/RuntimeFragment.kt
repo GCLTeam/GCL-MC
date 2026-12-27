@@ -227,6 +227,16 @@ class RuntimeFragment : Fragment() {
         return root
     }
 
+    override fun onResume() {
+        super.onResume()
+        // 从后台/别的页返回时重新探测一次已装状态（从 Splash 启动时由 onCreateView 的 check() 负责跳转）
+        if (activity is SplashActivity || holders.isEmpty() || installing) return
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { initState() }
+            refreshRows()
+        }
+    }
+
     private fun buildRows() {
         val c = context ?: return
         holders.clear()
@@ -314,10 +324,15 @@ class RuntimeFragment : Fragment() {
             }
         }
         installButton?.text = if (hasMissing) c.getString(R.string.gcl_runtime_install) else c.getString(R.string.gcl_runtime_enter)
-        installButton?.isEnabled = hasMissing || installing
+        // D-12 修复：原来写成 hasMissing || installing，两个都为 false 时按钮被禁用——「进入启动器」点不动。
+        // 正确口径：只有正在安装时才禁用，其余情况（含内置齐备后的「进入启动器」）一律可点。
+        installButton?.isEnabled = !installing
+        installButton?.alpha = if (installing) 0.5f else 1f
         installButton?.setOnClickListener {
             if (installing) return@setOnClickListener
             if (hasMissing) onInstallClick() else {
+                // 回到启动器前重新扫描 Java 目录，刚装好的 JRE 立刻能被启动流程识别（D-15）
+                runCatching { com.mio.JavaManager.refresh() }
                 if (activity is SplashActivity) (activity as SplashActivity).enterLauncher() else activity?.finish()
             }
         }
@@ -437,6 +452,8 @@ class RuntimeFragment : Fragment() {
                 }
             }
             installing = false
+            // 远程 JRE 刚装完就刷新 Java 列表，本次会话内无需重启即可用于启动（D-15）
+            runCatching { com.mio.JavaManager.refresh() }
             refreshRows()
             val error = failure
             if (error != null) {

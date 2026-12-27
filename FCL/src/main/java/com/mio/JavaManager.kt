@@ -24,10 +24,18 @@ object JavaManager {
     @JvmStatic
     fun init() {
         isInit = true
+        // D-15：init 可重复调用（运行环境页装完 JRE 后立即 rescan），先清空避免 Auto 重复入列
+        javaList.clear()
         javaList.add(JavaVersion(true, "1.8", "Auto"))
         File(FCLPath.JAVA_PATH).listFiles()?.forEach {
             addToJavaVersion(it)
         }
+    }
+
+    /** 重新扫描 JAVA_PATH；远程 JRE 装好后调用，无需重启启动器即可被「自动选择」识别 */
+    @JvmStatic
+    fun refresh() {
+        init()
     }
 
     @JvmStatic
@@ -41,17 +49,25 @@ object JavaManager {
     }
 
     fun addToJavaVersion(javaDir: File): Boolean {
-        if (javaDir.isDirectory && javaDir.resolve("release").exists()) {
-            val version =
+        if (!javaDir.isDirectory) return false
+        // 首选 release 文件里的 JAVA_VERSION；远程包解压后若缺 release，则按目录名兜底（jre8→1.8、jre17→17、jre25→25）
+        val fromRelease = if (javaDir.resolve("release").isFile) {
+            runCatching {
                 Regex("JAVA_VERSION=\"([^\"]+)\"").find(javaDir.resolve("release").readText())
-                    ?.let { match ->
-                        match.groupValues[1]
-                    } ?: return false
-            javaList.removeIf { it.name == javaDir.name }
-            javaList.add(JavaVersion(false, version, javaDir.name))
-            return true
-        }
-        return false
+                    ?.groupValues?.get(1)
+            }.getOrNull()
+        } else null
+        val version = fromRelease ?: versionFromDirName(javaDir.name) ?: return false
+        javaList.removeIf { it.name == javaDir.name }
+        javaList.add(JavaVersion(false, version, javaDir.name))
+        return true
+    }
+
+    /** 目录名兜底：jre8 / jre17 / jre21 / jre25（大小写不敏感）；其它名字返回 null */
+    private fun versionFromDirName(name: String): String? {
+        val m = Regex("(?i)^jre-?(\\d+)$").find(name) ?: return null
+        val n = m.groupValues[1]
+        return if (n == "8") "1.8" else n
     }
 
     @JvmStatic
