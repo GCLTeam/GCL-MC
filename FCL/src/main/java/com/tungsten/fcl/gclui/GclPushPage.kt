@@ -49,10 +49,17 @@ abstract class GclPushPage(protected val activity: MainActivity) : FrameLayout(a
     }.getOrDefault(GclKit.dp(c, 24))
 
     /** 标准推入页骨架：固定顶部栏（玻璃圆返回键 + 返回字样 + 标题）＋ 其下可滚动内容列 */
+    /**
+     * GV1.0.1 第五批修：占位必须插到 col 的最前面（index 0）。
+     * 旧代码 col.addView 追加到末尾：先建内容再调 frameWithHeader 的页面（设置/更多系统设置/账户/键位等）
+     * 内容从 y=0 起画，被固定顶栏盖住——真机表现为「返回」后面叠着半截页面标题、首条内容被裁掉。
+     * 用 index 0 插入后：先建内容再调用的页面得到真正的顶部占位；先调 frameWithHeader 再追加内容的页面
+     * （如 GclFilesPage）结果不变（占位仍在最前）。
+     */
     protected fun frameWithHeader(title: String, backText: String?, col: LinearLayout): View {
         val wrap = FrameLayout(c)
         val sb = statusBarH()
-        col.addView(View(c), LinearLayout.LayoutParams(1, sb + GclKit.dp(c, 54)))
+        col.addView(View(c), 0, LinearLayout.LayoutParams(1, sb + GclKit.dp(c, 54)))
         wrap.addView(scrollPage(col), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val header = pushHeader(title, backText)
         wrap.addView(header, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclKit.dp(c, 52)).apply {
