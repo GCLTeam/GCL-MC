@@ -354,7 +354,7 @@ object GclGlass {
             rim.strokeWidth = max(1.1f * density, 1.4f)
             rim.shader = LinearGradient(
                 rect.left, rect.top, rect.left, rect.bottom,
-                intArrayOf(0xE6FFFFFF.toInt(), 0x66FFFFFF, 0x14FFFFFF, 0x80FFFFFF),
+                intArrayOf(0xE6FFFFFF.toInt(), 0x66FFFFFF, 0x14FFFFFF, 0x80FFFFFF.toInt()),
                 floatArrayOf(0f, 0.22f, 0.68f, 1f), Shader.TileMode.CLAMP
             )
             canvas.drawPath(path, rim)
