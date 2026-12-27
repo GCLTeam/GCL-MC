@@ -44,10 +44,35 @@ object GclData {
     private val loaderCache = ConcurrentHashMap<String, String?>()
     private val statsCache = ConcurrentHashMap<String, IntArray>()
     private var manifestMemory: List<GclV16.RemoteVer> = emptyList()
+    /**
+     * GV1.0 修：主页/列表配图原来把「Tricky Trials」「1.21 UPDATE」这种带版本字样的 1.21 专属图
+     * 混进通用池，按 id.hashCode 取模，结果 26.4.1 的卡片会随机贴上 1.21 的图、同屏还会重复。
+     * 现在分成：通用池（无版本字样）＋ 只给 1.21.x 用的专属池；按版本号稳定选图。
+     */
     private val artPool = intArrayOf(
-        R.drawable.hero1, R.drawable.hero2, R.drawable.hero4,
-        R.drawable.gcl_art_cherry, R.drawable.hero3, R.drawable.gcl_art_cover
+        R.drawable.hero1, R.drawable.hero2, R.drawable.gcl_art_cherry, R.drawable.gcl_art_cover
     )
+    private val art121 = intArrayOf(R.drawable.hero3, R.drawable.hero4)
+
+    fun artFor(id: String, ordinal: Int = 0): Int {
+        val stable = Math.floorMod(id.hashCode(), 97)
+        if (id.startsWith("1.21")) {
+            val series = id.substringAfter("1.21").takeWhile { it.isDigit() }.toIntOrNull() ?: 0
+            return art121[Math.floorMod(stable + ordinal + series, art121.size)]
+        }
+        return artPool[Math.floorMod(stable + ordinal, artPool.size)]
+    }
+
+    /** 同屏多张配图时尽量不撞图：已用过的图往下一个候选挪，最多挪 8 次 */
+    fun uniqueArtFor(id: String, used: MutableSet<Int>): Int {
+        var k = 0
+        var r = artFor(id, 0)
+        while (!used.add(r) && k < 8) {
+            k++
+            r = artFor(id, k)
+        }
+        return r
+    }
 
     fun currentVersionName(ctx: Context): String = runCatching { GclV16.currentVersion(ctx) }.getOrNull() ?: "1.8.0"
 
@@ -159,7 +184,7 @@ object GclData {
             if (st[0] > 0) add("${st[0]} 个模组")
         }
         val lastPlayed = runCatching { lastCtx?.let { GclV17.lastPlayed(it, id) } }.getOrNull() ?: 0L
-        val img = artPool[(id.hashCode() and Int.MAX_VALUE) % artPool.size]
+        val img = artFor(id)
         return VersionItem(
             id = id, name = id, type = type, date = date, sub = "", meta = meta, chips = chips,
             installed = installed, loader = loader, mods = st[0], saves = st[1], packs = st[2], shaders = st[3],

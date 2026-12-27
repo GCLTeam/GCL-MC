@@ -368,11 +368,30 @@ class MainActivity : FCLActivity() {
 
     /** 启动指定版本（首页版本缩略图选中后点击「游戏」时调用） */
     fun launchVersionById(versionId: String?) {
+        // GV1.0 修：启动点了没反应时先看 fcl.log —— 每一步都记一行（入口/仓库/选中版本/模式）
+        val lg = java.util.logging.Logger.getLogger("GCL")
+        val profile = Profiles.getSelectedProfile()
+        val has = if (versionId.isNullOrEmpty()) false else runCatching { profile.repository.hasVersion(versionId) }.getOrDefault(false)
+        lg.info("GCL launchVersionById: id=$versionId repoLoaded=${profile.repository.isLoaded} hasVersion=$has selectedBefore=${Profiles.getSelectedVersion()} controllers=${Controllers.isInitialized()}")
         if (!versionId.isNullOrEmpty()) {
-            val profile = Profiles.getSelectedProfile()
-            if (profile != null && profile.selectedVersion != versionId) {
+            if (profile.selectedVersion != versionId) {
                 profile.selectedVersion = versionId
             }
+            if (profile.selectedVersion != versionId) {
+                // 仓库还没认出这个版本（刚装完尚未刷新）：刷新一次再选，仍不行就明说，不再静默失败
+                runCatching { profile.repository.refreshVersionsAsync().start() }
+                profile.selectedVersion = versionId
+            }
+            if (profile.selectedVersion != versionId) {
+                lg.warning("GCL launch aborted: repository does not know version $versionId")
+                val b = FCLAlertDialog.Builder(this)
+                b.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
+                b.setMessage("启动失败：版本列表里还没有「$versionId」。请到「版本」页下拉刷新或重装该版本后再试。")
+                b.setPositiveButton(getString(R.string.dialog_positive)) { }
+                b.create().show()
+                return
+            }
+            Profiles.getSelectedProfile().selectedVersion = versionId
         }
         launchSelectedVersion()
     }
@@ -684,7 +703,9 @@ class MainActivity : FCLActivity() {
     // ---------- 启动流程（沿用 1.2.0 管线） ----------
 
     private fun launchVersion(versionId: String?) {
+        val lg = java.util.logging.Logger.getLogger("GCL")
         val selectedProfile = Profiles.getSelectedProfile()
+        lg.info("GCL launchVersion: id=$versionId resolved=${Profiles.getSelectedVersion()} repoLoaded=${selectedProfile.repository.isLoaded} controllers=${Controllers.isInitialized()}")
         if (!selectedProfile.repository.isLoaded) {
             Toast.makeText(this, R.string.version_loading, Toast.LENGTH_SHORT).show()
             return

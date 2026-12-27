@@ -52,6 +52,31 @@ object GclKit {
         return v
     }
 
+    /**
+     * GV1.0 修：账户头像。原来首页右上角和「我的」账户卡都拿应用图标（gcl_icon）当头像是错的；
+     * 账户没有皮肤接口时，用账户名首字 + 按名字固定的底色做圆角头像。
+     */
+    fun accountAvatar(ctx: Context, name: String?, sizeDp: Number): TextView {
+        val n = name?.trim().orEmpty()
+        val label = if (n.isEmpty()) "?" else n.substring(0, 1).uppercase()
+        val palette = intArrayOf(
+            0xFF3DDC97.toInt(), 0xFF4C8DFF.toInt(), 0xFFFF9F43.toInt(),
+            0xFFAF7AFF.toInt(), 0xFFFF6B81.toInt(), 0xFF2BC8C8.toInt()
+        )
+        val color = palette[Math.floorMod(n.hashCode(), palette.size)]
+        val size = dp(ctx, sizeDp)
+        return TextView(ctx).apply {
+            text = label
+            textSize = sizeDp.toFloat() * 0.46f
+            typeface = GclTheme.typeface(700)
+            setTextColor(0xFF052E22.toInt())
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            background = GclTheme.rounded(color, size * 0.28f)
+            layoutParams = LinearLayout.LayoutParams(size, size)
+        }
+    }
+
     /** 模组图标：中性灰方块 + cube 线图标（.modico） */
     fun modIcon(ctx: Context, sizeDp: Number = 44): FrameLayout {
         val size = dp(ctx, sizeDp)

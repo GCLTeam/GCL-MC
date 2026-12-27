@@ -79,13 +79,8 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             isClickable = true
             setOnClickListener { GclRouter.openAccount() }
         }
-        val ava = ImageView(c).apply {
-            setImageResource(R.drawable.gcl_icon)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            clipToOutline = true
-            background = GclTheme.rounded(0xFFFFFFFF.toInt(), dp(15).toFloat())
-        }
-        profileRow.addView(ava, LinearLayout.LayoutParams(dp(60), dp(60)))
+        // GV1.0 修：账户卡头像改用账户名首字头像，不再拿应用图标顶替
+        profileRow.addView(GclKit.accountAvatar(c, acc?.username, 60))
         val names = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), 0, 0, 0)

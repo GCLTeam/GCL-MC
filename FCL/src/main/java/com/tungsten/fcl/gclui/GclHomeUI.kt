@@ -135,7 +135,8 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
                     },
                     cta = if (item.installed) "继续游戏" else "获取并启动",
                     item = item,
-                    img = R.drawable.hero3
+                    // GV1.0 修：原来固定用 hero3（Tricky Trials 1.21 字样图），不匹配 26.x 版本；改按版本号选通用图
+                    img = GclData.artFor(item.id)
                 )
             )
         }
@@ -238,16 +239,12 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         top.addView(GclKit.text(c, label(), 34f, Color.WHITE, 700).apply {
             setShadowLayer(12f, 0f, dp(1).toFloat(), 0x99000000.toInt())
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val avatar = FrameLayout(c).apply {
-            background = GclTheme.roundedStroke(0x33FFFFFF, 0x66FFFFFF, dp(1), dp(20).toFloat())
-            clipToOutline = true
+        // GV1.0 修：原来右上角头像用的是应用图标（gcl_icon），改成账户头像（账户名首字）
+        val accName = runCatching { com.tungsten.fcl.setting.Accounts.getSelectedAccount()?.username }.getOrNull()
+        val avatar = GclKit.accountAvatar(c, accName, 40).apply {
             isClickable = true
             setOnClickListener { activity()?.openTab(3) }
         }
-        avatar.addView(ImageView(c).apply {
-            setImageResource(R.drawable.gcl_icon)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-        }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         top.addView(avatar, LinearLayout.LayoutParams(dp(40), dp(40)).apply { gravity = Gravity.BOTTOM })
         hero.addView(top, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, statusBarH() + dp(62), Gravity.TOP))
         track.setOnScrollChangeListener { _, x, _, _, _ ->
@@ -270,9 +267,11 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
                 if (thumbItems.size < 5 && thumbItems.none { it.id == rv.id }) thumbItems.add(GclData.itemOf(rv.id, rv))
             }
         }
+        // GV1.0 修：缩略图按序错开选图，避免同一排出现重复图或别的版本的专属图
+        val usedArts = HashSet<Int>()
         thumbItems.forEachIndexed { i, item ->
             val img = ImageView(c).apply {
-                setImageResource(item.imgRes)
+                setImageResource(GclData.uniqueArtFor(item.id, usedArts))
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 clipToOutline = true
                 background = GclTheme.roundedStroke(0xFF1C1C1E.toInt(), if (i == 0) GclTheme.PRIMARY else 0x1AFFFFFF, dp(if (i == 0) 2 else 1), dp(18).toFloat())
