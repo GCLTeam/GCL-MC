@@ -45,17 +45,24 @@ class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(20), dp(16), dp(16))
         }
-        // 期 F 批 1（U10）：浅色外观未实现就如实标「未开放」，不再摆一个点了只弹提示的可用开关
-        modes.addView(ModeTile("浅色 · 未开放", true, false) {
-            GclRouter.toast("浅色外观暂未开放，后续版本提供")
-        }.apply { alpha = 0.55f })
+        // GV1.0：浅色 / 深色 / 自动 三种外观模式，切换即保存并重建主界面让整套令牌生效
+        val curMode = GclTheme.mode(c)
+        val darkNow = GclTheme.dark(c)
+        modes.addView(ModeTile("浅色", true, !darkNow) {
+            if (curMode == GclThemeMode.LIGHT) GclRouter.toast("当前已是浅色外观")
+            else { GclTheme.setThemeMode(c, GclThemeMode.LIGHT); activity.recreate() }
+        })
         modes.addView(View(c), LinearLayout.LayoutParams(dp(34), 1))
-        modes.addView(ModeTile("深色", false, true) { GclRouter.toast("当前已是深色外观") })
+        modes.addView(ModeTile("深色", false, darkNow) {
+            if (curMode == GclThemeMode.DARK) GclRouter.toast("当前已是深色外观")
+            else { GclTheme.setThemeMode(c, GclThemeMode.DARK); activity.recreate() }
+        })
         modeGroup.addView(modes)
         modeGroup.addView(GclKit.divider(c, 16))
-        modeGroup.addView(GclKit.row(c, "自动（未开放）", "跟随系统切换浅色 / 深色：浅色外观上线后开放", chevron = false, minHeightDp = 50) {
-            GclRouter.toast("自动切换将在浅色外观提供后开放")
-        }.apply { alpha = 0.55f })
+        modeGroup.addView(GclKit.row(c, "自动", "跟随系统切换浅色 / 深色（当前：${GclThemeMode.label(curMode)}）", chevron = false, minHeightDp = 50) {
+            if (curMode == GclThemeMode.SYSTEM) GclRouter.toast("当前已是自动")
+            else { GclTheme.setThemeMode(c, GclThemeMode.SYSTEM); activity.recreate() }
+        })
         col.addView(modeGroup)
 
         // ---------- Liquid Glass ----------

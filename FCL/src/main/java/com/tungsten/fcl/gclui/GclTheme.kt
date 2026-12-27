@@ -2,6 +2,7 @@ package com.tungsten.fcl.gclui
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -48,19 +49,49 @@ object GclTheme {
     @Volatile
     var glassLevel: Float = 0.30f
 
-    /** 1.8.0 仅提供深色外观（浅色将在 1.8.0 之后的版本提供），统一走深色令牌 */
-    fun dark(ctx: Context): Boolean = true
+    /** GV1.0：外观模式（dark / light / system）存 gcl_gv10 主题偏好，默认深色；深浅双主题令牌随之切换 */
+    const val PREFS = "gcl_gv10"
+    const val KEY_THEME = "theme_mode"
+    @Volatile private var modeCache: String? = null
+    @Volatile private var cachedDark: Boolean = true
 
-    fun bg(ctx: Context): Int = 0xFF000000.toInt()
-    fun bgTop(ctx: Context): Int = 0xFF000000.toInt()
-    fun card(ctx: Context): Int = CARD
-    fun cardHi(ctx: Context): Int = CARD_HI
+    fun initTheme(ctx: Context) {
+        modeCache = null
+        dark(ctx)
+    }
+
+    fun setThemeMode(ctx: Context, mode: String) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_THEME, GclThemeMode.normalize(mode)).apply()
+        modeCache = null
+    }
+
+    fun mode(ctx: Context): String {
+        modeCache?.let { return it }
+        val app = ctx.applicationContext
+        val m = GclThemeMode.normalize(app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_THEME, GclThemeMode.DARK))
+        val sysDark = (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        cachedDark = GclThemeMode.isDark(m, sysDark)
+        modeCache = m
+        return m
+    }
+
+    fun dark(ctx: Context): Boolean {
+        mode(ctx)
+        return cachedDark
+    }
+
+    fun bg(ctx: Context): Int = if (dark(ctx)) 0xFF000000.toInt() else 0xFFF2F2F7.toInt()
+    fun bgTop(ctx: Context): Int = if (dark(ctx)) 0xFF000000.toInt() else 0xFFF2F2F7.toInt()
+    fun card(ctx: Context): Int = if (dark(ctx)) CARD else 0xFFFFFFFF.toInt()
+    fun cardHi(ctx: Context): Int = if (dark(ctx)) CARD_HI else 0xFFE5E5EA.toInt()
     fun glass(ctx: Context): Int = GclGlass.fillColor(glassLevel)
-    fun stroke(ctx: Context): Int = STROKE
-    fun separator(ctx: Context): Int = SEP
-    fun label(ctx: Context): Int = LABEL
-    fun secondary(ctx: Context): Int = LABEL2
-    fun tertiary(ctx: Context): Int = LABEL3
+    fun stroke(ctx: Context): Int = if (dark(ctx)) STROKE else 0x1F000000
+    fun separator(ctx: Context): Int = if (dark(ctx)) SEP else 0x4D3C3C43
+    fun label(ctx: Context): Int = if (dark(ctx)) LABEL else 0xFF000000.toInt()
+    fun secondary(ctx: Context): Int = if (dark(ctx)) LABEL2 else 0x993C3C43.toInt()
+    fun tertiary(ctx: Context): Int = if (dark(ctx)) LABEL3 else 0x8C3C3C43.toInt()
+    fun grouped(ctx: Context): Int = if (dark(ctx)) CARD else 0xFFFFFFFF.toInt()
     fun blue(ctx: Context): Int = PRIMARY
     fun blueDeep(): Int = ON_PRIMARY
     fun green(): Int = PRIMARY
@@ -70,10 +101,9 @@ object GclTheme {
     fun teal(): Int = TEAL
     fun pink(): Int = PINK
     fun yellow(): Int = YELLOW
-    fun tabPill(ctx: Context): Int = 0x29FFFFFF
-    fun tabSelected(ctx: Context): Int = 0x29FFFFFF
+    fun tabPill(ctx: Context): Int = if (dark(ctx)) 0x29FFFFFF else 0x1F000000
+    fun tabSelected(ctx: Context): Int = if (dark(ctx)) 0x29FFFFFF else 0x1F000000
     fun field(ctx: Context): Int = FILL
-    fun grouped(ctx: Context): Int = CARD
     fun fill(ctx: Context): Int = FILL
     fun fill2(ctx: Context): Int = FILL2
 
@@ -158,8 +188,9 @@ object GclTheme {
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
         val controller = WindowInsetsControllerCompat(window, window.decorView)
-        controller.isAppearanceLightStatusBars = false
-        controller.isAppearanceLightNavigationBars = false
+        val light = !dark(ctx)
+        controller.isAppearanceLightStatusBars = light
+        controller.isAppearanceLightNavigationBars = light
     }
 
     /** 小圆点（状态灯）背景 */
