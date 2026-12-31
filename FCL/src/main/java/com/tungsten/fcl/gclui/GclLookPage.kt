@@ -53,7 +53,7 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
         actions.addView(actionBtn("3D 绘制", GclTheme.PRIMARY) { openPaint() })
         actions.addView(actionBtn("导入图片", GclTheme.green()) { activity.pickLookImage(current.key) })
         actions.addView(actionBtn("生成资源包", GclTheme.orange()) { buildPack() })
-        actions.addView(actionBtn("皮肤站网页", GclTheme.purple()) { openSkinStation() })
+        // GV1.0.2：皮肤站入口已挪到「我的 → 社区与站点 → 皮肤站网页」
         val hs2 = HorizontalScrollView(c).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false

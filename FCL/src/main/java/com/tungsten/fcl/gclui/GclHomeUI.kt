@@ -155,6 +155,7 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
 
         // ---------------- 主视觉轮播 ----------------
         val heroH = statusBarH() + dp(436)
+        val customBg = runCatching { GclHomeBg.drawable(c) }.getOrNull()
         val hero = FrameLayout(c).apply { setBackgroundColor(0xFF141416.toInt()) }
         val track = HorizontalScrollView(c).apply {
             isHorizontalScrollBarEnabled = false
@@ -173,6 +174,8 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
                 setImageResource(s.img)
                 scaleType = ImageView.ScaleType.CENTER_CROP
             }
+            // GV1.0.2：自定义首页大图（6 套官方背景 / 相册选图）优先于轮播自带配图
+            customBg?.let { d -> cover.setImageDrawable(d) }
             slide.addView(cover, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             slide.addView(View(c).apply {
                 background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x1F000000, 0x00000000, 0xD9000000.toInt()))
@@ -257,10 +260,22 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         val accName = runCatching { com.tungsten.fcl.setting.Accounts.getSelectedAccount()?.username }.getOrNull()
         val avatar = GclKit.accountAvatar(c, accName, 40).apply {
             isClickable = true
-            setOnClickListener { activity()?.openTab(3) }
+            setOnClickListener { activity()?.openTab(4) }
         }
         top.addView(avatar, LinearLayout.LayoutParams(dp(40), dp(40)).apply { gravity = Gravity.BOTTOM })
+        // GV1.0.2：换首页大图（6 套官方背景 + 相册选图 + 恢复默认）
+        val bgBtn = FrameLayout(c).apply {
+            background = GclTheme.rounded(0x66000000, dp(18).toFloat())
+            isClickable = true
+            addView(GclKit.icon(c, R.drawable.ic_gcl_photo, 19, Color.WHITE), FrameLayout.LayoutParams(dp(19), dp(19), Gravity.CENTER))
+            setOnClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK); pickHomeBg() }
+        }
+        top.addView(bgBtn, LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+            gravity = Gravity.BOTTOM
+            marginEnd = dp(10)
+        })
         hero.addView(top, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, statusBarH() + dp(62), Gravity.TOP))
+        GclTilt.attach(hero, 4f)
         track.setOnScrollChangeListener { _, x, _, _, _ ->
             val w = track.width.takeIf { it > 0 } ?: screenW
             val idx = ((x + w / 2) / w).coerceIn(0, slides.size - 1)
@@ -344,6 +359,27 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
 
     private fun actOpenLaunch(item: GclData.VersionItem) {
         GclRouter.openLaunch(item)
+    }
+
+    /** GV1.0.2：首页大图选择（默认 / 官方背景 1–6 / 相册选图 / 恢复默认） */
+    private fun pickHomeBg() {
+        val items = ArrayList<String>()
+        items.add("默认（跟随版本配图）")
+        for (i in 1..GclHomeBg.presetRes.size) items.add("官方背景 $i")
+        items.add("从相册选图…")
+        val cur = GclHomeBg.value(c)
+        val sel = when {
+            cur.startsWith("preset:") -> (cur.removePrefix("preset:").toIntOrNull() ?: 1).coerceIn(1, 6)
+            cur.startsWith("file:") -> 7
+            else -> 0
+        }
+        GclDialog.list(c, "首页顶部大图", items, sel, "取消") { which ->
+            when (which) {
+                0 -> { GclHomeBg.reset(c); render(); GclRouter.toast("已恢复默认大图") }
+                in 1..6 -> { GclHomeBg.set(c, "preset:$which"); render(); GclRouter.toast("已更换为官方背景 $which") }
+                7 -> activity()?.pickHeroImage() ?: GclRouter.toast("当前无法打开相册")
+            }
+        }
     }
 
     private val dotRows = ArrayList<LinearLayout>()

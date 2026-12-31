@@ -1665,6 +1665,8 @@
     <!-- GCL 1.5.0 v5 界面 -->
     <string name="gcl_tab_home">游戏</string>
     <string name="gcl_tab_sites">站点</string>
+    <string name="gcl_tab_download">下载</string>
+    <string name="gcl_tab_multiplayer">联机</string>
     <string name="gcl_tab_me">我的</string>
     <string name="gcl_home_search_desc">搜索与下载</string>
     <string name="gcl_home_title">游戏</string>

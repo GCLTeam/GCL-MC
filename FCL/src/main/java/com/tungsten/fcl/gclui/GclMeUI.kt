@@ -166,6 +166,34 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         g3.addView(buildAboutRow())
         col.addView(g3)
 
+        // ---------------- GV1.0.2 社区与站点（原「站点」页下线的四张站点卡 + 官方 B 站 + 皮肤站入口搬到这里） ----------------
+        col.addView(gf("社区与站点"))
+        val g4 = GclKit.group(c).apply { layoutParams = groupLp(2) }
+        g4.addView(GclKit.row(c, "官方 B 站", "GCL-Team 账号主页，点开直达", R.drawable.ic_gcl_globe, 0xFFFF6699.toInt(), Color.WHITE) {
+            openSite("https://m.bilibili.com/search?keyword=GCL-Team")
+        })
+        g4.addView(GclKit.divider(c, 58))
+        g4.addView(GclKit.row(c, "皮肤站网页", "LittleSkin 皮肤站（littleskin.cn）", R.drawable.ic_gcl_person, GclTheme.PURPLE, Color.WHITE) {
+            openSite("https://littleskin.cn/")
+        })
+        g4.addView(GclKit.divider(c, 58))
+        g4.addView(GclKit.row(c, "MC 百科", "中文模组资料库", R.drawable.gcl_fav_mcmod, GclTheme.iconBg(), Color.WHITE, imageRes = R.drawable.gcl_fav_mcmod, chevron = true) {
+            openSite("https://www.mcmod.cn")
+        })
+        g4.addView(GclKit.divider(c, 58))
+        g4.addView(GclKit.row(c, "BBSMC", "中文玩家社区", R.drawable.gcl_fav_bbsmc, GclTheme.iconBg(), Color.WHITE, imageRes = R.drawable.gcl_fav_bbsmc) {
+            openSite("https://bbsmc.net")
+        })
+        g4.addView(GclKit.divider(c, 58))
+        g4.addView(GclKit.row(c, "Minecraft 官网", "官方资讯", R.drawable.gcl_fav_minecraft, GclTheme.iconBg(), Color.WHITE, imageRes = R.drawable.gcl_fav_minecraft) {
+            openSite("https://www.minecraft.net/zh-hans")
+        })
+        g4.addView(GclKit.divider(c, 58))
+        g4.addView(GclKit.row(c, "Modrinth", "模组与整合包", R.drawable.gcl_fav_modrinth, GclTheme.iconBg(), Color.WHITE, imageRes = R.drawable.gcl_fav_modrinth) {
+            openSite("https://modrinth.com")
+        })
+        col.addView(g4)
+
         // 页脚
         val verCode = runCatching {
             c.packageManager.getPackageInfo(c.packageName, 0).longVersionCode
@@ -215,6 +243,11 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             setPadding(dp(4), 0, 0, 0)
         })
         return row
+    }
+
+    private fun openSite(url: String) {
+        runCatching { c.startActivity(android.content.Intent(c, com.tungsten.fcl.activity.WebActivity::class.java).putExtra("url", url)) }
+            .onFailure { GclRouter.toast("无法打开网页：${it.message}") }
     }
 
     private fun gf(text: String): TextView = GclKit.text(c, text, 13f, GclTheme.secondary(c)).apply {

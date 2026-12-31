@@ -119,6 +119,7 @@ object GclKit {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { setMargins(dp(ctx, 16), 0, dp(ctx, 16), 0) }
+            GclTilt.attach(this, 2.4f)
         }
     }
 

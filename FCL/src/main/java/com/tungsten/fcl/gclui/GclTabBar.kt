@@ -18,7 +18,7 @@ private fun dpi(context: Context, v: Float): Int = (v * context.resources.displa
 
 /**
  * v17 底部 Tab 栏：玻璃胶囊（模糊背影 + 半透明底 + 细描边），
- * 4 个图标＋文字项（游戏 / 版本 / 站点 / 我的），选中项有白色半透明胶囊滑块。
+ * 5 个图标＋文字项（游戏 / 版本 / 下载 / 联机 / 我的，GV1.0.2），选中项有白色半透明胶囊滑块。
  * 滚动时可由 GclRouter 调用 [setMinimized] 收起文字、只留图标。
  */
 class GclTabBar @JvmOverloads constructor(
@@ -34,9 +34,9 @@ class GclTabBar @JvmOverloads constructor(
     var selected: Int = 0
         private set
 
-    private var labels = arrayOf("游戏", "版本", "站点", "我的")
+    private var labels = arrayOf("游戏", "版本", "下载", "联机", "我的")
     private val icons = intArrayOf(
-        R.drawable.ic_gcl_home, R.drawable.ic_gcl_cube, R.drawable.ic_gcl_globe, R.drawable.ic_gcl_person
+        R.drawable.ic_gcl_home, R.drawable.ic_gcl_cube, R.drawable.ic_gcl_download, R.drawable.ic_gcl_globe, R.drawable.ic_gcl_person
     )
     private val items = ArrayList<LinearLayout>()
     private val iconViews = ArrayList<ImageView>()
@@ -70,7 +70,7 @@ class GclTabBar @JvmOverloads constructor(
             layoutParams = FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         }
         t.addView(row)
-        for (i in 0 until 4) {
+        for (i in labels.indices) {
             val item = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -104,9 +104,9 @@ class GclTabBar @JvmOverloads constructor(
     }
 
     fun setLabels(labels: Array<String>) {
-        if (labels.size < 4) return
+        if (labels.size != this.labels.size) return
         this.labels = labels
-        for (i in 0 until 4) labelViews[i].text = labels[i]
+        for (i in labels.indices) labelViews[i].text = labels[i]
     }
 
     fun setSelected(index: Int) {
@@ -122,7 +122,7 @@ class GclTabBar @JvmOverloads constructor(
     }
 
     private fun paintItems() {
-        for (i in 0 until 4) {
+        for (i in items.indices) {
             val on = selected == i
             val color = if (on) GclTheme.label(context) else GclTheme.tertiary(context)
             GclTheme.tintIcon(iconViews[i], color)
@@ -139,7 +139,7 @@ class GclTabBar @JvmOverloads constructor(
             return
         }
         p.visibility = View.VISIBLE
-        val w = track!!.width / 4f
+        val w = track!!.width / items.size.coerceAtLeast(1).toFloat()
         val m = dpi(context, 4f).toFloat()
         val targetW = (w - m * 2).toInt().coerceAtLeast(0)
         val targetLeft = w * selected + m
@@ -183,7 +183,7 @@ class GclTabBar @JvmOverloads constructor(
     fun setMinimized(min: Boolean) {
         if (minimized == min) return
         minimized = min
-        for (i in 0 until 4) {
+        for (i in items.indices) {
             labelViews[i].animate().alpha(if (min) 0f else 1f).setDuration(160).start()
             items[i].animate().translationY(if (min) dpi(context, 5f).toFloat() else 0f).setDuration(180)
                 .setInterpolator(PathInterpolator(0.3f, 0f, 0.2f, 1f)).start()

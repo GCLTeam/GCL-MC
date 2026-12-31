@@ -1818,6 +1818,8 @@
     <!-- GCL 1.5.0 v5 UI -->
     <string name="gcl_tab_home">Games</string>
     <string name="gcl_tab_sites">Sites</string>
+    <string name="gcl_tab_download">Downloads</string>
+    <string name="gcl_tab_multiplayer">Multiplayer</string>
     <string name="gcl_tab_me">Me</string>
     <string name="gcl_home_search_desc">Search and download</string>
     <string name="gcl_home_title">Games</string>

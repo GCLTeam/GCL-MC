@@ -85,8 +85,9 @@ class MainActivity : FCLActivity() {
         /** tab 索引与 ViewPager 位置分离：位置 0 首页 7 版本 8 站点 9 我的 */
         private const val TAB_HOME = 0
         private const val TAB_VERSIONS = 1
-        private const val TAB_SITES = 2
-        private const val TAB_ME = 3
+        private const val TAB_DOWNLOAD = 2
+        private const val TAB_MULTIPLAYER = 3
+        private const val TAB_ME = 4
     }
 
     lateinit var binding: ActivityMainBinding
@@ -103,6 +104,7 @@ class MainActivity : FCLActivity() {
     private var configImportLauncher: ActivityResultLauncher<Array<String>>? = null
     private var lookImportLauncher: ActivityResultLauncher<Array<String>>? = null
     private var modpackImportLauncher: ActivityResultLauncher<Array<String>>? = null
+    private var heroImportLauncher: ActivityResultLauncher<Array<String>>? = null
     private var lookImportType: String? = null
 
     /** GCL 1.7.5：返回键「再按一次才退出」的计时与二级页回到来源 tab 的记录 */
@@ -216,6 +218,19 @@ class MainActivity : FCLActivity() {
             if (uri != null) runModpackImport(uri)
         }
 
+        // GV1.0.2：首页顶部大图自定义——从相册选一张图存进应用目录，只换首页那块大图
+        heroImportLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) runCatching {
+                val dir = java.io.File(filesDir, "gcl_home_bg").apply { mkdirs() }
+                val out = java.io.File(dir, "hero.jpg")
+                contentResolver.openInputStream(uri)!!.use { ins -> out.outputStream().use { ins.copyTo(it) } }
+                com.tungsten.fcl.gclui.GclHomeBg.set(this@MainActivity, "file:" + out.absolutePath)
+                Toast.makeText(this@MainActivity, "首页大图已更换", Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                Toast.makeText(this@MainActivity, "换图失败：${it.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+
         val pager = binding.uiLayout
         // 竖屏 / 手势导航适配：底部胶囊 tab 栏避开系统导航栏安全区
         val baseTabMargin = (18 * resources.displayMetrics.density + 0.5f).toInt()
@@ -240,7 +255,8 @@ class MainActivity : FCLActivity() {
             arrayOf(
                 getString(R.string.gcl_tab_home),
                 getString(R.string.gcl_tab_versions),
-                getString(R.string.gcl_tab_sites),
+                getString(R.string.gcl_tab_download),
+                getString(R.string.gcl_tab_multiplayer),
                 getString(R.string.gcl_tab_me)
             )
         )
@@ -263,7 +279,7 @@ class MainActivity : FCLActivity() {
                 val tab = when (position) {
                     0 -> TAB_HOME
                     7 -> TAB_VERSIONS
-                    8 -> TAB_SITES
+                    8 -> TAB_DOWNLOAD
                     9 -> TAB_ME
                     else -> -1
                 }
@@ -348,16 +364,21 @@ class MainActivity : FCLActivity() {
 
     // ---------- 导航 ----------
 
-    /** 底部四 tab：0 游戏 1 版本 2 站点 3 我的 */
+    /** 底部五 tab：0 游戏 1 版本 2 下载 3 联机（浮层） 4 我的 */
     fun openTab(index: Int) {
         if (!::uiManager.isInitialized) return
         com.tungsten.fcl.gclui.GclRouter.clearPush()
         com.tungsten.fcl.gclui.GclRouter.resetScrollState()
+        if (index == TAB_MULTIPLAYER) {
+            // GV1.0.2：联机 tab 以全屏推入页拉起，不切换底层页，返回后停在原 tab
+            com.tungsten.fcl.gclui.GclRouter.openMultiplayer()
+            return
+        }
         if (index in TAB_HOME..TAB_ME) lastTab = index
         val ui = when (index) {
             TAB_HOME -> uiManager.mainUI
             TAB_VERSIONS -> uiManager.versionUI
-            TAB_SITES -> uiManager.sitesUI
+            TAB_DOWNLOAD -> uiManager.sitesUI
             TAB_ME -> uiManager.meUI
             else -> return
         }
@@ -390,8 +411,8 @@ class MainActivity : FCLActivity() {
         binding.tabBar.setSelected(-1)
     }
 
-    /** 站点 tab（首页「站点大全」卡片跳转） */
-    fun openSites() = openTab(TAB_SITES)
+    /** GV1.0.2：原「站点」页下线，首页跳转改到「下载」页 */
+    fun openSites() = openTab(TAB_DOWNLOAD)
 
     /** 版本 tab（首页「全部版本」跳转） */
     fun openVersions() = openTab(TAB_VERSIONS)
@@ -488,6 +509,11 @@ class MainActivity : FCLActivity() {
     /** GCL 1.6：全版本列表页（Mojang 全量清单） */
     fun openVanilla() {
         com.tungsten.fcl.gclui.GclRouter.openVanilla()
+    }
+
+    /** GV1.0.2：选一张相册图片当首页顶部大图 */
+    fun pickHeroImage() {
+        heroImportLauncher?.launch(arrayOf("image/*"))
     }
 
     /** GCL 1.6：选一张本地图片导入外观贴图库 */
