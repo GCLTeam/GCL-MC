@@ -42,8 +42,12 @@
 
 - `gclui/GclKeysPage.kt` 已内置真实拖拽编辑器 `GclKeyEditorView` + `GclKeyGeometry`（按键画布上按住拖动改位置、拖右下角圆点改大小、松手 `controller.saveToDisk()` 落盘），另有纯 JVM 几何测试 `GclKeyGeometryTest`；本版保留并随旧 ControllerUI 删除后成为唯一键位入口。
 - 修复（模拟器实测发现）：键位页编辑器画布整块空白。根因是按键子视图原本在 `GclKeyEditorView.onSizeChanged` 里才 `addView`，此时正处于 layout 过程，新加的子视图当次量不到尺寸；改为构造期就建好按键子视图，`onLayout` 内按画布真实宽高直接 `layout` 定位。
+- 修复（模拟器实测发现）：置入子视图后背景底图不显示、子视图仍按 0 尺寸布局。根因是重写 `onMeasure` 时未调用 `super.onMeasure`，背景 `ImageView` 量得 0×0；改为 `onMeasure` 显式测量背景底图。
+- 修复（模拟器实测发现）：按键文字被裁、小键文字换行溢出。`onLayout` 对每个按键盒子先 `measure(EXACTLY)` 再 `layout`，文字改单行自适配字号（上限 12sp、下限 6sp，放不下按宽度省略），并去掉字体上下留白（includeFontPadding=false）。
+- 修复（模拟器实测发现）：缩放手柄压住右下角按键文字。手柄由 22dp 收到 16dp、圆角 8dp、负边距 −4dp；文字区右边留 8dp、下边留 6dp。
 
 ## 说明
 
 - 适用于 Android 9 及以上（arm64-v8a）；Java 运行时按需下载。
-- 首发包（versionCode 100021）历史实测记录见提交 `4580ada`；本包为改号 + 清三旧页 + 英文模板后的重发包，以 CI 单测与构建为准，模拟器复测另行记录在 `docs/GV1.0-复验缺陷清单.md`。
+- 首发包（versionCode 100021）历史实测记录见提交 `4580ada`；本包为改号 + 清三旧页 + 英文模板 + 键位编辑器三轮修复后的重发包，以 CI 单测与构建为准。
+- 本包 x86_64 测试包（83,206,568 B，SHA-256 `dd6e29054243b6cc9bdd511c77f9aabd9c3017c42335a8d06d859c6ebecd7b1f`）在 L122222 模拟器（Android 9，900×1600 / density 320）完成复测：首启协议 → 存储权限 → 运行环境安装 → 悬浮球 → 首页 → 五标签（游戏 / 版本 / 下载 / 联机 / 我的）→ 账号页 → 外观与贴图页 → 设置 → 关于页（GV1.0.21 (100020)）→ 强制结束重开，logcat 无 FATAL；键位布局页背景底图显示、按键文字单行不换行、缩放手柄不压字；拖拽改位置、拖手柄改大小、退出重进与覆盖升级后位置与大小均保留。未覆盖：`manage` 各页跳转下载（需已装版本/模组数据触发；`MainActivity` 未导出，shell 无法直接投递 `open_download_panel` extra）、arm64 真机。

@@ -129,3 +129,16 @@
 - 英文拼接串：新增 `assets/gclui_i18n_en_patterns.tsv`（80 条 {0}/{1} 模板）与 `GclI18nPatterns`，`GclText` 精确未命中时走模板匹配回填变量；新增 `GclTextPatternTest`。
 - GclKeysPage 拖拽编辑核实：`GclKeyEditorView` + `GclKeyGeometry` 已于 `c764da1`（GV1.0.1 第六批）内置，无需再改代码。
 - 重发：删除旧 Release 505853715 与旧 tag，force 重指 `gv1.0.21` → `e22aad0`，CI run 53043327353 success；新 Release id 505871628：APK 82,113,329 B（78.3 MiB）、SHA-256 `c0028b9f5bc5533aa1b816d7892bc06ce02c34378c03d2bc9a35240b7efa40d0`；官网 zip 重打为 578,328 B 并替换；gh-pages 与 website/ 已同步 100020。
+
+
+## GV1.0.21 键位编辑器三轮修复与最终重发（2027-01-01）
+
+- 模拟器复测键位布局页发现缺陷并修复三轮（commit `5e7de02` → `776754b` → `4d9c099`，均推 main；每次删除旧 Release、强推 tag `gv1.0.21` 触发 arm64 Release，另 `gh workflow run gcl-release.yml --ref main -f arch=x86_64` 出 x86_64 测试包重装复测）：
+  1. `5e7de02`：按键子视图改构造期建立、`onLayout` 直接 layout、子树 `measure`。按键出现，但文字被裁、绿手柄不可见。
+  2. `776754b`：`onMeasure` 显式测量背景 `ImageView`（原重写 `onMeasure` 未调 `super` 致背景 0×0）；`fitLabel` 单行自适配字号（12sp 上限、≥6sp、放不下 `ellipsize END`），label 去 `includeFontPadding`。背景显示、文字不换行；但「Input / BackSp」被 22dp 手柄压字。
+  3. `4d9c099`：手柄 22dp → 16dp、圆角 8dp、负边距 −4dp；label padding 右 8dp、下 6dp；`fitLabel` 可用宽 = 按键宽 − 12dp。模拟器截图 `28_keys_f.png` 验收：背景底图显示、按键文字单行（「In…」「Bac…」按宽度省略，Enter / Q / E / 方向 / 符号键清晰）、手柄不压字。
+- 交互实测（在 `ae5a47e5` 包上）：拖动「方向」大框（180,790 → 320,740）位置更新并选中高亮（`24_drag_after.png`）；拖右下角手柄（338,520 → 470,640）放大（`25_resize.png`）；返回再进页位置与大小保留（`26_reenter.png`），并在其后两次 `adb install -r` 覆盖升级后仍保留（布局文件落盘）。
+- 首轮设备走查（更早的改号重发包已过）：首启协议 → 存储权限 → 运行环境安装 → 悬浮球 → 首页 → 五标签（游戏 / 版本 / 下载 / 联机 / 我的）→ 账号页 → 外观与贴图页 → 设置 → 关于页；英文页脚 `GV1.0.21 (100020)`；logcat 无 FATAL。
+- `manage` 跳转下载复测：计划用 `am start --ez open_download_panel true` 投递，实际被系统拒绝（`Permission Denial: ... MainActivity not exported from uid 10056`），应用正常重启后首页、五标签、下载页均正常（`30_relaunch.png`）。未覆盖：`manage` 各页跳转下载（需已装版本/模组数据从 UI 触发）。
+- 最终 Release `gv1.0.21`（id 505919321，published_at 2026-12-31T23:06:56Z）资产：`GCL-GV1.0.21-arm64-v8a.apk` 82,113,837 B（78.3 MiB）SHA-256 `b9b73712aa938b301cc7eda54aa55fd54d12468c3b6ea8ad3d8b6a38f7e6fb6d`；`GCL-website-gv1.0.21.zip` 578,328 B；`SHA256SUMS.txt` 93 B（sha256 `5e5c185dbe26eee60abb4c8ff3ea93aea27a495b4073dfda966801e9f9975768`）。x86_64 测试包 `/tmp/art21g/GCL-MAIN-x86_64.apk` 83,206,568 B sha256 `dd6e29054243b6cc9bdd511c77f9aabd9c3017c42335a8d06d859c6ebecd7b1f`，镜像 `https://aka.doubaocdn.com/s/l4l6tBSKPI`。
+- 官网（gh-pages 与 `website/`）：下载面板大小改 82,113,837 字节、SHA-256 改 b9b73712…fb6d；更新日志 GV1.0.21 条补键位拖拽与三项修复；功能表「键位与存档」补可拖拽改位置与大小。官网 zip 重打并替换 Release 资产。

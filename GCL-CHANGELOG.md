@@ -16,6 +16,9 @@
 ### 修复
 - 构建号改为 `versionCode = 100020`（首发包误记为 100021，整包重发）
 - 修复键位布局页编辑器画布空白（`GclKeyEditorView` 按键子视图改在构造期建立、`onLayout` 按画布宽高定位）
+- 修复键位布局页编辑器背景底图不显示（`onMeasure` 未调 `super.onMeasure` 致背景 `ImageView` 量得 0×0，改为显式测量）
+- 修复键位布局页按键文字被裁、小键文字换行溢出：按键盒子先 `measure(EXACTLY)` 再 `layout`，文字单行自适配字号（12sp 上限、6sp 下限、放不下按宽度省略）
+- 修复键位布局页缩放手柄压住按键文字：手柄 22dp → 16dp、圆角 8dp、负边距 −4dp，文字区右留 8dp 下留 6dp
 - 英文词条补齐含变量拼接串：新增模板词条表 `assets/gclui_i18n_en_patterns.tsv`（80 条）与 `GclI18nPatterns` 匹配引擎，`GclText` 精确未命中时按模板回填变量；新增 `GclTextPatternTest`
 
 ## [GV1.0] - 2026-12-27 · 正式版（进行中）
