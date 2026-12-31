@@ -112,6 +112,10 @@ class GclPaintActivity : Activity() {
             val r = SkinRenderer(this).apply {
                 overlayEnabled = false
                 playAnimation(animByName(animName))
+                // 像素网格：皮肤 64×64、披风 64×32，按贴图像素在模型表面画格线
+                gridEnabled = true
+                gridW = bmp.width.toFloat()
+                gridH = bmp.height.toFloat()
             }
             val v = SkinViewer(this)
             v.setRenderer(r, density)

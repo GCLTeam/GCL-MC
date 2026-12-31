@@ -70,6 +70,18 @@ class SkinRenderer(context: Context) {
     private var mvpMatrixLocation = 0
     private var normalMatrixLocation = 0
     private var lightMixLocation = 0
+    private var gridOnLocation = 0
+    private var gridSizeLocation = 0
+
+    /** 3D 绘画：在模型表面按贴图像素叠网格（贴图宽高为 [gridW]×[gridH] 个像素格） */
+    @Volatile
+    var gridEnabled: Boolean = false
+
+    @Volatile
+    var gridW: Float = 64f
+
+    @Volatile
+    var gridH: Float = 64f
     private var skinTextureId = 0
     private var capeTextureId = 0
     private val projMatrix = FloatArray(16)
@@ -236,6 +248,8 @@ class SkinRenderer(context: Context) {
         mvpMatrixLocation = GLES20.glGetUniformLocation(program, "uMVPMatrix")
         normalMatrixLocation = GLES20.glGetUniformLocation(program, "uNormalMatrix")
         lightMixLocation = GLES20.glGetUniformLocation(program, "uLightMix")
+        gridOnLocation = GLES20.glGetUniformLocation(program, "uGridOn")
+        gridSizeLocation = GLES20.glGetUniformLocation(program, "uGridSize")
         GLES20.glEnableVertexAttribArray(positionLocation)
         GLES20.glEnableVertexAttribArray(texCoordLocation)
         // 面片不携带法线：禁用法线属性并给固定常量，片元光照恒为 1（与旧无光照观感一致）
@@ -328,6 +342,8 @@ class SkinRenderer(context: Context) {
         Matrix.rotateM(wrapperMatrix, 0, rotationY, 0f, 1f, 0f)
 
         GLES20.glUseProgram(program)
+        GLES20.glUniform1f(gridOnLocation, if (gridEnabled) 1f else 0f)
+        GLES20.glUniform2f(gridSizeLocation, gridW, gridH)
         snapEntries.clear()
         if (skinTextureId != 0) {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, skinTextureId)
@@ -840,6 +856,8 @@ class SkinRenderer(context: Context) {
             precision mediump float;
             uniform sampler2D uTexture;
             uniform float uLightMix;
+            uniform float uGridOn;
+            uniform vec2 uGridSize;
             varying vec2 vTexCoord;
             varying vec3 vNormal;
             void main() {
@@ -848,7 +866,16 @@ class SkinRenderer(context: Context) {
                 // 体素第二层：环境光 0.70 + 方向漫反射 0.42（光源归一化 (2,4,3)，同 Axolotl）；
                 // 面片 uLightMix=0 保持无光照观感
                 float light = mix(1.0, 0.70 + 0.42 * max(dot(normalize(vNormal), vec3(0.371, 0.743, 0.557)), 0.0), uLightMix);
-                gl_FragColor = vec4(color.rgb * light, color.a);
+                vec3 rgb = color.rgb * light;
+                // 3D 绘画像素网格：贴图坐标换算成像素格，靠格边界处压暗成线（每 1 个贴图像素一格）
+                if (uGridOn > 0.5) {
+                    vec2 t = vTexCoord * uGridSize;
+                    vec2 f = fract(t);
+                    vec2 d = min(f, 1.0 - f);
+                    float g = 1.0 - smoothstep(0.025, 0.075, min(d.x, d.y));
+                    rgb = mix(rgb, rgb * 0.30, g * 0.9);
+                }
+                gl_FragColor = vec4(rgb, color.a);
             }
         """
 
