@@ -84,3 +84,10 @@
 - 用户指正：官网图标还是旧的蓝底白 G（FCL 时代残留）。处理：删掉旧蓝图标，全站只留应用本体「黑白绿」图标（白底圆角 + 黑色 G + 绿色方块，取 `FCL/src/main/res/drawable-nodpi/gcl_icon.png` 1024×1024 为唯一母版），重生成 apple-touch-icon(180) / icon-192 / icon-512 / favicon-32 / favicon-16 / favicon.ico；顶栏图标 20px 加 1px 细描边使白底图标在白色导航上可见。manifest：start_url 由 `/GCL/` 修正为 `/GCL-MC/`、scope、背景与主题色改 `#ffffff`。
 - 提交：gh-pages `22ff411`；main `6078fda`（同步 website/ 图标与 manifest）；Release 网站 zip 再次替换（旧 980055126 已删，新 id 980079657，452,891 B，SHA-256 `c1fe5bb45e061cf17ddcbfe6c4cb0f5a23510a6f525d3cd7be5c42464b71092f`）。
 - 待办（同轮提出）：① 3D 绘画页皮肤模型表面没有像素网格（现仅背景有 GridOverlayView 细格，模型无格线）；② 官网 UI 仍被判「一眼 AI 味」，待定方向后重做。
+
+## 3D 绘画像素网格（待发小补丁，2027-01-01 04:50 CST）
+- 用户指正：3D 绘画「人物上也没有网格」。根因：皮肤/披风走 SkinRenderer 的 GL 路径，只有背景叠了一层 GridOverlayView 细格，模型表面没有像素格。
+- 修复：`SkinRenderer.kt` 片元着色器加 `uGridOn` / `uGridSize`，按贴图像素把 uv 换算成格，靠格边界压暗成线；`GclPaintActivity.kt` 只在 3D 绘画（皮肤 / 披风）开启 `gridEnabled = true`、`gridW/gridH = 位图宽高`，外观页 3D 预览不显示。
+- 实测：CI workflow_dispatch（x86_64，run 53034003875）出测试包（83,414,681 B，sha 3e438676…c64ff）装 L122222 模拟器（900×1600 竖屏）；空白模板上头部 8×8、躯干与四肢逐格可见；点涂与拖画正常，红色笔迹落在所点像素，撤销重做未受影响。
+- 版本号处置：先误把版本号升到 GV1.0.3/100003 出包，用户纠正——不发新小版本，小补丁版本号用「GV1.0.21」式（在 GV1.0.2 后追数字）。已在分支撤回版本号（提交 ba1362c，回到 GV1.0.2/100002），网格修复并入 main 待发；分支 gv1.0.3 删除；未打 tag、未发 Release。
+- 待办：小补丁正式发布时，versionName 用 GV1.0.21（versionCode 拟 100021，发布前再确认），并同步官网版本与截图。
