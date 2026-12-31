@@ -120,3 +120,12 @@
 - 截图：L122222 模拟器 x86_64 测试包（`GCL-MAIN-x86_64.apk`）重装，wm 900×1600 / density 320，首次流程后截六张 900×1600（游戏首页有网加载出 26.4.1-rc-4、外观与贴图、3D 绘画空白网格、版本、我的、关于 GV1.0.21），缩为 660×1173 JPG 写 `site_gv102/shots/` 与 `repo/website/shots/`；截后卸载、还原 1600×900 / 240。
 - 渲染校验：Playwright 本地 file:// 1440 宽全页 4077px、390 宽 5810px，切片核对首屏/界面带/功能表/下载面板/更新日志；线上 https://gclteam.github.io/GCL-MC/ 200，含 GV1.0.21 12 处、无 gv1.0.2 下载链接、shots/paint.jpg 80,593 B 为新图、SHA 为新值；ghproxy.net 镜像 200。
 - 仓库同步：`website/`（index.html + 6 张 shots）提交 main `93d3d42`。
+
+## GV1.0.21 改号重发（100020）与三旧页清零
+
+- 2027-01-01 用户选择题答复：versionCode 改 100020 并另出补丁包重发；底栏第 5 标签保持「联机」；本轮代码项全做（清旧 FCL 三旧页、CreateAccountDialog 旧弹窗处理、GclKeysPage 拖拽编辑核实、英文 76 条拼接串）；本轮测试先跑 GV1.0.1 十步与 manage 跳转下载复测，5 小时全范围测试不选。
+- 代码（提交 `e22aad0`）：`FCL/build.gradle.kts` versionCode 100021 → 100020；删除 `ui/account`（10 文件）、`ui/controller`（12 文件）与 `ui/setting` 下 SettingUI / LauncherSettingPage / LauncherSettingAdapter / PluginManagePage（26 个源文件共约 8600 行，另删仅被其使用的 28 个布局）；保留 AboutPage / VersionSettingPage / SettingGroup；`UIManager` 页位 9 → 6（首页 / 版本管理 / 联机 / 版本 / 下载 / 我的），去掉 controllerUI / settingUI / accountUI；`MainActivity` openAccount / openSettings / openAbout / openController 与 pageSelectedListener 映射、`VersionSettingPage` 控制器入口、`Versions.ensureSelectedAccount` 改走 GclRouter；`GclLoginDialog` 去掉旧 accountUI 回调；MainActivityTest 同步断言。
+- 旧 CreateAccountDialog（只被旧 AccountUI 与服务器列表调用）随旧账号页删除，登录弹窗仅剩深色 `GclLoginDialog`，离线账户在账号页内联创建。
+- 英文拼接串：新增 `assets/gclui_i18n_en_patterns.tsv`（80 条 {0}/{1} 模板）与 `GclI18nPatterns`，`GclText` 精确未命中时走模板匹配回填变量；新增 `GclTextPatternTest`。
+- GclKeysPage 拖拽编辑核实：`GclKeyEditorView` + `GclKeyGeometry` 已于 `c764da1`（GV1.0.1 第六批）内置，无需再改代码。
+- 重发：删除旧 Release 505853715 与旧 tag，force 重指 `gv1.0.21` → `e22aad0`，CI run 53043327353 success；新 Release id 505871628：APK 82,113,329 B（78.3 MiB）、SHA-256 `c0028b9f5bc5533aa1b816d7892bc06ce02c34378c03d2bc9a35240b7efa40d0`；官网 zip 重打为 578,328 B 并替换；gh-pages 与 website/ 已同步 100020。
