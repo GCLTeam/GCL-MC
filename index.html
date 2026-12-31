@@ -3,281 +3,249 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#08090a">
 <title>GCL — 《我的世界》Java 版的 Android 启动器</title>
-<meta name="description" content="GCL：为《我的世界》Java 版打造的 Android 启动器。GV1.0.2 已发布，支持 3D 皮肤预览与绘画、应用商店式下载、一键联机。免费开源，GPL-3.0。">
+<meta name="description" content="GCL 是开源的《我的世界》Java 版 Android 启动器：版本与整合包、模组与资源包下载、3D 皮肤预览与像素绘画、陶瓦联机。当前版本 GV1.0.2，Android 9 及以上 arm64。">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon-32.png" sizes="32x32">
 <link rel="icon" href="favicon-16.png" sizes="16x16">
 <link rel="manifest" href="site.webmanifest">
 <style>
 :root{
-  --ink:#1d1d1f;
-  --ink2:#6e6e73;
-  --ink3:#86868b;
-  --line:#d2d2d7;
-  --soft:#f5f5f7;
-  --blue:#0066cc;
-  --max:980px;
+  --bg:#08090a;
+  --bg-1:#0e1011;
+  --bg-2:#141618;
+  --line:rgba(255,255,255,.08);
+  --line-2:rgba(255,255,255,.05);
+  --t1:#f7f8f8;
+  --t2:#9ba1a8;
+  --t3:#6c727a;
+  --btn:#f7f8f8;
+  --btn-ink:#08090a;
+  --ok:#30d158;
+  --max:1120px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{background:#fff;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC","Helvetica Neue","Microsoft YaHei",Arial,sans-serif;font-size:17px;line-height:1.47;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-a{color:var(--blue);text-decoration:none}
-a:hover{text-decoration:underline}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;color-scheme:dark}
+body{background:var(--bg);color:var(--t1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+a{color:var(--t1);text-decoration:none}
+a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.35)}
 img{display:block;max-width:100%}
+.mono{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
 
-/* 顶部导航 */
-.nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.82);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.08)}
-.nav .in{max-width:var(--max);margin:0 auto;height:44px;padding:0 22px;display:flex;align-items:center;gap:26px;font-size:12px}
-.brand{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:14px;font-weight:600;letter-spacing:0;text-decoration:none}
-.brand img{width:20px;height:20px;border-radius:5px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
-.nav .links{display:flex;gap:24px;margin:0 auto}
-.nav .links a{color:var(--ink);opacity:.85}
-.nav .links a:hover{opacity:1;text-decoration:none}
-.nav .get{color:var(--ink);font-weight:500}
-.nav .get:hover{color:var(--blue);text-decoration:none}
-@media (max-width:720px){.nav .links a:nth-child(3),.nav .links a:nth-child(5){display:none}}
+/* 顶栏 */
+.nav{position:sticky;top:0;z-index:50;background:rgba(8,9,10,.82);-webkit-backdrop-filter:saturate(160%) blur(16px);backdrop-filter:saturate(160%) blur(16px);border-bottom:1px solid var(--line)}
+.nav .in{max-width:var(--max);margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--t1)}
+.brand img{width:22px;height:22px;border-radius:6px}
+.brand:hover{text-decoration:none;color:#fff}
+.nav .links{display:flex;gap:22px;font-size:13.5px;color:var(--t2)}
+.nav .links a{color:var(--t2)}
+.nav .links a:hover{color:var(--t1);text-decoration:none}
+.nav .right{margin-left:auto;display:flex;align-items:center;gap:18px}
+.nav .ver{font-size:12.5px;color:var(--t3)}
+.nav .btn{height:32px;padding:0 14px;border-radius:7px;background:var(--btn);color:var(--btn-ink);font-size:13px;font-weight:500;display:inline-flex;align-items:center}
+.nav .btn:hover{background:#fff;color:var(--btn-ink);text-decoration:none}
+@media (max-width:860px){.nav .links,.nav .ver{display:none}}
 
-.wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
+/* 通用 */
+.btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:8px;font-size:14px;font-weight:500;letter-spacing:0}
+.btn.primary{background:var(--btn);color:var(--btn-ink)}
+.btn.primary:hover{background:#fff;color:var(--btn-ink);text-decoration:none}
+.btn.ghost{border:1px solid var(--line);color:var(--t1);background:transparent}
+.btn.ghost:hover{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.03);text-decoration:none}
+h2.sec{font-size:22px;font-weight:500;letter-spacing:-.01em}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.sec-note{font-size:13px;color:var(--t3)}
+section{padding:88px 0;border-top:1px solid var(--line-2)}
+section:first-of-type{border-top:0}
 
 /* 首屏 */
-.hero{padding:96px 0 84px;text-align:center}
-.hero h1{font-size:clamp(64px,12vw,120px);line-height:1.02;font-weight:700;letter-spacing:-.02em}
-.hero .tag{margin-top:12px;font-size:clamp(21px,2.9vw,30px);font-weight:600;letter-spacing:-.015em}
-.hero .sub{margin-top:8px;font-size:17px;color:var(--ink2)}
-.hero .cta{margin-top:22px;display:flex;gap:34px;justify-content:center;flex-wrap:wrap;font-size:19px}
-.hero .cta a{white-space:nowrap}
-.chevi{display:inline-block;font-size:.72em;margin-left:4px;vertical-align:.08em;font-weight:600}
+.hero{padding:72px 0 88px;border-top:0}
+.hero .grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:56px;align-items:center}
+.hero h1{font-size:clamp(34px,4.4vw,54px);line-height:1.12;font-weight:500;letter-spacing:-.025em}
+.hero .lead{margin-top:18px;font-size:17px;line-height:1.62;color:var(--t2);max-width:30em}
+.hero .acts{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}
+.hero .meta{margin-top:18px;font-size:12.5px;color:var(--t3);display:flex;gap:6px 14px;flex-wrap:wrap}
+.hero .meta span+span::before{content:"·";margin-right:14px;color:var(--t3)}
+@media (max-width:860px){.hero .grid{grid-template-columns:1fr;gap:40px}.hero .phone{justify-self:center}}
+.phone{width:min(300px,78vw);padding:8px;border-radius:40px;background:#121416;border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 60px -30px rgba(0,0,0,.9);justify-self:end}
+.phone img{width:100%;height:auto;border-radius:32px;border:1px solid rgba(255,255,255,.06)}
 
-.device{width:min(320px,74vw);margin:0 auto;padding:10px;border-radius:50px;background:#1d1d1f;box-shadow:inset 0 0 0 1.5px #3a3a3c,0 1px 2px rgba(0,0,0,.12),0 34px 60px -22px rgba(0,0,0,.38)}
-.device img{width:100%;height:auto;border-radius:40px}
-.device.sm{width:min(280px,66vw);padding:9px;border-radius:44px}
-.device.lg{width:min(340px,78vw)}
-.device.sm img{border-radius:35px}
-.hero .device{margin-top:60px}
-.cap{margin-top:22px;font-size:12px;color:var(--ink3);text-align:center}
+/* 截图带 */
+.strip{display:flex;gap:20px;overflow-x:auto;padding:4px 4px 18px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.strip::-webkit-scrollbar{height:8px}
+.strip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:4px}
+.shot{flex:0 0 236px;scroll-snap-align:start}
+.shot .scr{border-radius:24px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:#000}
+.shot img{width:100%;height:auto;display:block}
+.shot .cap{margin-top:12px;font-size:13.5px;color:var(--t1)}
+.shot .sub{margin-top:2px;font-size:12.5px;line-height:1.55;color:var(--t3)}
 
-/* 段落 */
-section{padding:104px 0}
-section.soft{background:var(--soft)}
-.center{text-align:center}
-h2{font-size:clamp(34px,5.2vw,52px);line-height:1.08;font-weight:600;letter-spacing:-.02em}
-.lead{margin-top:16px;font-size:clamp(19px,2.1vw,24px);line-height:1.38;color:var(--ink2);font-weight:400}
-.center .lead{max-width:38em;margin-left:auto;margin-right:auto}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;margin-top:56px}
-.split.rev > .txt{order:2}
-@media (max-width:820px){.split{grid-template-columns:1fr;gap:40px}.split.rev > .txt{order:0}}
-.txt h3{font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.015em}
-.txt p{margin-top:12px;color:var(--ink2)}
-.txt ul{margin-top:14px;padding-left:1.1em;color:var(--ink2)}
-.txt li{margin-top:6px}
-.txt li::marker{color:var(--ink3)}
-.gallery{display:flex;justify-content:center;align-items:flex-start;gap:30px;flex-wrap:wrap;margin-top:56px}
-.gallery .item{flex:0 0 auto}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:48px;max-width:760px;margin:60px auto 0;text-align:left}
-@media (max-width:720px){.cols{grid-template-columns:1fr;gap:32px}}
-
-/* 规格 */
-.specs{margin-top:44px;border-top:1px solid var(--line)}
-.specs .row{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:15px 2px;border-bottom:1px solid var(--line);font-size:15px}
-.specs dt{color:var(--ink2)}
-.specs dd{word-break:break-all}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;letter-spacing:0}
-@media (max-width:560px){.specs .row{grid-template-columns:1fr;gap:2px;padding:12px 2px}}
+/* 功能清单 */
+.rows{border-top:1px solid var(--line);margin-top:0}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px;padding:18px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.row dt{font-size:14px;color:var(--t1);font-weight:500}
+.row dd{font-size:14px;color:var(--t2);line-height:1.65}
+.row dd code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;color:var(--t1);background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px}
+@media (max-width:720px){.row{grid-template-columns:1fr;gap:4px;padding:14px 0}}
 
 /* 下载 */
-.dl{text-align:center}
-.dl .btn{display:inline-block;margin-top:26px;background:#1d1d1f;color:#fff;font-size:17px;font-weight:500;padding:12px 26px;border-radius:980px;letter-spacing:0}
-.dl .btn:hover{background:#3a3a3c;text-decoration:none}
-.dl .alts{margin-top:18px;font-size:15px;display:flex;gap:8px 22px;justify-content:center;flex-wrap:wrap}
-.dl .note{margin-top:14px;font-size:12px;color:var(--ink3)}
-.dl .meta{margin-top:10px;font-size:14px;color:var(--ink2)}
+.panel{background:var(--bg-1);border:1px solid var(--line);border-radius:16px;padding:8px 24px 24px}
+.dl-rows{margin-top:0}
+.dl-row{display:grid;grid-template-columns:160px minmax(0,1fr);gap:24px;padding:13px 0;border-bottom:1px solid var(--line-2);font-size:14px}
+.dl-row dt{color:var(--t3)}
+.dl-row dd{color:var(--t1);word-break:break-all}
+.dl-row dd.mono{font-size:12.5px;line-height:1.9}
+.dl-acts{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.dl-links{margin-top:14px;font-size:13px;color:var(--t3);display:flex;gap:6px 18px;flex-wrap:wrap}
+.dl-links a{color:var(--t2)}
+.dl-links a:hover{color:var(--t1)}
+.dl-note{margin-top:14px;font-size:12.5px;color:var(--t3);line-height:1.7}
+@media (max-width:640px){.dl-row{grid-template-columns:1fr;gap:2px}}
 
-/* 更新 */
-.notes{max-width:720px;margin:38px auto 0}
-.notes li{list-style:none;padding:16px 0;border-top:1px solid var(--line);color:var(--ink);font-size:17px}
-.notes li:last-child{border-bottom:1px solid var(--line)}
-.notes + .more{text-align:center;margin-top:26px;font-size:15px}
+/* 更新日志 */
+.log{display:grid;grid-template-columns:180px minmax(0,1fr);gap:32px;padding:26px 0;border-top:1px solid var(--line)}
+.log:last-of-type{border-bottom:1px solid var(--line)}
+.log .ver{font-size:15px;font-weight:500;color:var(--t1)}
+.log .date{font-size:12.5px;color:var(--t3);margin-top:4px}
+.log .tag{display:inline-block;margin-top:10px;font-size:11.5px;color:var(--t2);border:1px solid var(--line);border-radius:5px;padding:1px 7px}
+.log h3{font-size:14px;font-weight:500;color:var(--t1);margin:0 0 6px}
+.log ul{margin:0 0 14px;padding-left:18px;color:var(--t2);font-size:14px;line-height:1.7}
+.log ul:last-child{margin-bottom:0}
+.log li::marker{color:var(--t3)}
+.log .more{font-size:13px;color:var(--t2)}
+@media (max-width:720px){.log{grid-template-columns:1fr;gap:10px;padding:20px 0}}
 
 /* 页脚 */
-footer{background:var(--soft);padding:36px 0 44px;font-size:12px;color:var(--ink2)}
-footer .fl{display:flex;flex-wrap:wrap;gap:8px 22px;padding-bottom:14px;border-bottom:1px solid var(--line)}
-footer .cp{padding-top:14px;color:var(--ink3)}
+footer{border-top:1px solid var(--line-2);padding:36px 0 44px;font-size:12.5px;color:var(--t3)}
+footer .cols{display:flex;gap:12px 28px;flex-wrap:wrap}
+footer a{color:var(--t2)}
+footer .fine{margin-top:18px;line-height:1.7}
 </style>
 </head>
 <body>
 
-<div class="nav">
+<header class="nav">
   <div class="in">
     <a class="brand" href="#top"><img src="apple-touch-icon.png" alt="">GCL</a>
-    <div class="links">
-      <a href="#look">外观</a>
-      <a href="#versions">版本</a>
-      <a href="#multiplayer">联机</a>
-      <a href="#specs">规格</a>
-      <a href="#notes">更新日志</a>
+    <nav class="links">
+      <a href="#ui">界面</a>
+      <a href="#features">功能</a>
+      <a href="#download">下载</a>
+      <a href="#changelog">更新日志</a>
+      <a href="https://github.com/GCLTeam/GCL-MC">源码</a>
+    </nav>
+    <div class="right">
+      <span class="ver mono">GV1.0.2</span>
+      <a class="btn" href="#download">下载</a>
     </div>
-    <a class="get" href="#download">下载 GV1.0.2</a>
   </div>
-</div>
+</header>
 
 <main id="top">
 
-  <header class="hero wrap">
-    <h1>GCL</h1>
-    <p class="tag">《我的世界》Java 版的 Android 启动器。</p>
-    <p class="sub">版本 GV1.0.2（构建 100002）· 免费开源 · GPL-3.0</p>
-    <p class="cta"><a href="#download">下载 GV1.0.2<span class="chevi">›</span></a><a href="#notes">查看更新内容<span class="chevi">›</span></a></p>
-    <div class="device"><img src="shots/home.jpg" width="660" height="1173" alt="GCL 游戏页"></div>
-    <p class="cap">游戏 · 截图取自 GV1.0.2 正式版</p>
-  </header>
+  <section class="hero">
+    <div class="wrap grid">
+      <div>
+        <h1>《我的世界》Java 版的 Android 启动器</h1>
+        <p class="lead">GCL 开源、免费（GPL-3.0）。在 Android 手机上选版本、装整合包、下模组、改皮肤、和好友联机。</p>
+        <div class="acts">
+          <a class="btn primary" href="#download">下载 GV1.0.2</a>
+          <a class="btn ghost" href="#changelog">更新日志</a>
+        </div>
+        <p class="meta mono"><span>GCL-GV1.0.2-arm64-v8a.apk</span><span>78.5 MiB</span><span>Android 9+</span></p>
+      </div>
+      <div class="phone"><img src="shots/home.jpg" width="660" height="1173" alt="GCL 游戏页：继续游玩、新版本列表与底栏五个标签"></div>
+    </div>
+  </section>
 
-  <section class="soft" id="look">
+  <section id="ui">
     <div class="wrap">
-      <div class="center">
-        <h2>外观与贴图</h2>
-        <p class="lead">皮肤、图腾、披风、鞘翼、潜影盒，全部带实时 3D 预览。</p>
+      <div class="sec-head">
+        <h2 class="sec">界面</h2>
+        <span class="sec-note">截图取自 GV1.0.2（100002）在 900×1600 竖屏模拟器上的运行画面</span>
       </div>
-      <div class="gallery">
-        <div class="item"><div class="device"><img src="shots/look.jpg" width="660" height="1173" alt="外观与贴图：3D 预览与六动作"></div></div>
-        <div class="item"><div class="device sm"><img src="shots/paint.jpg" width="660" height="1173" alt="3D 绘画页"></div></div>
-      </div>
-      <p class="cap">左：外观与贴图 · 右：3D 绘画</p>
-      <div class="cols">
-        <div class="txt">
-          <h3>在 3D 模型上直接动笔。</h3>
-          <p>手指拖动旋转、双指缩放，「正视」一键回正。站立、走路、奔跑、潜行、坐下、挥手六个动作随时切换。</p>
-        </div>
-        <div class="txt">
-          <h3>画完即用。</h3>
-          <ul>
-            <li>点「3D 绘制」进入皮肤画板：画笔、橡皮、吸管，粗细可调，十六色色板</li>
-            <li>在模型上点涂或拖动涂画，可撤销、重做</li>
-            <li>经典与纤细两种模型，保存后即设为当前皮肤</li>
-            <li>保存为 64×64 标准皮肤贴图，可导出资源包</li>
-          </ul>
-        </div>
+      <div class="strip">
+        <div class="shot"><div class="scr"><img src="shots/home.jpg" width="660" height="1173" alt=""></div><p class="cap">游戏</p><p class="sub">继续游玩、新版本与底栏五栏导航</p></div>
+        <div class="shot"><div class="scr"><img src="shots/look.jpg" width="660" height="1173" alt=""></div><p class="cap">外观与贴图</p><p class="sub">3D 预览、六种动作、五类外观</p></div>
+        <div class="shot"><div class="scr"><img src="shots/paint.jpg" width="660" height="1173" alt=""></div><p class="cap">3D 绘画</p><p class="sub">在模型上点涂、拖画；画笔 / 橡皮 / 吸管</p></div>
+        <div class="shot"><div class="scr"><img src="shots/versions.jpg" width="660" height="1173" alt=""></div><p class="cap">版本</p><p class="sub">正式版、快照、经典版、整合包</p></div>
+        <div class="shot"><div class="scr"><img src="shots/me.jpg" width="660" height="1173" alt=""></div><p class="cap">我的</p><p class="sub">账户、下载、存档、外观、键位、设置</p></div>
+        <div class="shot"><div class="scr"><img src="shots/about.jpg" width="660" height="1173" alt=""></div><p class="cap">关于</p><p class="sub">版本 GV1.0.2、更新内容与项目入口</p></div>
       </div>
     </div>
   </section>
 
-  <section id="versions">
+  <section id="features">
     <div class="wrap">
-      <div class="center">
-        <h2>版本与下载</h2>
-        <p class="lead">版本页列出正式版、快照、经典版与整合包；下载页把 Modrinth 与 CurseForge 两个源的热门榜合并去重。</p>
-      </div>
-      <div class="gallery">
-        <div class="item"><div class="device lg"><img src="shots/versions.jpg" width="660" height="1173" alt="版本页"></div></div>
-      </div>
-      <div class="split" style="margin-top:56px">
-        <div class="txt">
-          <h3>选版本</h3>
-          <p>正式版、快照、经典版、整合包四类并列，选中后直接安装，或创建独立实例。</p>
-          <ul>
-            <li>搜索版本、快照或整合包</li>
-            <li>实例之间互不影响，可分别重命名、删除</li>
-          </ul>
-        </div>
-        <div class="txt">
-          <h3>找模组</h3>
-          <p>顶部搜索，未搜索时是热门推荐与四张大分类卡片：模组、整合包、资源包、光影。</p>
-          <ul>
-            <li>下载任务支持暂停、继续、重试</li>
-            <li>整合包文件（.mrpack / .zip）一键导入建实例</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="soft" id="multiplayer">
-    <div class="wrap">
-      <div class="center">
-        <h2>联机</h2>
-        <p class="lead">底部「联机」标签直达多人游戏页：陶瓦联机与 EasyTier 直连二选一，切换后下方显示对应设置。改的是同一台设备的联机方式，重启启动器不会丢。</p>
-      </div>
-      <div class="cols" style="max-width:820px">
-        <div class="txt">
-          <h3>陶瓦联机</h3>
-          <p>内置 EasyTier 传输层；开启后支持联机大厅、房间号加入。</p>
-          <ul>
-            <li>进入后打开「陶瓦联机」开关</li>
-            <li>房主建房，朋友用房间号加入</li>
-          </ul>
-        </div>
-        <div class="txt">
-          <h3>EasyTier 直连</h3>
-          <p>提供官网入口，已装客户端时可直接拉起。</p>
-          <ul>
-            <li>键位布局可导入导出</li>
-            <li>存档、模组、版本在「我的」页统一管理</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="me">
-    <div class="wrap">
-      <div class="center">
-        <h2>我的</h2>
-        <p class="lead">账户、版本下载、下载任务、管理版本、存档、外观与贴图、键位布局、多人游戏、外观、设置、关于、社区与站点，都在这一页。</p>
-      </div>
-      <div class="gallery">
-        <div class="item"><div class="device sm"><img src="shots/me.jpg" width="660" height="1173" alt="我的页"></div></div>
-        <div class="item"><div class="device"><img src="shots/about.jpg" width="660" height="1173" alt="关于 GCL 页"></div></div>
-      </div>
-      <p class="cap">左：我的 · 右：关于 GCL（版本、构建号、更新内容与项目入口）</p>
-    </div>
-  </section>
-
-  <section class="soft" id="specs">
-    <div class="wrap">
-      <div class="center"><h2>技术规格</h2></div>
-      <dl class="specs">
-        <div class="row"><dt>版本</dt><dd>GV1.0.2（构建 100002）</dd></div>
-        <div class="row"><dt>发布日期</dt><dd>2027-01-01</dd></div>
-        <div class="row"><dt>系统要求</dt><dd>Android 9 及以上</dd></div>
-        <div class="row"><dt>处理器架构</dt><dd>arm64-v8a</dd></div>
-        <div class="row"><dt>安装包</dt><dd>82,321,262 字节（约 80 MB）</dd></div>
-        <div class="row"><dt>SHA-256</dt><dd class="mono">a38e7bdb6f59880ad4358908646b0d2c1d976085947b237f74d31527caf6d3f2</dd></div>
-        <div class="row"><dt>Java 运行时</dt><dd>按需下载（JRE 8 / 17 / 21 / 25）</dd></div>
-        <div class="row"><dt>开源许可</dt><dd>GPL-3.0</dd></div>
-        <div class="row"><dt>源码仓库</dt><dd><a href="https://github.com/GCLTeam/GCL-MC">github.com/GCLTeam/GCL-MC</a></dd></div>
+      <div class="sec-head"><h2 class="sec">功能</h2></div>
+      <dl class="rows">
+        <div class="row"><dt>版本</dt><dd>正式版、快照、经典版、整合包四类并列；截图中正式版列有 12 个（Minecraft 26.4.1 至 1.21.7）。可搜版本、快照或整合包，点「获取」直接安装或创建独立实例。</dd></div>
+        <div class="row"><dt>下载</dt><dd>独立一页：搜索时按 Modrinth 与 CurseForge 双源合并去重，未搜索时显示热门推荐与模组、整合包、资源包、光影四个分类入口；下载任务可暂停、继续、重试、移除。</dd></div>
+        <div class="row"><dt>整合包导入</dt><dd>支持 <code>.mrpack</code> 与 <code>.zip</code>，导入后创建独立实例，安装走 GCL 自己的进度框。</dd></div>
+        <div class="row"><dt>外观与贴图</dt><dd>皮肤、图腾、披风、鞘翅、潜影盒五类，可 3D 绘制、导入图片或生成资源包。3D 预览可拖动旋转、双指缩放，「正视」回正；六个动作：站立、走路、奔跑、潜行、坐下、挥手。</dd></div>
+        <div class="row"><dt>3D 绘画</dt><dd>在模型上直接点涂或拖画，画笔 / 橡皮 / 吸管，粗细滑杆与 16 色色板；改前改后 40 步可撤销、重做；画布为 <code>64×64</code> 标准皮肤贴图，保存为 PNG 并设为当前皮肤。</dd></div>
+        <div class="row"><dt>联机</dt><dd>陶瓦联机（内置 EasyTier 传输层）与 EasyTier 直连二选一，切换后显示对应设置；联机方式保存在本机，重启不丢。</dd></div>
+        <div class="row"><dt>运行环境</dt><dd>JRE 8 / 17 / 25 与 LWJGL 3.3.3 以远程运行包按需下载，在「设置 → 运行环境」页安装与修复。</dd></div>
+        <div class="row"><dt>键位与存档</dt><dd>键位布局可导入、导出；存档、版本、外观统一在「我的」页管理。</dd></div>
+        <div class="row"><dt>来源与许可</dt><dd>基于 FCL 1.3.5.3 重构，支持 7 种加载器与 6 种渲染器；GPL-3.0 开源，源码在 GitHub。</dd></div>
       </dl>
     </div>
   </section>
 
   <section id="download">
-    <div class="wrap dl">
-      <h2>下载 GCL</h2>
-      <p class="lead">Android 版 GV1.0.2 · arm64-v8a · 约 80 MB</p>
-      <a class="btn" href="https://github.com/GCLTeam/GCL-MC/releases/download/gv1.0.2/GCL-GV1.0.2-arm64-v8a.apk">下载 GV1.0.2（arm64-v8a）</a>
-      <div class="alts">
-        <a href="https://github.com/GCLTeam/GCL-MC/releases/tag/gv1.0.2">GitHub Releases</a>
-        <a href="https://ghproxy.net/https://github.com/GCLTeam/GCL-MC/releases/download/gv1.0.2/GCL-GV1.0.2-arm64-v8a.apk">镜像：ghproxy.net</a>
-        <a href="https://gh-proxy.com/https://github.com/GCLTeam/GCL-MC/releases/download/gv1.0.2/GCL-GV1.0.2-arm64-v8a.apk">镜像：gh-proxy.com</a>
-        <a href="https://github.com/GCLTeam/GCL-MC/releases/download/gv1.0.2/SHA256SUMS.txt">SHA256SUMS.txt</a>
+    <div class="wrap">
+      <div class="sec-head"><h2 class="sec">下载</h2><span class="sec-note">发布日期 2027-01-01</span></div>
+      <div class="panel">
+        <dl class="dl-rows">
+          <div class="dl-row"><dt>版本</dt><dd>GV1.0.2（构建 100002）</dd></div>
+          <div class="dl-row"><dt>文件</dt><dd class="mono">GCL-GV1.0.2-arm64-v8a.apk</dd></div>
+          <div class="dl-row"><dt>大小</dt><dd>78.5 MiB（82,321,262 字节）</dd></div>
+          <div class="dl-row"><dt>SHA-256</dt><dd class="mono">a38e7bdb6f59880ad4358908646b0d2c1d976085947b237f74d31527caf6d3f2</dd></div>
+          <div class="dl-row"><dt>系统要求</dt><dd>Android 9 及以上，arm64-v8a</dd></div>
+          <div class="dl-row"><dt>许可</dt><dd>GPL-3.0</dd></div>
+        </dl>
+        <div class="dl-acts">
+          <a class="btn primary" href="https://github.com/GCLTeam/GCL-MC/releases/download/gv1.0.2/GCL-GV1.0.2-arm64-v8a.apk">下载 GV1.0.2（arm64-v8a）</a>
+          <a class="btn ghost" href="https://github.com/GCLTeam/GCL-MC/releases/download/gv1.0.2/SHA256SUMS.txt">SHA256SUMS.txt</a>
+        </div>
+        <p class="dl-links">
+          <a href="https://github.com/GCLTeam/GCL-MC/releases/tag/gv1.0.2">GitHub Releases</a>
+          <a href="https://ghproxy.net/https://github.com/GCLTeam/GCL-MC/releases/download/gv1.0.2/GCL-GV1.0.2-arm64-v8a.apk">镜像 ghproxy.net</a>
+          <a href="https://gh-proxy.com/https://github.com/GCLTeam/GCL-MC/releases/download/gv1.0.2/GCL-GV1.0.2-arm64-v8a.apk">镜像 gh-proxy.com</a>
+        </p>
+        <p class="dl-note">安装前请核对 SHA-256。Java 运行时在首次安装运行环境时按需下载。旧版本 1.8.1（Windows / macOS / 32 位安卓）在 GitHub Releases 归档。</p>
       </div>
-      <p class="meta">安装前请核对校验和；Java 运行时在首次安装运行环境时按需下载。</p>
-      <p class="note">旧版本（Windows / macOS / 32 位安卓 1.8.1）在 GitHub Releases 归档。</p>
     </div>
   </section>
 
-  <section class="soft" id="notes">
+  <section id="changelog">
     <div class="wrap">
-      <div class="center"><h2>GV1.0.2 更新内容</h2></div>
-      <ul class="notes">
-        <li>底栏改为五个标签：游戏、版本、下载、联机、我的；「下载」成为独立页面，聚合 Modrinth 与 CurseForge 双源搜索。</li>
-        <li>「我的 → 外观与贴图」新增 3D 预览卡（站立、走路、奔跑、潜行、坐下、挥手）与 3D 绘画页，直接在模型上画皮肤与披风。</li>
-        <li>用户协议页与存储权限弹窗改为深色 GCL 风格。</li>
-        <li>修复外观页首次打开崩溃；修复 3D 绘画点涂不生效、涂色被外层遮挡。</li>
-        <li>修复弹窗圆角露白、顶栏叠字、联机页初始留白与坐姿取景裁腿。</li>
-        <li>旧 FCL 下载页入口清零：整合包安装统一走 GCL 进度框。</li>
-      </ul>
-      <p class="more"><a href="https://github.com/GCLTeam/GCL-MC/releases/tag/gv1.0.2">完整发布说明<span class="chevi">›</span></a></p>
+      <div class="sec-head"><h2 class="sec">更新日志</h2></div>
+
+      <article class="log">
+        <div><div class="ver mono">GV1.0.2</div><div class="date">2027-01-01</div><span class="tag">当前版本</span></div>
+        <div>
+          <h3>导航与下载</h3>
+          <ul>
+            <li>底栏改为五栏：游戏、版本、下载、联机、我的；「下载」独立成页，热门推荐拉 Modrinth 与 CurseForge 双源合并去重。</li>
+            <li>原「站点」页下线，四张站点卡移到「我的 → 社区与站点」。</li>
+          </ul>
+          <h3>外观与贴图</h3>
+          <ul>
+            <li>新增 3D 预览卡（六个动作，坐下为坐姿）与重写的 3D 绘画页；空白模板只铺第一层底图，第二层留透明。</li>
+            <li>首页顶部大图可换：默认、6 套官方背景、从相册选图。</li>
+          </ul>
+          <h3>修复</h3>
+          <ul>
+            <li>外观页空皮肤崩溃；3D 绘画点涂不生效、涂色被外层遮挡；弹窗圆角露白、顶栏叠字、联机页留白与坐姿裁腿。</li>
+            <li>首启协议页、存储权限弹窗改为深色 GCL 样式；旧 FCL 下载页入口清零。</li>
+          </ul>
+          <a class="more" href="https://github.com/GCLTeam/GCL-MC/releases/tag/gv1.0.2">完整发布说明</a>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -285,14 +253,14 @@ footer .cp{padding-top:14px;color:var(--ink3)}
 
 <footer>
   <div class="wrap">
-    <div class="fl">
+    <div class="cols">
       <a href="https://github.com/GCLTeam/GCL-MC">GitHub</a>
       <a href="https://github.com/GCLTeam/GCL-MC/releases">Releases</a>
-      <a href="https://github.com/GCLTeam/GCL-MC/blob/main/LICENSE">GPL-3.0 许可</a>
+      <a href="https://github.com/GCLTeam/GCL-MC/blob/main/LICENSE">GPL-3.0</a>
       <span>QQ 群 1047875825</span>
       <span>B 站 GCL-Team</span>
     </div>
-    <p class="cp">© GCL Team · 非官方 Minecraft 启动器，与 Mojang / Microsoft 无关。Minecraft 是 Mojang Studios / Microsoft 的商标与作品。</p>
+    <p class="fine">© GCL Team。非官方 Minecraft 启动器，与 Mojang / Microsoft 无关。Minecraft 是 Mojang Studios / Microsoft 的商标与作品。</p>
   </div>
 </footer>
 
