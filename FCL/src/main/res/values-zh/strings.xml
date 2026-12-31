@@ -11,6 +11,8 @@
     <string name="notification_permission">GCL需要发布通知的权限，防止无法正常安装/启动游戏 。</string>
     <string name="splash_title">欢迎使用 GCL</string>
     <string name="splash_eula_error">无法获取用户协议，请检查网络。</string>
+    <string name="gcl_eula_subtitle">开始使用前，请阅读并同意《用户协议》和《隐私政策》；同意前不申请权限、不联网。</string>
+    <string name="gcl_storage_notice_title">存储权限说明</string>
     <string name="splash_eula_next">同意并继续</string>
     <string name="splash_runtime_title">安装或更新运行环境</string>
     <string name="splash_runtime_install">安装 / 更新</string>

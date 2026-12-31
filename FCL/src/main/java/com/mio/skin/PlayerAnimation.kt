@@ -13,6 +13,9 @@ abstract class PlayerAnimation {
     /** 动画内容超出静态取景时相机的额外后拉距离（模型像素），0 为沿用默认取景 */
     open val cameraPullback = 0f
 
+    /** 相机注视点的垂直偏移（模型像素，默认 0 即模型原点）：整体下沉的动画（如坐下）把取景中心一起下移，模型不越出画框 */
+    open val cameraTargetY = 0f
+
     fun update(player: PlayerModel, deltaTime: Float) {
         val delta = deltaTime * speed
         animate(player, delta)

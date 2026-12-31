@@ -35,7 +35,6 @@ import com.tungsten.fclauncher.utils.FCLPath
 import com.tungsten.fclcore.util.Logging
 import com.tungsten.fclcore.util.io.FileUtils
 import com.tungsten.fcllibrary.component.FCLActivity
-import com.tungsten.fcllibrary.component.dialog.FCLAlertDialog
 import com.tungsten.fcllibrary.component.theme.ThemeEngine
 import com.tungsten.fcllibrary.util.LocaleUtils
 import kotlinx.coroutines.Dispatchers
@@ -107,17 +106,19 @@ class SplashActivity : FCLActivity() {
         if (sharedPreferences.getBoolean("isAgree", false)) {
             checkPermission()
         } else {
-            FCLAlertDialog.Builder(this).apply {
-                setCancelable(false)
-                setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
-                setMessage(getString(R.string.splash_agreement))
-                setPositiveButton {
+            // GV1.0.2：存储权限说明改走新版深色 GclDialog，不再弹旧白底 FCLAlertDialog
+            com.tungsten.fcl.gclui.GclDialog.confirm(
+                this,
+                getString(R.string.gcl_storage_notice_title),
+                getString(R.string.splash_agreement),
+                ok = getString(android.R.string.ok),
+                cancel = getString(R.string.crash_reporter_close),
+                onCancel = { finish() },
+                onOk = {
                     sharedPreferences.edit { putBoolean("isAgree", true) }
                     checkPermission()
                 }
-                setNegativeButton(getString(R.string.crash_reporter_close)) { finish() }
-                create().show()
-            }
+            )
         }
     }
 
@@ -126,14 +127,15 @@ class SplashActivity : FCLActivity() {
             init()
             return
         }
-        FCLAlertDialog.Builder(this).apply {
-            setCancelable(false)
-            setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
-            setMessage(getString(R.string.splash_permission_msg))
-            setPositiveButton { requestPermission() }
-            setNegativeButton { finish() }
-            create().show()
-        }
+        com.tungsten.fcl.gclui.GclDialog.confirm(
+            this,
+            getString(R.string.gcl_storage_notice_title),
+            getString(R.string.splash_permission_msg),
+            ok = getString(android.R.string.ok),
+            cancel = getString(R.string.crash_reporter_close),
+            onCancel = { finish() },
+            onOk = { requestPermission() }
+        )
     }
 
     private fun init() {

@@ -13,6 +13,8 @@
 
     <string name="splash_title">Welcome to GCL</string>
     <string name="splash_eula_error">Cannot get EULA, please check the network.</string>
+    <string name="gcl_eula_subtitle">Read and accept the User Agreement and Privacy Policy before you start. No permission is requested and no network is used before you agree.</string>
+    <string name="gcl_storage_notice_title">Storage Permission</string>
     <string name="splash_eula_next">Agree and Continue</string>
     <string name="splash_runtime_title">Install or update app runtime</string>
     <string name="splash_runtime_lwjgl" translatable="false">LWJGL</string>

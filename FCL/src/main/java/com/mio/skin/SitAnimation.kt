@@ -7,6 +7,9 @@ package com.mio.skin
  */
 class SitAnimation : PlayerAnimation() {
 
+    /** 整体下坐 12 像素后模型占 [-28, 4]，取景中心跟着下移 12，坐姿完整居中不裁腿 */
+    override val cameraTargetY = -12f
+
     override fun animate(player: PlayerModel, delta: Float) {
         // 双腿绕髋关节向前平伸（负角 → 腿的向下向量转向 +Z 正面）
         player.leftLeg.rotationX = -PI / 2f

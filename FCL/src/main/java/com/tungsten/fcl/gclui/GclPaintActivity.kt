@@ -147,10 +147,14 @@ class GclPaintActivity : Activity() {
     // ======================== 顶栏 ========================
 
     private fun buildTopBar(): View {
+        val sbTop = runCatching {
+            val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+            if (id > 0) resources.getDimensionPixelSize(id) else dp(24)
+        }.getOrDefault(dp(24))
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6), dp(10), dp(8), dp(6))
+            setPadding(dp(6), sbTop + dp(10), dp(8), dp(6))
         }
         bar.addView(iconBtn("‹", 30f) { finish() })
         bar.addView(TextView(this).apply {
@@ -288,10 +292,11 @@ class GclPaintActivity : Activity() {
             opts.addView(animChip)
         }
         opts.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        // 「正视」未参与选中态循环，必须显式给白字，否则沿用主题默认深字在黑底上几乎看不见
         opts.addView(optionChip("正视") {
             renderer?.resetRotation()
             slab?.resetView()
-        })
+        }.apply { setTextColor(Color.WHITE) })
         bottom.addView(opts)
 
         statusLine = TextView(this).apply {

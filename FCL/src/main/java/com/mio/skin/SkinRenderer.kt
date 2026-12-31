@@ -279,7 +279,9 @@ class SkinRenderer(context: Context) {
         animation.update(model, deltaSeconds)
 
         val distance = cameraDistance()
-        Matrix.setLookAtM(viewMatrix, 0, 0f, 0f, distance, 0f, 0f, 0f, 0f, 1f, 0f)
+        // 取景中心随动画垂直偏移（如「坐下」整体下沉 12 像素）：眼位与注视点一起下移，构图大小不变、不裁脚
+        val targetY = animation.cameraTargetY
+        Matrix.setLookAtM(viewMatrix, 0, 0f, targetY, distance, 0f, targetY, 0f, 0f, 1f, 0f)
         Matrix.multiplyMM(pvMatrix, 0, projMatrix, 0, viewMatrix, 0)
         // 玩家整体偏移与旋转（动画驱动，XYZ 序同部件）→ 模型整体旋转（拖动手势）：先 X 后 Y，与旧版固定管线旋转顺序一致
         Matrix.setIdentityM(wrapperMatrix, 0)
