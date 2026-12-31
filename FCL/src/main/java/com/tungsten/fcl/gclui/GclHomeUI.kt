@@ -207,27 +207,30 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
                 setPadding(dp(8), 0, 0, 0)
             })
             bot.addView(cta, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(50)).apply { topMargin = dp(16) })
-            // 轮播圆点
-            val dots = LinearLayout(c).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            slides.indices.forEach { i ->
-                val dot = View(c).apply {
-                    background = GclTheme.rounded(if (i == index) Color.WHITE else 0x80FFFFFF.toInt(), dp(3).toFloat())
+            // 轮播圆点（GV1.0.1 修：每颗圆点放进固定宽度槽位里，激活点加宽不再把整排圆点挤得左右抖动；
+            // 整排居中；只有一页时不显示圆点）
+            if (slides.size > 1) {
+                val dots = LinearLayout(c).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                 }
-                dots.addView(dot, LinearLayout.LayoutParams(if (i == index) dp(18) else dp(6), dp(6)).apply {
-                    if (i > 0) marginStart = dp(6)
+                slides.indices.forEach { i ->
+                    val slot = FrameLayout(c)
+                    val pill = View(c).apply {
+                        background = GclTheme.rounded(if (i == index) Color.WHITE else 0x80FFFFFF.toInt(), dp(3).toFloat())
+                    }
+                    slot.addView(pill, FrameLayout.LayoutParams(if (i == index) dp(18) else dp(6), dp(6), Gravity.CENTER))
+                    dots.addView(slot, LinearLayout.LayoutParams(dp(26), dp(16)))
+                    if (i == index) dotViews.add(slot)
+                }
+                dotViews.clear()
+                bot.addView(dots, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(12)
+                    gravity = Gravity.CENTER_HORIZONTAL
                 })
-                if (i == index) dotViews.add(dot)
+                // 保存全部圆点行引用，用于滚动时刷新
+                dotRows.add(dots)
             }
-            dots.tag = index
-            dotViews.clear()
-            bot.addView(dots, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(16)
-            })
-            // 保存全部圆点引用，用于滚动时刷新
-            dotRows.add(dots)
             slide.addView(bot, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
             trackRow.addView(slide, LinearLayout.LayoutParams(screenW, ViewGroup.LayoutParams.MATCH_PARENT))
             slideViews.add(slide)
@@ -346,14 +349,16 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
     private val dotRows = ArrayList<LinearLayout>()
 
     private fun updateDots(active: Int) {
-        dotRows.forEachIndexed { idx, dots ->
+        dotRows.forEach { dots ->
             for (i in 0 until dots.childCount) {
-                val v = dots.getChildAt(i)
+                val slot = dots.getChildAt(i) as? ViewGroup ?: continue
+                val pill = slot.getChildAt(0) ?: continue
                 val on = i == active
-                v.background = GclTheme.rounded(if (on) Color.WHITE else 0x80FFFFFF.toInt(), dp(3).toFloat())
-                val lp = v.layoutParams as LinearLayout.LayoutParams
+                pill.background = GclTheme.rounded(if (on) Color.WHITE else 0x80FFFFFF.toInt(), dp(3).toFloat())
+                val lp = pill.layoutParams as? FrameLayout.LayoutParams ?: continue
                 lp.width = if (on) dp(18) else dp(6)
-                v.layoutParams = lp
+                lp.gravity = Gravity.CENTER
+                pill.layoutParams = lp
             }
         }
     }

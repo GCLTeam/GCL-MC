@@ -135,6 +135,24 @@ class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
         col.addView(sliderGroup)
         col.addView(GclKit.footnote(c, "往左更通透、更接近纯玻璃；往右色调更实、对比度更高。拖动时整页玻璃实时变化。"))
         col.addView(GclKit.footnote(c, "外观设置会应用到整个 GCL 界面，包括底部 Tab 栏、按钮与弹出面板。"))
+
+        // ---------- 界面缩放（合入 FCL 的 UiScale 六档，GV1.0.1）----------
+        col.addView(gf("界面缩放"))
+        val scaleGroup = GclKit.group(c).apply { layoutParams = groupLp(2) }
+        val curScale = runCatching { com.tungsten.fcllibrary.util.UiScale.getScale(c) }.getOrDefault(100)
+        scaleGroup.addView(GclKit.row(c, "界面缩放", "整体放大或缩小界面与文字，六档可调", value = "$curScale%") {
+            val vals = com.tungsten.fcllibrary.util.UiScale.SCALES
+            val labels = vals.map { "$it%" }
+            val sel = vals.indexOf(curScale).coerceAtLeast(0)
+            GclDialog.list(c, "界面缩放", labels, sel) { which ->
+                val v = vals.getOrNull(which) ?: return@list
+                com.tungsten.fcllibrary.util.UiScale.setScale(c, v)
+                GclRouter.toast("界面缩放：$v%，正在重建界面…")
+                runCatching { activity.recreate() }
+            }
+        })
+        col.addView(scaleGroup)
+        col.addView(GclKit.footnote(c, "档位：75% / 100% / 125% / 150% / 175% / 200%，切换后界面会重建生效。"))
         col.addView(View(c), LinearLayout.LayoutParams(1, dp(40)))
 
         paintTicks()

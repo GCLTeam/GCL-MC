@@ -22,6 +22,7 @@ class GclModsPage(activity: MainActivity, private val versionId: String, private
     private lateinit var col: LinearLayout
     private lateinit var listWrap: LinearLayout
     private var meta: TextView? = null
+    private var query = ""
 
     private data class ModFile(val file: File, val name: String, val enabled: Boolean, val sizeKb: Long, val time: Long)
 
@@ -29,13 +30,21 @@ class GclModsPage(activity: MainActivity, private val versionId: String, private
 
     override fun createView(): View {
         col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        // GV1.0.1 模组页升级：顶部搜索框，按模组名过滤
+        val (search, _) = GclKit.searchBox(c, "搜索模组", false) { q ->
+            query = q.trim().lowercase()
+            refresh()
+        }
+        col.addView(search, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply {
+            setMargins(dp(16), dp(10), dp(16), 0)
+        })
         meta = GclKit.text(c, "", 13f, GclTheme.secondary(c), 400, 3).apply {
             setPadding(dp(32), dp(8), dp(20), 0)
         }
         col.addView(meta)
         listWrap = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(listWrap)
-        col.addView(GclKit.footnote(c, "从「站点」下载的模组会出现在这里；关闭开关后下次启动不再加载。", 12))
+        col.addView(GclKit.footnote(c, "在「站点」下载中心安装的模组会出现在这里；开关关闭后下次启动不再加载；长按一行可删除该模组。", 12))
         col.addView(View(c), LinearLayout.LayoutParams(1, dp(40)))
         refresh()
         return frameWithHeader("模组", backText, col)
@@ -59,10 +68,13 @@ class GclModsPage(activity: MainActivity, private val versionId: String, private
     }
 
     private fun refresh() {
-        val mods = readMods()
+        if (!::listWrap.isInitialized) return
+        val all = readMods()
+        val mods = if (query.isEmpty()) all else all.filter { it.name.lowercase().contains(query) }
         listWrap.removeAllViews()
-        val on = mods.count { it.enabled }
-        meta?.text = "共 ${mods.size} 个模组 · 已启用 $on 个 · 实例 $backText"
+        val on = all.count { it.enabled }
+        meta?.text = if (query.isEmpty()) "共 ${all.size} 个模组 · 已启用 $on 个 · 实例 $backText"
+            else "匹配 ${mods.size} / 共 ${all.size} 个模组 · 已启用 $on 个 · 实例 $backText"
         if (mods.isEmpty()) {
             val g = GclKit.group(c, 18).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -107,10 +119,23 @@ class GclModsPage(activity: MainActivity, private val versionId: String, private
             }
             row.addView(sw, LinearLayout.LayoutParams(dp(51), dp(31)))
             row.setOnClickListener { sw.toggle() }
+            row.setOnLongClickListener {
+                confirmDelete(m)
+                true
+            }
             grp.addView(row)
         }
         listWrap.addView(grp)
         GclGlass.requestRefresh()
+    }
+
+    /** 长按删除：二次确认后删除该模组文件（含 .disabled 后缀原样删） */
+    private fun confirmDelete(m: ModFile) {
+        GclDialog.confirm(c, "删除模组", "确定删除「${m.name}」？删除后无法恢复。", ok = "删除") {
+            val ok = runCatching { m.file.delete() }.getOrDefault(false)
+            GclRouter.toast(if (ok) "已删除 ${m.name}" else "删除失败：${m.file.name}")
+            refresh()
+        }
     }
 
     private fun toggle(m: ModFile, enable: Boolean) {

@@ -597,10 +597,8 @@ class MainActivity : FCLActivity() {
             val now = android.os.SystemClock.elapsedRealtime()
             if (now - lastBackAt in 0..2000) {
                 lastBackAt = 0L
-                val i = Intent(Intent.ACTION_MAIN)
-                i.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                i.addCategory(Intent.CATEGORY_HOME)
-                startActivity(i)
+                // 上游 1.3.5.5：不再用 ACTION_MAIN/CATEGORY_HOME 返回桌面（部分设备缺 DEVICE_POWER 权限会崩）
+                runCatching { finishAffinity() }
                 exitProcess(0)
             } else {
                 lastBackAt = now

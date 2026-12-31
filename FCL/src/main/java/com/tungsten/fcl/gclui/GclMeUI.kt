@@ -108,6 +108,11 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             GclRouter.openVanilla()
         })
         g1.addView(GclKit.divider(c, 58))
+        // GV1.0.1：下载任务入口（与下载中心右上角入口两处都放）
+        g1.addView(GclKit.row(c, "下载任务", "正在下载与待安装的任务队列", R.drawable.ic_gcl_download, GclTheme.iconBg(), Color.WHITE) {
+            main()?.let { GclRouter.push(GclDownloadsPage(it)) } ?: GclRouter.toast("当前无法打开下载任务")
+        })
+        g1.addView(GclKit.divider(c, 58))
         // D-07 修复：原来打开旧 FCL 管理页（ManageUI），现走新界面版本详情页
         // U-10：管理版本 = 打开「版本」页签（已安装列表，可逐个进详情重命名/删除），不再直接跳单个版本的详情
         g1.addView(GclKit.row(c, "管理版本", "已安装版本列表，进出逐个重命名、删除", R.drawable.ic_gcl_cube, GclTheme.PRIMARY, GclTheme.ON_PRIMARY, value = selectedId) {
