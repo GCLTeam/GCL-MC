@@ -354,7 +354,6 @@ class SkinRenderer(context: Context) {
 
     private fun runPick(req: PickRequest) {
         if (pickProgram == 0 || viewportW <= 1 || viewportH <= 1) {
-            android.util.Log.w("GCLPICK", "runPick early-return p=$pickProgram vp=${viewportW}x$viewportH")
             pickMainHandler.post { req.cb(-1, 0, 0) }
             return
         }
@@ -419,7 +418,6 @@ class SkinRenderer(context: Context) {
         if (a == 0) {
             // 离屏帧缓冲没读到命中（个别 GPU 驱动 FBO 深度附件不可用）：退回同帧快照的 CPU 射线拾取
             val hit = pick(req.nx, req.ny)
-            android.util.Log.w("GCLPICK", "runPick fbo-miss px=$px py=$py fbo=${pickFboW}x$pickFboH} buf=${buf.joinToString()} cpu=${hit?.let { "${it.target},${it.x},${it.y}" }}")
             pickMainHandler.post {
                 if (hit != null) req.cb(hit.target, hit.x, hit.y) else req.cb(-1, 0, 0)
             }
@@ -432,7 +430,6 @@ class SkinRenderer(context: Context) {
         val v = (buf[1].toInt() and 0xFF) / 255f
         val tx = (u * texW).toInt().coerceIn(0, texW - 1)
         val ty = (v * texH).toInt().coerceIn(0, texH - 1)
-        android.util.Log.w("GCLPICK", "runPick fbo-hit px=$px py=$py n=(${req.nx},${req.ny}) buf=${buf.joinToString()} u=$u v=$v target=$target tx=$tx ty=$ty")
         pickMainHandler.post { req.cb(target, tx, ty) }
     }
 
@@ -619,6 +616,10 @@ class SkinRenderer(context: Context) {
 
     private fun drawPart(part: PlayerModel.Part, target: Int) {
         for ((index, mesh) in part.meshes.withIndex()) {
+            // 第二层（index 1）在 overlayEnabled=false 时必须整层跳过：旧实现只替换了体素化分支，
+            // 面片 else 分支仍照画第二层盒子，空白模板整张不透明时会盖住第一层，
+            // 导致 3D 绘画涂在底层的颜色被第二层挡住（模拟器实测「涂不上色」根因之二）。
+            if (index == 1 && !overlayEnabled) continue
             // wrapper 旋转 → 部件挂点 → 部件旋转（XYZ 顺序，同 three.js）→ pivot → 网格偏移
             System.arraycopy(wrapperMatrix, 0, modelMatrix, 0, 16)
             Matrix.translateM(modelMatrix, 0, part.posX, part.posY, part.posZ)
@@ -736,11 +737,9 @@ class SkinRenderer(context: Context) {
             return
         }
         pendingHasUpdate = false
-        android.util.Log.w("GCLPICK", "consumePendingUpdate skin=${pendingSkin != null} slim=${pendingSlim} px23_26=${pendingSkin?.let { Integer.toHexString(it.getPixel(23.coerceIn(0, it.width - 1), 26.coerceIn(0, it.height - 1))) }} oldId=$skinTextureId")
         model.setSlim(pendingSlim)
         pendingSkin?.let {
             skinTextureId = uploadTexture(skinTextureId, it)
-            android.util.Log.w("GCLPICK", "uploaded id=$skinTextureId px23_26=${Integer.toHexString(it.getPixel(23.coerceIn(0, it.width - 1), 26.coerceIn(0, it.height - 1)))}")
             // 用皮肤像素重建体素化第二层（3D 皮肤层开启时的实心渲染网格）
             if (overlayEnabled) {
                 val pixels = IntArray(it.width * it.height)

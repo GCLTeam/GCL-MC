@@ -403,7 +403,6 @@ class GclPaintActivity : Activity() {
     private var strokeGen = 0
 
     private fun onModelTouch(nx: Float, ny: Float, action: Int) {
-        android.util.Log.w("GCLPICK", "touch action=$action nx=$nx ny=$ny")
         val r = renderer ?: return
         when (action) {
             MotionEvent.ACTION_DOWN -> {
@@ -420,7 +419,6 @@ class GclPaintActivity : Activity() {
 
     private fun requestPick(r: SkinRenderer, nx: Float, ny: Float, gen: Int) {
         r.requestPick(nx, ny) { target, x, y ->
-            android.util.Log.w("GCLPICK", "cb gen=$gen/$strokeGen target=$target x=$x y=$y lastTex=$lastTex")
             if (gen != strokeGen) return@requestPick
             if (target < 0) return@requestPick
             if (type == LookType.CAPE) {
@@ -472,7 +470,6 @@ class GclPaintActivity : Activity() {
             val xx = x + dx; val yy = y + dy
             if (xx in 0 until bmp.width && yy in 0 until bmp.height) bmp.setPixel(xx, yy, c)
         }
-        android.util.Log.w("GCLPICK", "applyAt($x,$y) c=${Integer.toHexString(c)} now=${Integer.toHexString(bmp.getPixel(x, y))} mut=${bmp.isMutable} cfg=${bmp.config} size=${bmp.width}x${bmp.height}")
         pushPreview()
     }
 
@@ -482,7 +479,6 @@ class GclPaintActivity : Activity() {
         val now = System.currentTimeMillis()
         if (!force && now - lastPreviewPush < 16) return
         lastPreviewPush = now
-        android.util.Log.w("GCLPICK", "pushPreview force=$force renderer=${renderer != null}")
         renderer?.let { r ->
             if (type == LookType.CAPE) r.paintUpdate(null, bmp, slim) else r.paintUpdate(bmp, capePreview, slim)
         }
@@ -571,12 +567,39 @@ class GclPaintActivity : Activity() {
         loadActive(t)?.let { hasLoadedActive = true; return it }
         val b = Bitmap.createBitmap(t.w, t.h, Bitmap.Config.ARGB_8888)
         when (t) {
-            LookType.SKIN, LookType.TOTEM -> b.eraseColor(0xFFD8D8D8.toInt())
+            // 皮肤空白模板只铺第一层（底图）的 UV 区域，第二层（帽子/外套）UV 保持透明：
+            // 若整张涂满不透明底灰，外观页的体素第二层会把底图整个罩住，画在底层的颜色看不见。
+            LookType.SKIN -> fillSkinBaseTemplate(b, 0xFFD8D8D8.toInt())
+            LookType.TOTEM -> b.eraseColor(0xFFD8D8D8.toInt())
             LookType.CAPE -> Canvas(b).also { c -> c.drawRect(0f, 0f, 22f, 17f, Paint().apply { color = 0xFFB0B0B0.toInt() }) }
             LookType.ELYTRA -> Canvas(b).also { c -> c.drawRect(0f, 0f, 24f, 22f, Paint().apply { color = 0xFFB0B0B0.toInt() }) }
             LookType.SHULKER -> Canvas(b).also { c -> c.drawRect(0f, 0f, 64f, 32f, Paint().apply { color = 0xFFB080C0.toInt() }) }
         }
         return b
+    }
+
+    /** 在 64×64 皮肤图上按 MC 盒式 UV 铺第一层六部件底色（右臂按经典 4 宽铺，纤细 3 宽也覆盖） */
+    private fun fillSkinBaseTemplate(b: Bitmap, color: Int) {
+        val p = Paint().apply { this.color = color; style = Paint.Style.FILL }
+        val c = Canvas(b)
+        // [u, v, w, h, d]
+        val parts = arrayOf(
+            intArrayOf(0, 0, 8, 8, 8),     // 头
+            intArrayOf(16, 16, 8, 12, 4),  // 躯干
+            intArrayOf(40, 16, 4, 12, 4),  // 右臂（经典）
+            intArrayOf(32, 48, 4, 12, 4),  // 左臂
+            intArrayOf(0, 16, 4, 12, 4),   // 右腿
+            intArrayOf(16, 48, 4, 12, 4)   // 左腿
+        )
+        for (q in parts) {
+            val u = q[0].toFloat(); val v = q[1].toFloat()
+            val w = q[2].toFloat(); val h = q[3].toFloat(); val d = q[4].toFloat()
+            // 四周侧面带
+            c.drawRect(u, v + d, u + 2 * w + 2 * d, v + d + h, p)
+            // 顶面 / 底面
+            c.drawRect(u + d, v, u + d + w, v + d, p)
+            c.drawRect(u + w + d, v, u + w + d + w, v + d, p)
+        }
     }
 
     companion object {
