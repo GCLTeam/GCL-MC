@@ -31,6 +31,12 @@
 - 测试包：`E:\GCL-test\gv101\testpack\EmuTestPack.mrpack`（modrinth.index.json，formatVersion 1，minecraft 1.20.1 + fabric-loader 0.15.11，files 为空），已 push 到模拟器 `/sdcard/Download/`。
 - 注意：未创建 Minecraft 实例，模组页内容（搜索 / 长按删除 / 打开 mods 目录）在模拟器上无法进入，未实测；真实下载入队与进度（版本安装体积大）未跑。
 
+## 发布（2026-12-31）
+
+- tag `gv1.0.1` → GitHub Actions run 52984275237 success，已发布 GitHub Release `gv1.0.1`：资产 `GCL-GV1.0.1-arm64-v8a.apk`（82,304,054 B，SHA-256 `2381f48dc92307cd97daa541066c22e1f8e9a84718659cda04579c463087a34d`）、`SHA256SUMS.txt`、`GCL-website-gv1.0.1.zip`。
+- 官网 gh-pages 已同步：Android 卡片、默认下载弹窗、三处直链改为 `gv1.0.1/GCL-GV1.0.1-arm64-v8a.apk`（提交 957d798 + fdc5bbb 修正标签路径）；Windows / macOS / GCL Lite 仍指向 1.8.1 并在版本说明里写明尚未发布 GV1.0.x。
+- 新的 GV1.0.1 安装包未在 L122222 模拟器复验：该机直连 github.com:443 下载失败（超时/SSL），CI 编译与单测已通过。
+
 ## 未完成（如实）
 
 1. bcf0c52（整合包导入修复）与 1c94a7d（键位导入）的 CI 编译已过，但新 APK 尚未装到模拟器复验（旧 08009a7 产物上复现的导入失败待新包确认已修）；未打 tag、未发 GV1.0.1 Release。
