@@ -6,6 +6,18 @@ on:
       - "v*"
       - "gv*"
   workflow_dispatch:
+    inputs:
+      arch:
+        description: "Target ABI to build (arm64 for release; x86_64 for emulator testing)"
+        required: false
+        default: "arm64"
+        type: choice
+        options:
+          - arm64
+          - x86_64
+          - arm
+          - x86
+          - all
 
 permissions:
   contents: write
@@ -16,6 +28,7 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ARCH: ${{ inputs.arch || 'arm64' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,7 +68,7 @@ jobs:
           GCL_KEYSTORE_PASSWORD: ${{ secrets.GCL_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :FCL:testFordebugUnitTest -Darch=arm64 --no-daemon
+          ./gradlew :FCL:testFordebugUnitTest -Darch="$ARCH" --no-daemon
 
       - name: Upload unit test report on failure
         if: failure()
@@ -64,22 +77,29 @@ jobs:
           name: unit-test-report
           path: FCL/build/test-results/testFordebugUnitTest/*.xml
 
-      - name: Build arm64-v8a release APK
+      - name: Build release APK (${{ inputs.arch || 'arm64' }})
         env:
           GCL_KEYSTORE_PASSWORD: ${{ secrets.GCL_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :FCL:assembleRelease -Darch=arm64 --no-daemon
+          ./gradlew :FCL:assembleRelease -Darch="$ARCH" --no-daemon
 
       - name: Checksums and release notes
         run: |
           set -e
           OUT=FCL/build/outputs/apk/release
           ls -la "$OUT"
-          APK=$(ls "$OUT"/GCL-release-*-arm64-v8a.apk | head -1)
+          case "$ARCH" in
+            arm64) ABI=arm64-v8a ;;
+            x86_64) ABI=x86_64 ;;
+            arm) ABI=armeabi-v7a ;;
+            x86) ABI=x86 ;;
+            *) ABI=all ;;
+          esac
+          APK=$(ls "$OUT"/GCL-release-*-"$ABI".apk | head -1)
           VERSION="${GITHUB_REF_NAME#v}"
           # GV1.0 起版本号带 GV 前缀（tag gv1.0）：产物名统一用大写版本号
-          ASSET="GCL-${VERSION^^}-arm64-v8a.apk"
+          ASSET="GCL-${VERSION^^}-${ABI}.apk"
           cp "$APK" "./$ASSET"
           sha256sum "$ASSET" > SHA256SUMS.txt
           cat SHA256SUMS.txt
@@ -91,9 +111,13 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gcl-release-arm64-v8a
+          name: gcl-release-${{ inputs.arch || 'arm64' }}
           path: |
             GCL-*-arm64-v8a.apk
+            GCL-*-x86_64.apk
+            GCL-*-armeabi-v7a.apk
+            GCL-*-x86.apk
+            GCL-*-all.apk
             SHA256SUMS.txt
 
       - name: Publish GitHub Release
