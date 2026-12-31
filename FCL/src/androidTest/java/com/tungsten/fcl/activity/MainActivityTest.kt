@@ -118,11 +118,10 @@ class MainActivityTest {
                 val ui = activity.uiManager
                 assertNotNull(ui.mainUI)
                 assertNotNull(ui.manageUI)
-                assertNotNull(ui.controllerUI)
                 assertNotNull(ui.multiplayerUI)
-                assertNotNull(ui.settingUI)
-                assertNotNull(ui.accountUI)
                 assertNotNull(ui.versionUI)
+                assertNotNull(ui.sitesUI)
+                assertNotNull(ui.meUI)
                 // 初始页为主界面
                 assertEquals(ui.mainUI, ui.currentUI)
                 // 右菜单初始可见
@@ -137,9 +136,9 @@ class MainActivityTest {
             val ui = activity.uiManager
             onMain {
                 assertEquals(ui.mainUI, ui.currentUI)
-                ui.switchUI(ui.settingUI)
+                ui.switchUI(ui.versionUI)
             }
-            waitForCondition { ui.currentUI === ui.settingUI }
+            waitForCondition { ui.currentUI === ui.versionUI }
             onMain { ui.switchUI(ui.mainUI) }
             waitForCondition { ui.currentUI === ui.mainUI }
         }

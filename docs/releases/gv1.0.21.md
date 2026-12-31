@@ -2,7 +2,9 @@
 
 发布日期：2027-01-01
 
-本版为 GV1.0.2 之后的首个小补丁（版本号按小补丁规则在 GV1.0.2 后追加数字，不另起 GV1.0.3）：3D 绘画的皮肤与披风模型表面加像素网格；清理旧 FCL 下载页整包代码。
+本版为 GV1.0.2 之后的首个小补丁（版本号按小补丁规则在 GV1.0.2 后追加数字，不另起 GV1.0.3）：
+3D 绘画的皮肤与披风模型表面加像素网格；清理旧 FCL 下载页、账号页、控制器页、设置页四套旧界面；补齐含变量拼接串的英文词条。
+构建号：**versionCode 100020**（首发包误记为 100021，本包按约定改为 100020 并整包重发，旧 100021 包作废）。
 
 ## 更新内容
 
@@ -16,18 +18,31 @@
 ### 清理旧 FCL 下载页
 
 - 删除旧 `ui/download` 整包 31 个文件（旧 DownloadUI 及其子页、旧版本安装页、旧整合包/模组/收藏页），约 6700 行。
-- 旧主界面页位（位置 2）移除，管理页位置由 10 页改为 9 页；主界面 5 个标签不变。
-- 旧入口改走 GCL 页面：模组列表「跳转下载」、资源包 / 光影页「下载」都跳到 GCL 底栏「下载」页；旧版本页「导入整合包」改走 GCL 文件选择与进度框安装；旧整合包更新入口改为明确提示。
+- 旧主界面页位（位置 2）移除；旧入口改走 GCL 页面：模组列表「跳转下载」、资源包 / 光影页「下载」跳到 GCL 底栏「下载」页；旧版本页「导入整合包」改走 GCL 文件选择与进度框安装；旧整合包更新入口改为明确提示。
 - 移出仍在使用的两个纯逻辑类：`util/ModpackTaskFactory`（整合包安装任务构造）与 `util/InstallFailureDialog`（安装失败报错弹窗）。
 - 旧下载页的 3 个 androidTest 与 MainActivityTest 里对 `downloadUI` 的断言一并删除。
+
+### 清理旧 FCL 账号页 / 控制器页 / 设置页
+
+- 删除 `ui/account` 整包 10 个文件（旧 AccountUI、旧 CreateAccountDialog、外置登录服务器管理、账户列表适配器、旧皮肤 / 登录弹窗）与 `ui/controller` 整包 12 个文件（旧 ControllerUI 及其管理 / 下载 / 仓库 / 上传页与适配器、弹窗），删除 `ui/setting` 下旧 SettingUI、启动器设置页、插件管理页与适配器；共 26 个源文件，约 8600 行。
+- 同步删除仅被这些旧页使用的 28 个布局（`ui_account`、`ui_controller`、`ui_setting`、`dialog_create_account`、`view_create_account_*`、`page_controller_*` 等）。
+- 保留仍被新界面引用的 `ui/setting/AboutPage.kt`（关于页内容）、`VersionSettingPage.kt`（版本设置）与 `SettingGroup.kt`（版本设置分组枚举）。
+- 主界面页位 9 → 6（首页 / 版本管理 / 联机 / 版本 / 下载 / 我的），`UIManager` 去掉 `controllerUI`、`settingUI`、`accountUI` 三个访问器；`MainActivity.pageSelectedListener` 页位同步改为 0/3/4/5。
+- 旧入口全部改走 GCL 深色推入页，不再有白底 Material 旧页可进：`openAccount()` → `GclRouter.openAccount()`（登录弹窗统一为 `GclLoginDialog`，离线账户页内深色输入框创建）；`openSettings()` → `GclRouter.openMoreSettings()`；`openController()`、版本设置「安装 / 编辑控制器」→ `GclRouter.openKeys()`；启动前未选账户的提示跳转 `Versions.ensureSelectedAccount` → `GclRouter.openAccount()`。
+- `GclLoginDialog` 登录成功回调中去掉对已删除 `UIManager.accountUI.loadAccounts()` 的调用。
+- 旧 `CreateAccountDialog`（微软 / 外置登录白底弹窗）随旧账号页一起删除：它只被旧 AccountUI 与其服务器列表调用，新界面登录已由深色 `GclLoginDialog` 承担。
+
+### 英文词条 · 含变量拼接串
+
+- 新增含变量模板词条表 `assets/gclui_i18n_en_patterns.tsv`（80 条，左右两列 TAB 分隔，占位符 `{0}` `{1}`，`\n` 表示换行）与纯 JVM 引擎 `GclI18nPatterns`：把中文模板编成锚定正则，变量槽按非贪婪捕获后回填进英文模板。
+- `GclText.t()` 与 `GclText.localize()` 在静态词条精确未命中时再走模板匹配（如「已切换为「默认」」→ `Switched to "默认"`、「确定删除「X」？删除后无法恢复。」→ `Delete "X"? This cannot be undone.`），调用方无需改写任何拼接串；非中文串快速跳过，已是英文的文本不会二次替换。
+- 新增纯 JVM 回归测试 `GclTextPatternTest`：条目数 ≥ 76、两列格式、译文不含中文、占位符左右一致、变量回填与多行模板可用。
+
+### 键位页拖拽编辑
+
+- `gclui/GclKeysPage.kt` 已内置真实拖拽编辑器 `GclKeyEditorView` + `GclKeyGeometry`（按键画布上按住拖动改位置、拖右下角圆点改大小、松手 `controller.saveToDisk()` 落盘），另有纯 JVM 几何测试 `GclKeyGeometryTest`；本版保留并随旧 ControllerUI 删除后成为唯一键位入口。
 
 ## 说明
 
 - 适用于 Android 9 及以上（arm64-v8a）；Java 运行时按需下载。
-- 模拟器（x86_64，Android 9，900×1600 竖屏）实测（CI 产物 `GCL-MAIN-x86_64.apk`，83,326,241 B，SHA-256 `5c70220e18528e9f90a3b0366e04ef547a8a6ec7c80b44f0bce253769aa7085e`）：
-  - 安装后包信息 versionName=GV1.0.21、versionCode=100021；首次启动完成协议同意、存储权限授予、内置运行环境安装后进入主界面，首页底部显示「GCL GV1.0.21 · 非官方 Minecraft 启动器」，我的页底部显示「GCL GV1.0.21 (100021)」。
-  - 底栏五个标签逐一切换正常：游戏（首页）/ 版本（版本列表）/ 下载（GCL 自己的下载页：模组、整合包、资源包、光影与导入整合包入口）/ 联机（多人游戏页）/ 我的（个人页）。
-  - 我的 → 关于 GCL：显示版本 GV1.0.21 (100021)、「已是最新发行版」、GV1.0.21 更新内容四条（像素网格、网格不影响绘画且预览无格、清理旧 FCL 下载页、小补丁命名规则）。
-  - 我的 → 外观与贴图：3D 预览为默认皮肤（Alex），模型表面无格线。
-  - 外观与贴图 → 3D 绘制：64×64 空白模板模型表面逐像素格线清晰可见；选白色画笔拖画，笔迹落在模型表面且格线仍可见；点「保存」回到外观页，提示保存成功并生成 skin_2165281（352 B，当前使用），测试后已点「删除」并恢复默认皮肤预览。
-  - 未覆盖：旧 `manage` 各页的「跳转下载」改跳需已安装版本或模组列表才能触发，本轮未在模拟器复测；arm64 真机未实测。
+- 首发包（versionCode 100021）历史实测记录见提交 `4580ada`；本包为改号 + 清三旧页 + 英文模板后的重发包，以 CI 单测与构建为准，模拟器复测另行记录在 `docs/GV1.0-复验缺陷清单.md`。

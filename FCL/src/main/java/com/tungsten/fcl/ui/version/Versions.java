@@ -293,10 +293,12 @@ public class Versions {
             action.accept(account);
             return;
         }
-        // 未创建账户：提示后跳转账户管理页，中止本次启动
+        // 未创建账户：提示后跳转 GCL 深色账户页，中止本次启动（GV1.0.21 旧 AccountUI 已清零）
         Toast.makeText(context, R.string.create_account_first, Toast.LENGTH_SHORT).show();
-        UIManager uiManager = UIManager.getInstance();
-        uiManager.switchUI(uiManager.getAccountUI());
+        try {
+            com.tungsten.fcl.gclui.GclRouter.INSTANCE.openAccount();
+        } catch (Throwable ignored) {
+        }
     }
 
 }

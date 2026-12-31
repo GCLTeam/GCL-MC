@@ -275,9 +275,9 @@ class MainActivity : FCLActivity() {
             uiManager.pageSelectedListener = { position ->
                 val tab = when (position) {
                     0 -> TAB_HOME
-                    6 -> TAB_VERSIONS
-                    7 -> TAB_DOWNLOAD
-                    8 -> TAB_ME
+                    3 -> TAB_VERSIONS
+                    4 -> TAB_DOWNLOAD
+                    5 -> TAB_ME
                     else -> -1
                 }
                 binding.tabBar.setSelected(tab)
@@ -383,29 +383,19 @@ class MainActivity : FCLActivity() {
         binding.tabBar.setSelected(index)
     }
 
-    /** 旧「账号」页（从「我的」进入） */
+    /** 「账号」页（从「我的」进入）：GV1.0.21 旧 AccountUI 已清零，统一走深色推入页 */
     fun openAccount() {
-        if (!::uiManager.isInitialized) return
-        uiManager.switchUI(uiManager.accountUI)
-        binding.tabBar.setSelected(-1)
+        com.tungsten.fcl.gclui.GclRouter.openAccount()
     }
 
-    /** 旧「设置」页（从「我的」进入） */
+    /** 「设置」页（从「我的」进入）：GV1.0.21 旧 SettingUI 已清零，统一走深色「更多系统设置」推入页 */
     fun openSettings() {
-        if (!::uiManager.isInitialized) return
-        uiManager.switchUI(uiManager.settingUI)
-        binding.tabBar.setSelected(-1)
+        com.tungsten.fcl.gclui.GclRouter.openMoreSettings()
     }
 
     /** 完整「关于 GCL」页：GV1.0.1 起走新版深色推入页（不再进旧 FCL 设置壳，缺陷 U-05/U-06） */
     fun openAbout() {
-        if (com.tungsten.fcl.gclui.GclRouter.activity != null) {
-            com.tungsten.fcl.gclui.GclRouter.openAbout()
-            return
-        }
-        if (!::uiManager.isInitialized) return
-        uiManager.switchUI(uiManager.settingUI)
-        binding.tabBar.setSelected(-1)
+        com.tungsten.fcl.gclui.GclRouter.openAbout()
     }
 
     /** GV1.0.2：原「站点」页下线，首页跳转改到「下载」页 */
@@ -472,11 +462,9 @@ class MainActivity : FCLActivity() {
         openTab(TAB_DOWNLOAD)
     }
 
-    /** 进入控制器页 */
+    /** 进入键位布局页：GV1.0.21 旧 ControllerUI 已清零，统一走深色推入页 */
     fun openController() {
-        if (!::uiManager.isInitialized) return
-        uiManager.switchUI(uiManager.controllerUI)
-        binding.tabBar.setSelected(-1)
+        com.tungsten.fcl.gclui.GclRouter.openKeys()
     }
 
     /** 进入联机页 */

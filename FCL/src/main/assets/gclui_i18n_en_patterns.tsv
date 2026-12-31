@@ -1,0 +1,81 @@
+# GCL gclui 英文词条（含变量模板）：左列＝带 {0} {1} 占位符的中文模板，右列＝英文，TAB 分隔；\\n 表示换行
+已切换到「{0}」	Switched to "{0}"
+切换失败：{0}	Switch failed: {0}
+无法打开微软登录：{0}	Unable to open Microsoft sign-in: {0}
+无法打开外置登录：{0}	Unable to open external login: {0}
+已创建并选中离线账户「{0}」	Offline account "{0}" created and selected
+创建失败：{0}	Creation failed: {0}
+跟随系统切换浅色 / 深色（当前：{0}）	Follow system light / dark (current: {0})
+界面缩放：{0}%，正在重建界面…	UI scale: {0}%, rebuilding interface…
+{0} 个模组	{0} mods
+{0} 个世界	{0} worlds
+已有同名版本「{0}」	A version named "{0}" already exists
+已重命名为「{0}」	Renamed to "{0}"
+将删除「{0}」的版本文件、模组、资源包与存档，且不可恢复。\n\n确定删除吗？	This will delete the version files, mods, resource packs and saves of "{0}" permanently.\n\nDelete anyway?
+已删除「{0}」	Deleted "{0}"
+共 {0} 个任务	{0} tasks in total
+正在下载 {0}%	Downloading {0}%
+原名：{0} · 	Original name: {0} · 
+已选用：{0}	Selected: {0}
+版本 {0} 的显示别名	Display alias for version {0}
+已生成{0}工程：{1}（已有同名工程已覆盖）	Generated {0} project: {1} (existing project overwritten)
+当前没有选中的实例，无法定位{0}目录。	No instance selected; cannot locate the {0} folder.
+{0}\n共 {1} 项	{0}\n{1} items
+目录尚未创建：\n{0}\n启动一次游戏或放入对应文件后会出现。	Folder not created yet:\n{0}\nIt appears after launching the game once or placing the matching files.
+文件夹：{0}	Folder: {0}
+{0} 项 · {1}	{0} items · {1}
+内存占用：{0} MB / {1} MB	Memory usage: {0} MB / {1} MB
+已走过的区块小地图（{0}×{1} 区块）	Explored-chunks minimap ({0}×{1} chunks)
+共 {0} 项 · 可改 {1} · 有风险 {2} · 勿动 {3}	{0} items · Editable {1} · Risky {2} · Do not touch {3}
+{0} 个文件 · {1} KB	{0} files · {1} KB
+{0} 属于「勿动」项：{1}\n\n确定仍要编辑这个名字吗？	{0} is marked "Do not touch": {1}\n\nEdit this name anyway?
+GCL {0} · 非官方 Minecraft 启动器	GCL {0} · Unofficial Minecraft launcher
+官方背景 {0}	Official background {0}
+已更换为官方背景 {0}	Switched to official background {0}
+已选 {0}	Selected {0}
+正在获取 {0} 版本列表…	Fetching {0} version list…
+获取失败：{0}	Fetch failed: {0}
+该版本没有可用的 {0}	No {0} available for this version
+不安装 {0}	Do not install {0}
+选择 {0} 版本	Choose {0} version
+正在安装 {0}	Installing {0}
+「{0}」已安装完成，已设为当前选中版本。	"{0}" installed and set as the selected version.
+安装 Minecraft {0}	Install Minecraft {0}
+安装 {0}	Install {0}
+键位编辑 · {0}	Key layout · {0}
+已切换为「{0}」	Switched to "{0}"
+这个 ZL2 布局转换失败：\n{0}	Failed to convert this ZL2 layout:\n{0}
+已从 ZL2 转换为 FCL 布局并导入「{0}」	Converted from ZL2 to FCL layout and imported "{0}"
+已导入布局「{0}」	Imported layout "{0}"
+布局加载失败：{0}	Failed to load layout: {0}
+按键组 {0}	Key group {0}
+已保存到「{0}」	Saved to "{0}"
+Minecraft {0} 已发布	Minecraft {0} released
+还没有 {0} 的实例	No {0} instance yet
+请先在「全版本列表」里安装 Minecraft {0}，安装完成后再迁入。	Install Minecraft {0} from the full version list first, then migrate.
+部分内容还没有 {0} 版本	Some content has no {0} version yet
+迁移完成：{0}（目标 {1}）	Migration complete: {0} (target {1})
+迁移失败，已回滚：{0}	Migration failed and was rolled back: {0}
+验证服务器：{0}	Auth server: {0}
+无法解析该验证服务器：{0}	Unable to parse this auth server: {0}
+贴图预览 · {0}	Texture preview · {0}
+还没有贴图。点「3D 绘制」自己画一张，或点「导入图片」。尺寸：{0}×{1}	No textures yet. Tap "3D Paint" to draw one or "Import image". Size: {0}×{1}
+已设为当前{0}：{1}	Set as current {0}: {1}
+已生成资源包（{0}）	Resource pack generated ({0})
+最近：{0}	Recent: {0}
+无法打开网页：{0}	Unable to open web page: {0}
+共 {0} 个模组 · 已启用 {1} 个 · 实例 {2}	{0} mods · {1} enabled · instance {2}
+匹配 {0} / 共 {1} 个模组 · 已启用 {2} 个 · 实例 {3}	Matched {0} / {1} mods · {2} enabled · instance {3}
+正在比对 {0} 个模组的最新版本…	Checking latest versions for {0} mods…
+已检查 {0} 个模组，没有发现可升级的新版本。	Checked {0} mods; no upgrades found.
+发现 {0} 个可升级模组	{0} mods can be upgraded
+正在下载并替换 {0} 个模组…	Downloading and replacing {0} mods…
+已升级 {0} 个模组，重启游戏后生效。	Upgraded {0} mods; restart the game to apply.
+确定删除「{0}」？删除后无法恢复。	Delete "{0}"? This cannot be undone.
+已删除 {0}	Deleted {0}
+删除失败：{0}	Delete failed: {0}
+已切换下载源：{0}	Download source switched: {0}
+最大并发连接：{0}	Max concurrent connections: {0}
+已设置内存：{0} MB	Memory set to {0} MB
+正在搜索「{0}」…	Searching "{0}"…
+没有找到与「{0}」匹配的{1}	No {0} found matching "{1}"

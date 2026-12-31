@@ -7,21 +7,19 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.mio.util.disableMouseWheelScroll
 import com.tungsten.fcl.R
-import com.tungsten.fcl.ui.account.AccountUI
-import com.tungsten.fcl.ui.controller.ControllerUI
 import com.tungsten.fcl.gclui.GclHomeUI
 import com.tungsten.fcl.gclui.GclMeUI
 import com.tungsten.fcl.gclui.GclSitesUI
 import com.tungsten.fcl.gclui.GclVersionsUI
 import com.tungsten.fcl.ui.manage.ManageUI
 import com.tungsten.fcl.ui.multiplayer.MultiplayerUI
-import com.tungsten.fcl.ui.setting.SettingUI
 import com.tungsten.fcllibrary.component.ui.FCLBaseUI
 import com.tungsten.fcllibrary.component.ui.FCLCommonUI
 
 /**
- * 主界面 UI 管理器：用 ViewPager2 承载 9 个主 UI 页面（0 首页，1 旧管理页，2 控制器，3 联机，4 设置，5 账号，6 版本，7 下载，8 我的）。
- * 旧 FCL 下载页（原位置 2）已于 GV1.0.21 清理删除。
+ * 主界面 UI 管理器：用 ViewPager2 承载 6 个主 UI 页面（0 首页，1 版本管理，2 联机，3 版本，4 下载，5 我的）。
+ * 旧 FCL 下载页（原位置 2）已于 GV1.0.21 清理删除；
+ * 旧 FCL 账号页 / 控制器页 / 设置页（原位置 2 / 4 / 5）已于 GV1.0.21 清零，分别由 GclRouter 的账号、键位、更多设置推入页替代。
  * 原 10–14 旧工具页（外观 / 版本与模组 / 全版本 / 文件夹 / 设置主页）已离开 ViewPager，改走 GclRouter 推入页。
  *
  * UI 实例随 ViewPager 页面生命周期创建/销毁，不保留状态：
@@ -35,16 +33,13 @@ class UIManager(val context: Context, val pager: ViewPager2) {
     }
 
     /** 页面位置 → UI 实例注册表，页面被回收时销毁并清空对应位 */
-    private val uiRegistry = arrayOfNulls<FCLCommonUI>(9)
+    private val uiRegistry = arrayOfNulls<FCLCommonUI>(6)
 
     /** 页面位置 → UI 工厂 */
     private val factories: List<() -> FCLCommonUI> = listOf(
         { GclHomeUI(context, R.layout.ui_home) },
         { ManageUI(context, R.layout.ui_manage) },
-        { ControllerUI(context, R.layout.ui_controller) },
         { MultiplayerUI(context, R.layout.ui_multiplayer) },
-        { SettingUI(context, R.layout.ui_setting) },
-        { AccountUI(context, R.layout.ui_account) },
         { GclVersionsUI(context, R.layout.ui_gcl_page) },
         { GclSitesUI(context, R.layout.ui_gcl_page) },
         { GclMeUI(context, R.layout.ui_gcl_page) }
@@ -87,13 +82,10 @@ class UIManager(val context: Context, val pager: ViewPager2) {
 
     val mainUI: GclHomeUI get() = getUI(0) as GclHomeUI
     val manageUI: ManageUI get() = getUI(1) as ManageUI
-    val controllerUI: ControllerUI get() = getUI(2) as ControllerUI
-    val multiplayerUI: MultiplayerUI get() = getUI(3) as MultiplayerUI
-    val settingUI: SettingUI get() = getUI(4) as SettingUI
-    val accountUI: AccountUI get() = getUI(5) as AccountUI
-    val versionUI: GclVersionsUI get() = getUI(6) as GclVersionsUI
-    val sitesUI: GclSitesUI get() = getUI(7) as GclSitesUI
-    val meUI: GclMeUI get() = getUI(8) as GclMeUI
+    val multiplayerUI: MultiplayerUI get() = getUI(2) as MultiplayerUI
+    val versionUI: GclVersionsUI get() = getUI(3) as GclVersionsUI
+    val sitesUI: GclSitesUI get() = getUI(4) as GclSitesUI
+    val meUI: GclMeUI get() = getUI(5) as GclMeUI
 
     fun init() {
         instance = this

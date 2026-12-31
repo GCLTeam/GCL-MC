@@ -355,7 +355,6 @@ class GclLoginDialog private constructor(
             if (exception == null) {
                 Accounts.addAccount(account)
                 Accounts.setSelectedAccount(account)
-                runCatching { UIManager.instance.accountUI.loadAccounts() }
                 dismiss()
                 runCatching { onSuccess() }
             } else if (exception is NoSelectedCharacterException || exception is CancellationException) {

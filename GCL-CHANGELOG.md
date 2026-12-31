@@ -10,7 +10,12 @@
 
 ### 清理
 - 删除旧 FCL 下载页整包 31 个文件（旧 DownloadUI 与子页 / 安装页 / 整合包 / 模组 / 收藏页），旧入口统一改走 GCL 页面与进度框
-- 主界面页位 10 → 9（去掉旧下载页位）；整合包任务构造与安装失败弹窗移到 `util/ModpackTaskFactory`、`util/InstallFailureDialog`
+- 删除旧 FCL 账号页、控制器页、设置页三整页（26 个源文件 + 28 个仅被其使用的布局）；旧入口统一改走 GCL 深色推入页（账号 / 键位 / 更多系统设置 / 关于），登录弹窗统一为 `GclLoginDialog`
+- 主界面页位 10 → 6（去掉旧下载、控制器、设置、账号页位）；整合包任务构造与安装失败弹窗移到 `util/ModpackTaskFactory`、`util/InstallFailureDialog`
+
+### 修复
+- 构建号改为 `versionCode = 100020`（首发包误记为 100021，整包重发）
+- 英文词条补齐含变量拼接串：新增模板词条表 `assets/gclui_i18n_en_patterns.tsv`（80 条）与 `GclI18nPatterns` 匹配引擎，`GclText` 精确未命中时按模板回填变量；新增 `GclTextPatternTest`
 
 ## [GV1.0] - 2026-12-27 · 正式版（进行中）
 
