@@ -709,7 +709,7 @@ class MainActivity : FCLActivity() {
             .onFailure { Toast.makeText(this, "无法打开文件选择器：${it.message}", Toast.LENGTH_SHORT).show() }
     }
 
-    /** 把选中的整合包（.mrpack / .zip）复制到缓存，再用 ModpackInstaller 的手动整合包任务建新实例 */
+    /** 把选中的整合包（.mrpack / .zip）复制到缓存，按清单识别类型后安装 */
     private fun runModpackImport(uri: Uri) {
         val profile = com.tungsten.fcl.setting.Profiles.getSelectedProfile()
         if (profile == null) {
@@ -734,7 +734,24 @@ class MainActivity : FCLActivity() {
                 tmp = file
                 contentResolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } }
                 val nameFinal = vname
-                val task = com.tungsten.fcl.ui.download.modpack.ModpackInstaller.getModpackInstallTask(profile, file, nameFinal, java.nio.charset.StandardCharsets.UTF_8)
+                val path = file.toPath()
+                val charset = com.tungsten.fclcore.util.io.CompressingUtils.findSuitableEncoding(path)
+                val task: com.tungsten.fclcore.task.Task<*>? = try {
+                    val manifest = com.tungsten.fcl.game.ModpackHelper.readModpackManifest(path, charset)
+                    com.tungsten.fcl.ui.download.modpack.ModpackInstaller.getModpackInstallTask(this@MainActivity, profile, file, manifest, nameFinal)
+                } catch (m: com.tungsten.fcl.game.ManuallyCreatedModpackException) {
+                    // 用户自制的「手动整合包」：压缩包里带 .minecraft 或 versions 目录
+                    com.tungsten.fcl.ui.download.modpack.ModpackInstaller.getModpackInstallTask(profile, file, nameFinal, charset)
+                } catch (u: com.tungsten.fclcore.mod.UnsupportedModpackException) {
+                    runOnUiThread {
+                        runCatching { file.delete() }
+                        com.tungsten.fcl.gclui.GclDialog.alert(
+                            this@MainActivity, "无法导入",
+                            "这个压缩包里没有找到可识别的整合包清单（modrinth.index.json、manifest.json、mcbbs.packmeta 都没有），也不是带 .minecraft/versions 的手动整合包。\n\n请确认下载的是 Modrinth 的 .mrpack 或 CurseForge 等带清单的整合包 .zip。"
+                        )
+                    }
+                    return@Thread
+                }
                 runOnUiThread {
                     if (task == null) {
                         runCatching { file.delete() }
@@ -751,7 +768,15 @@ class MainActivity : FCLActivity() {
                                     com.tungsten.fcl.gclui.GclDialog.alert(this@MainActivity, "安装完成", "已创建新实例「$nameFinal」，可到「版本」页查看。")
                                     runCatching { com.tungsten.fcl.gclui.GclData.allVersions(applicationContext) }
                                 } else {
-                                    com.tungsten.fcl.gclui.GclDialog.alert(this@MainActivity, "安装失败", executor.exception?.message ?: "未知错误")
+                                    val e = executor.exception
+                                    val msg = when {
+                                        e == null -> "未知错误"
+                                        e is com.tungsten.fclcore.mod.UnsupportedModpackException -> "整合包格式不受支持，请换用 Modrinth .mrpack 或带清单的 .zip"
+                                        e is java.io.FileNotFoundException -> "整合包需要下载的文件或版本缺失：${e.message ?: ""}"
+                                        e is java.net.UnknownHostException || e is java.net.SocketException -> "网络不可用，无法下载整合包依赖的版本与文件"
+                                        else -> e.message?.takeIf { it.isNotBlank() && !it.contains("/cache/gcl_import_") } ?: "安装过程中断，请重试"
+                                    }
+                                    com.tungsten.fcl.gclui.GclDialog.alert(this@MainActivity, "安装失败", msg)
                                 }
                             }
                         }
