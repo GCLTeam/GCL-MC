@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.MainActivity
+import com.mio.util.openLink
 
 /**
  * 多人游戏页（GV1.0.1）：把「陶瓦联机」与「EasyTier 直连」并列为两种联机方式，可切换。
@@ -54,7 +55,7 @@ class GclMultiplayerPage(activity: MainActivity) : GclPushPage(activity) {
                 setPadding(dp(32), dp(10), dp(20), dp(7))
             })
             col.addView(GclKit.row(c, "打开 EasyTier 官网", "easytier.cn · 下载 EasyTier 客户端、查看组网教程", iconRes = R.drawable.ic_gcl_globe, iconBg = GclTheme.blue(c)) {
-                runCatching { com.mio.util.AndroidUtilKt.openLink(c, "https://easytier.cn/") }
+                runCatching { openLink(c, "https://easytier.cn/") }
                     .onFailure { GclRouter.toast("无法打开浏览器") }
             })
             col.addView(GclKit.row(c, "启动本机的 EasyTier App", "已安装 EasyTier 客户端时直接拉起；没装会提示", iconRes = R.drawable.ic_gcl_play, iconBg = GclTheme.PRIMARY) {

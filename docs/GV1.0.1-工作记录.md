@@ -13,6 +13,9 @@
 | `08009a7` | 修三处编译错误（`repository.versions` 判断、`R` 导入、`View.post`） |
 | `bcf0c52` | 修模拟器实测发现的真问题：整合包导入此前一律按「手动整合包」处理（`getModpackInstallTask(profile, file, name, charset)` 的 isManuallyCreated=true 分支），导致任何 .mrpack 都报「安装失败」；改为先 `ModpackHelper.readModpackManifest` 识别类型（清单类走 `getModpackInstallTask(context, profile, file, manifest, name)`，只有 `ManuallyCreatedModpackException` 才走手动整合包），`UnsupportedModpackException` 弹可读「无法导入」说明，安装失败文案不再直接显示 `/cache/gcl_import_*.mrpack` 内部路径 |
 | `1c94a7d` | 键位布局页（GclKeysPage）新增「从文件导入布局」：选 .json → `LayoutConverter.isZl2Layout` 自动识别 → ZL2 经 `LayoutConverter.convertZl2ToFcl` 转换 → `Controllers.addController` 入列并刷新本页 |
+| `4b72ab6` | 下载队列支持暂停/继续/重试：`DownloadTaskInfo` 增 `retryAction/failed/paused`，`DownloadManager` 增 6 参 `submit`、`pause/retry/remove`，取消先从列表移除；任务失败保留条目可重试；`GclSitesUI.startFileDownload` 给模组/资源包/光影下载带重试工厂；`GclDownloadsPage` 增暂停/继续/重试/移除按钮。模组页增「检查更新」：复用 `ModCheckUpdatesTask` + `ModUpdatesPage.ModUpdateTask`（构造改 public）列更新清单并一键升级。新增 `GclMultiplayerPage`：联机方式「陶瓦联机 / EasyTier 直连」并列切换（选择存 SharedPreferences gcl_multiplayer.mode），`GclRouter.openMultiplayer` 改走该页 |
+| `cf95143` | 修 `AndroidUtilKt` 包名（`com.mio.util.AndroidUtilKt`）编译错误 |
+| 版本号 | `FCL/build.gradle.kts`：versionCode 100001 / versionName GV1.0.1；`docs/releases/gv1.0.1.md` 发布说明 |
 
 ## EVIDENCE
 
