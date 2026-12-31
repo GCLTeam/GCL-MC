@@ -21,10 +21,7 @@ import com.mio.util.openLink
 import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.MainActivity
 import com.tungsten.fcl.gclui.GclV16.RemoteVer
-import com.tungsten.fcl.ui.UIManager
-import com.tungsten.fcl.ui.download.version.VersionInstallInfoPage
 import com.tungsten.fcllibrary.component.ui.FCLCommonUI
-import com.tungsten.fcllibrary.component.ui.FCLPage
 import java.util.concurrent.Executors
 
 /**
@@ -241,14 +238,9 @@ class GclVanillaUI(context: Context, id: Int) : FCLCommonUI(context, id) {
     }
 
     private fun openInstall(v: RemoteVer) {
-        // GV1.0.1：改走新版深色安装页推入层，不再进旧 FCL 安装页
+        // GV1.0.1：改走新版深色安装页推入层；GV1.0.2：旧 FCL 安装页 / 旧下载页不再回退
         if (GclRouter.openInstall(v.id)) return
-        runCatching {
-            val page = VersionInstallInfoPage(c, FCLPage.PAGE_ID_TEMP, v.id)
-            UIManager.instance.downloadUI.showTempPage(page)
-        }.onFailure {
-            Toast.makeText(c, "打不开安装页：${it.message}", Toast.LENGTH_SHORT).show()
-        }
+        Toast.makeText(c, "暂时打不开安装页，请稍后重试或到「版本」页刷新", Toast.LENGTH_SHORT).show()
     }
 
 

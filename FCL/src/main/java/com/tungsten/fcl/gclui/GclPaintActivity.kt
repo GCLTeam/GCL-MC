@@ -18,10 +18,13 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import com.mio.skin.FlyingAnimation
+import com.mio.skin.CrouchAnimation
+import com.mio.skin.SitAnimation
 import com.mio.skin.IdleAnimation
 import com.mio.skin.RunningAnimation
 import com.mio.skin.SkinRenderer
@@ -73,20 +76,22 @@ class GclPaintActivity : Activity() {
 
     // 需要刷新选中态的控件集合
     private val toolChips = HashMap<Int, TextView>()   // 0 画笔 / 1 橡皮 / 2 吸管
-    private val sizeDots = HashMap<Int, View>()        // 粗细 1 / 2 / 4 / 8
     private val paletteViews = ArrayList<View>()       // 16 色
     private var colorPreview: View? = null
+    private var sizeSeek: SeekBar? = null
+    private var sizeLabel: TextView? = null
     private var slimChips: List<TextView> = emptyList()
     private var animChip: TextView? = null
     private var statusLine: TextView? = null
 
-    private val anims = arrayOf("站立", "走路", "奔跑", "挥手", "飞翔")
+    private val anims = arrayOf("站立", "走路", "奔跑", "潜行", "坐下", "挥手")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         type = LookType.of(intent.getStringExtra("type"))
         GclTheme.applySystemBars(window, this)
         animName = getSharedPreferences("gcl_paint", MODE_PRIVATE).getString("anim", "站立") ?: "站立"
+        if (animName !in anims) animName = "站立"
 
         root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         setContentView(root)
@@ -158,9 +163,9 @@ class GclPaintActivity : Activity() {
         bar.addView(TextView(this).apply {
             text = "保存"
             textSize = 14f; typeface = Typeface.DEFAULT_BOLD
-            setTextColor(GclTheme.ON_PRIMARY)
-            background = GclTheme.rounded(GclTheme.PRIMARY, dpf(16))
-            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setTextColor(Color.BLACK)
+            background = GradientDrawable().apply { shape = GradientDrawable.RECTANGLE; cornerRadius = dpf(17); setColor(Color.WHITE) }
+            setPadding(dp(20), dp(9), dp(20), dp(9))
             setOnClickListener { save() }
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4) }
         })
@@ -183,52 +188,91 @@ class GclPaintActivity : Activity() {
     private fun buildBottomPanel(): View {
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF121214.toInt())
-            setPadding(dp(10), dp(10), dp(10), dp(12))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(0xFF111113.toInt())
+                setCornerRadii(floatArrayOf(dpf(22), dpf(22), dpf(22), dpf(22), 0f, 0f, 0f, 0f))
+            }
+            setPadding(dp(12), dp(12), dp(12), dp(12))
         }
 
-        // 工具行：画笔 / 橡皮 / 吸管 ｜ 粗细 1 2 4 8 ｜ 当前色
+        // 第一行：分段工具条（画笔 / 橡皮 / 吸管）＋ 当前色大圆点
         val tools = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        tools.addView(toolChip("画笔", 0) { eraser = false; picker = false; refreshTools() })
-        tools.addView(toolChip("橡皮", 1) { eraser = true; picker = false; refreshTools() })
-        tools.addView(toolChip("吸管", 2) { picker = true; eraser = false; refreshTools() })
-        tools.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(1), dp(18)).apply { setMargins(dp(6), 0, dp(6), 0) }; setBackgroundColor(0x33FFFFFF) })
-        for (b in intArrayOf(1, 2, 4, 8)) {
-            tools.addView(buildSizeDot(b))
+        val seg = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = GradientDrawable().apply { cornerRadius = dpf(19); setColor(0xFF1C1C1E.toInt()) }
+            setPadding(dp(4), dp(4), dp(4), dp(4))
         }
-        tools.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        seg.addView(toolChip("画笔", 0) { eraser = false; picker = false; refreshTools() })
+        seg.addView(toolChip("橡皮", 1) { eraser = true; picker = false; refreshTools() })
+        seg.addView(toolChip("吸管", 2) { picker = true; eraser = false; refreshTools() })
+        tools.addView(seg, LinearLayout.LayoutParams(0, -2, 1f))
         colorPreview = View(this).apply {
             background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL; setColor(color); setStroke(dp(2), 0x66FFFFFF)
+                shape = GradientDrawable.OVAL; setColor(color); setStroke(dp(2), 0x55FFFFFF)
             }
-            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(10) }
         }
         tools.addView(colorPreview)
         bottom.addView(tools)
 
-        // 色板：2 行 × 8 色（不用横向滚动，点哪块就是哪块）
-        val pal = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8), 0, 0) }
-        for (r in 0 until 2) {
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            for (i in 0 until 8) {
-                val c = PALETTE[r * 8 + i]
-                val v = View(this).apply {
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(c) }
-                    layoutParams = LinearLayout.LayoutParams(0, dp(30), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
-                    setOnClickListener {
-                        color = c
-                        picker = false; eraser = false
-                        refreshTools()
-                    }
-                }
-                paletteViews.add(v)
-                row.addView(v)
-            }
-            pal.addView(row)
+        // 第二行：粗细滑杆（1–8，iOS 画笔粗细条）＋ 笔尖预览
+        val sizeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(8), dp(4), 0)
         }
-        bottom.addView(pal)
+        sizeRow.addView(TextView(this).apply {
+            text = "粗细"; setTextColor(0xFF8E8E93.toInt()); textSize = 13f; includeFontPadding = false
+        })
+        val seek = SeekBar(this).apply {
+            max = 7
+            progress = brush - 1
+            splitTrack = false
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(8), 0, dp(8), 0) }
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                    if (!fromUser) return
+                    brush = value.coerceIn(0, 7) + 1
+                    refreshTools()
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) {}
+                override fun onStopTrackingTouch(bar: SeekBar?) {}
+            })
+        }
+        sizeSeek = seek
+        sizeRow.addView(seek)
+        sizeLabel = TextView(this).apply {
+            text = "${brush}×"; setTextColor(Color.WHITE); textSize = 13f; typeface = Typeface.DEFAULT_BOLD
+            includeFontPadding = false; gravity = Gravity.CENTER
+            minimumWidth = dp(30)
+        }
+        sizeRow.addView(sizeLabel)
+        bottom.addView(sizeRow)
 
-        // 选项行：经典/纤细（皮肤与披风）+ 动作（皮肤与披风）；正视复位
+        // 第三行：16 色色板（横向滚动，36dp 大圆点，选中白色描边放大）
+        val hs = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            setPadding(0, dp(10), 0, 0)
+        }
+        val pal = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (c in PALETTE) {
+            val v = View(this).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(c) }
+                layoutParams = LinearLayout.LayoutParams(dp(34), dp(34)).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }
+                setOnClickListener {
+                    color = c
+                    picker = false; eraser = false
+                    refreshTools()
+                }
+            }
+            paletteViews.add(v)
+            pal.addView(v)
+        }
+        hs.addView(pal)
+        bottom.addView(hs)
+
+        // 第四行：经典 / 纤细（皮肤）＋ 六动作循环 ＋ 正视复位
         val opts = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(8), 0, 0)
@@ -251,8 +295,8 @@ class GclPaintActivity : Activity() {
         bottom.addView(opts)
 
         statusLine = TextView(this).apply {
-            setTextColor(0xFFA8A8B0.toInt()); textSize = 12f
-            setPadding(dp(2), dp(8), dp(2), 0)
+            setTextColor(0xFF8E8E93.toInt()); textSize = 12f
+            setPadding(dp(4), dp(8), dp(4), 0)
         }
         bottom.addView(statusLine)
         return bottom
@@ -264,9 +308,9 @@ class GclPaintActivity : Activity() {
             textSize = 13.5f
             includeFontPadding = false
             gravity = Gravity.CENTER
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setPadding(dp(14), dp(8), dp(14), dp(8))
             setOnClickListener { onClick() }
-            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) }
+            layoutParams = LinearLayout.LayoutParams(-2, -2)
             toolChips[id] = this
         }
 
@@ -281,22 +325,8 @@ class GclPaintActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) }
         }
 
-    private fun buildSizeDot(size: Int): View {
-        val dot = View(this).apply {
-            val r = when (size) { 1 -> 3; 2 -> 5; 4 -> 8; else -> 11 }
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) }
-            layoutParams = LinearLayout.LayoutParams(dp(r * 2), dp(r * 2)).apply { setMargins(dp(6), dp(4), dp(6), dp(4)) }
-            setOnClickListener {
-                brush = size
-                refreshTools()
-            }
-        }
-        sizeDots[size] = dot
-        return dot
-    }
-
     private fun refreshTools() {
-        // 工具选中态：选中 = 薄荷绿底 + 深字；未选中 = 深灰底 + 白字
+        // 工具选中态：选中 = 薄荷绿底 + 深字；未选中 = 透明底 + 白字（底色由分段条提供）
         for ((id, tv) in toolChips) {
             val selected = when (id) {
                 0 -> !eraser && !picker
@@ -305,18 +335,14 @@ class GclPaintActivity : Activity() {
             }
             styleChip(tv, selected)
         }
-        for ((size, dot) in sizeDots) {
-            val selected = size == brush
-            (dot.background as? GradientDrawable)?.setStroke(dp(2), if (selected) GclTheme.PRIMARY else 0x00FFFFFF)
-            dot.scaleX = if (selected) 1.15f else 1f
-            dot.scaleY = if (selected) 1.15f else 1f
-        }
+        sizeSeek?.let { if (it.progress != brush - 1) it.progress = brush - 1 }
+        sizeLabel?.text = "${brush}×"
         for (i in paletteViews.indices) {
             val v = paletteViews[i]
             val selected = color == PALETTE[i]
-            (v.background as? GradientDrawable)?.apply {
-                setStroke(dp(3), if (selected) Color.WHITE else 0x00000000)
-            }
+            (v.background as? GradientDrawable)?.setStroke(dp(2), if (selected) Color.WHITE else 0x00000000)
+            v.scaleX = if (selected) 1.16f else 1f
+            v.scaleY = if (selected) 1.16f else 1f
         }
         (colorPreview?.background as? GradientDrawable)?.setColor(if (picker) 0xFF555555.toInt() else color)
         slimChips.getOrNull(0)?.let { styleChip(it, !slim) }
@@ -331,11 +357,11 @@ class GclPaintActivity : Activity() {
 
     private fun styleChip(tv: TextView, selected: Boolean) {
         if (selected) {
-            tv.background = GclTheme.rounded(GclTheme.PRIMARY, dpf(14))
+            tv.background = GclTheme.rounded(GclTheme.PRIMARY, dpf(15))
             tv.setTextColor(GclTheme.ON_PRIMARY)
             tv.setTypeface(Typeface.DEFAULT_BOLD)
         } else {
-            tv.background = GclTheme.rounded(0xFF2C2C2E.toInt(), dpf(14))
+            tv.background = GclTheme.rounded(0x00000000, dpf(15))
             tv.setTextColor(Color.WHITE)
             tv.setTypeface(Typeface.DEFAULT)
         }
@@ -346,8 +372,9 @@ class GclPaintActivity : Activity() {
     private fun animByName(name: String) = when (name) {
         "走路" -> WalkingAnimation()
         "奔跑" -> RunningAnimation()
+        "潜行" -> CrouchAnimation(showProgress = true, runOnce = true)
+        "坐下" -> SitAnimation()
         "挥手" -> WaveAnimation()
-        "飞翔" -> FlyingAnimation()
         else -> IdleAnimation()
     }
 

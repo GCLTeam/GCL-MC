@@ -43,7 +43,6 @@ import com.tungsten.fcl.setting.Profile
 import com.tungsten.fcl.setting.Profiles
 import com.tungsten.fcl.ui.UIManager
 import com.tungsten.fcl.ui.download.common.DownloadSearchViewModel
-import com.tungsten.fcl.ui.download.modpack.LocalModpackPage
 import com.tungsten.fcl.ui.version.VersionListViewModel
 import com.tungsten.fcl.ui.version.Versions
 import com.tungsten.fcl.util.LegalAgreement
@@ -57,7 +56,6 @@ import com.tungsten.fclcore.util.Logging.LOG
 import com.tungsten.fcllibrary.component.FCLActivity
 import com.tungsten.fcllibrary.component.dialog.FCLAlertDialog
 import com.tungsten.fcllibrary.component.theme.ThemeEngine
-import com.tungsten.fcllibrary.component.ui.FCLPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -450,17 +448,8 @@ class MainActivity : FCLActivity() {
     /** v17：从启动面板/详情页打开新版深色安装页（指定版本）；不再进旧 FCL 安装页（缺陷 U-04/U-14） */
     fun installVersionById(versionId: String) {
         if (com.tungsten.fcl.gclui.GclRouter.openInstall(versionId)) return
-        if (!::uiManager.isInitialized) return
-        runCatching {
-            val page = com.tungsten.fcl.ui.download.version.VersionInstallInfoPage(
-                this, com.tungsten.fcllibrary.component.ui.FCLPage.PAGE_ID_TEMP, versionId
-            )
-            uiManager.downloadUI.showTempPage(page)
-            uiManager.switchUI(uiManager.downloadUI)
-            binding.tabBar.setSelected(-1)
-        }.onFailure {
-            com.tungsten.fcl.gclui.GclRouter.toast("无法打开安装页：${it.message ?: "未知错误"}")
-        }
+        // GV1.0.2：旧 FCL 安装页 / 旧下载页已废弃，失败时提示改用版本页重试
+        com.tungsten.fcl.gclui.GclRouter.toast("暂时打不开安装页，请到「版本」页选择「$versionId」重试")
     }
 
     /** 兼容旧调用点（ProfileListAdapter）：新外壳没有全屏加载态 */
@@ -478,10 +467,10 @@ class MainActivity : FCLActivity() {
     }
 
     /** 进入下载页（首页「正在下载」入口） */
+    /** GV1.0.2：旧 FCL 下载页下线，所有「下载」入口统一改到 GCL 下载 tab */
     fun openDownloadPanel() {
         if (!::uiManager.isInitialized) return
-        uiManager.switchUI(uiManager.downloadUI)
-        binding.tabBar.setSelected(-1)
+        openTab(TAB_DOWNLOAD)
     }
 
     /** 进入控制器页 */
@@ -754,11 +743,33 @@ class MainActivity : FCLActivity() {
                 }
                 val isMrpack = display.endsWith(".mrpack", true)
                 val ext = if (isMrpack) ".mrpack" else ".zip"
-                var vname = display.removeSuffix(".mrpack").removeSuffix(".zip").trim().ifBlank { "导入整合包" }
-                runCatching { if (profile.repository.versions.any { it.id == vname }) vname = vname + "_" + (System.currentTimeMillis() / 1000 % 10000) }
                 val file = java.io.File(cacheDir, "gcl_import_${System.currentTimeMillis()}$ext")
                 tmp = file
                 contentResolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } }
+                runOnUiThread { installModpackFile(file, display) }
+            } catch (t: Throwable) {
+                runCatching { tmp?.delete() }
+                runOnUiThread { Toast.makeText(this, "导入失败：${t.message ?: "未知错误"}", Toast.LENGTH_LONG).show() }
+            }
+        }.start()
+    }
+
+    /**
+     * GV1.0.2 旧下载页清理：整合包安装统一走 GCL 自己的进度框（GclDialog.progress），
+     * 「下载页导入整合包」与「外部文件用 GCL 打开」两条入口都落到这里，不再进旧 FCL 下载页 / 临时页。
+     * [file] 为缓存目录里的整合包副本，安装结束（成功或失败）后删除；[display] 为展示名（决定默认实例名）。
+     */
+    private fun installModpackFile(file: java.io.File, display: String) {
+        val profile = com.tungsten.fcl.setting.Profiles.getSelectedProfile()
+        if (profile == null) {
+            runCatching { file.delete() }
+            Toast.makeText(this, "未选择游戏目录", Toast.LENGTH_SHORT).show()
+            return
+        }
+        Thread {
+            try {
+                var vname = display.removeSuffix(".mrpack").removeSuffix(".zip").trim().ifBlank { "导入整合包" }
+                runCatching { if (profile.repository.versions.any { it.id == vname }) vname = vname + "_" + (System.currentTimeMillis() / 1000 % 10000) }
                 val nameFinal = vname
                 val path = file.toPath()
                 val charset = com.tungsten.fclcore.util.io.CompressingUtils.findSuitableEncoding(path)
@@ -810,7 +821,7 @@ class MainActivity : FCLActivity() {
                     exec.start()
                 }
             } catch (t: Throwable) {
-                runCatching { tmp?.delete() }
+                runCatching { file.delete() }
                 runOnUiThread { Toast.makeText(this, "导入失败：${t.message ?: "未知错误"}", Toast.LENGTH_LONG).show() }
             }
         }.start()
@@ -1037,11 +1048,8 @@ class MainActivity : FCLActivity() {
         val file = File(path)
         if (!file.exists()) return
         Toast.makeText(this, getString(R.string.modpack_external_detected, file.name), Toast.LENGTH_SHORT).show()
-        openDownloadPanel()
-        val page = LocalModpackPage(
-            this, FCLPage.PAGE_ID_TEMP, Profiles.getSelectedProfile(), null, file
-        )
-        uiManager.downloadUI.showTempPage(page)
+        // GV1.0.2：不再打开旧 FCL 下载面板 / LocalModpackPage 临时页，直接进 GCL 导入进度框
+        installModpackFile(file, file.name)
     }
 
     private fun refreshScreenSize() {

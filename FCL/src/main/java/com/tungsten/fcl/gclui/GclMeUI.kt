@@ -169,8 +169,8 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         // ---------------- GV1.0.2 社区与站点（原「站点」页下线的四张站点卡 + 官方 B 站 + 皮肤站入口搬到这里） ----------------
         col.addView(gf("社区与站点"))
         val g4 = GclKit.group(c).apply { layoutParams = groupLp(2) }
-        g4.addView(GclKit.row(c, "官方 B 站", "GCL-Team 账号主页，点开直达", R.drawable.ic_gcl_globe, 0xFFFF6699.toInt(), Color.WHITE) {
-            openSite("https://m.bilibili.com/search?keyword=GCL-Team")
+        g4.addView(GclKit.row(c, "官方 B 站", "GCL-Team 官方账号主页，点开直达", R.drawable.ic_gcl_globe, 0xFFFF6699.toInt(), Color.WHITE) {
+            openSite("https://space.bilibili.com/3747603776801501")
         })
         g4.addView(GclKit.divider(c, 58))
         g4.addView(GclKit.row(c, "皮肤站网页", "LittleSkin 皮肤站（littleskin.cn）", R.drawable.ic_gcl_person, GclTheme.purple(), Color.WHITE) {
