@@ -34,7 +34,8 @@ class GclKeyEditorView(
         val base: BaseInfoData,
         val label: String,
         var view: FrameLayout? = null,
-        var handle: View? = null
+        var handle: View? = null,
+        var labelSp: Float = 0f
     )
 
     private val items = ArrayList<Item>()
@@ -88,6 +89,15 @@ class GclKeyEditorView(
         }
         val h = (w * ratio).roundToInt().coerceAtLeast(GclTheme.dp(context, 180))
         setMeasuredDimension(w, h)
+        // GV1.0.21 修：本类重写了 onMeasure 不调 super，背景 ImageView 会量成 0×0 不显示，
+        // 这里显式按画布尺寸量它
+        val bg = getChildAt(0)
+        if (bg is ImageView) {
+            bg.measure(
+                MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)
+            )
+        }
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
@@ -108,7 +118,23 @@ class GclKeyEditorView(
                     MeasureSpec.makeMeasureSpec(kh, MeasureSpec.EXACTLY)
                 )
                 v.layout(x, y, x + kw, y + kh)
+                fitLabel(item, v, kw)
             }
+        }
+    }
+
+    /** 按键文字按盒子宽度自动缩字号：单行不换行，最小 6sp，避免“BackSp”被拆行或裁掉。 */
+    private fun fitLabel(item: Item, v: FrameLayout, kw: Int) {
+        val tv = v.getChildAt(0) as? TextView ?: return
+        val avail = kw - GclTheme.dp(context, 4)
+        if (avail <= 0) return
+        val paint = tv.paint
+        paint.textSize = 12f * resources.displayMetrics.scaledDensity
+        val full = paint.measureText(item.label)
+        val sp = if (full > avail) (12f * avail / full).coerceAtLeast(6f) else 12f
+        if (abs(sp - item.labelSp) > 0.05f) {
+            item.labelSp = sp
+            tv.textSize = sp
         }
     }
 
@@ -155,7 +181,8 @@ class GclKeyEditorView(
             typeface = GclTheme.typeface(700)
             setTextColor(0xF0FFFFFF.toInt())
             gravity = Gravity.CENTER
-            maxLines = 2
+            maxLines = 1
+            includeFontPadding = false
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(GclTheme.dp(context, 2), 0, GclTheme.dp(context, 2), 0)
         }
