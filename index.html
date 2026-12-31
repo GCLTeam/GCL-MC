@@ -155,7 +155,7 @@ footer .fine{margin-top:18px;line-height:1.7}
           <a class="btn primary" href="#download">下载 GV1.0.21</a>
           <a class="btn ghost" href="#changelog">更新日志</a>
         </div>
-        <p class="meta mono"><span>GCL-GV1.0.21-arm64-v8a.apk</span><span>78.4 MiB</span><span>Android 9+</span></p>
+        <p class="meta mono"><span>GCL-GV1.0.21-arm64-v8a.apk</span><span>78.3 MiB</span><span>Android 9+</span></p>
       </div>
       <div class="phone"><img src="shots/home.jpg" width="660" height="1173" alt="GCL 游戏页：继续游玩、新版本列表与底栏五个标签"></div>
     </div>
@@ -165,7 +165,7 @@ footer .fine{margin-top:18px;line-height:1.7}
     <div class="wrap">
       <div class="sec-head">
         <h2 class="sec">界面</h2>
-        <span class="sec-note">截图取自 GV1.0.21（100021）在 900×1600 竖屏模拟器上的运行画面</span>
+        <span class="sec-note">截图取自 GV1.0.21（100020）在 900×1600 竖屏模拟器上的运行画面</span>
       </div>
       <div class="strip">
         <div class="shot"><div class="scr"><img src="shots/home.jpg" width="660" height="1173" alt=""></div><p class="cap">游戏</p><p class="sub">继续游玩、新版本与底栏五栏导航</p></div>
@@ -200,10 +200,10 @@ footer .fine{margin-top:18px;line-height:1.7}
       <div class="sec-head"><h2 class="sec">下载</h2><span class="sec-note">发布日期 2027-01-01</span></div>
       <div class="panel">
         <dl class="dl-rows">
-          <div class="dl-row"><dt>版本</dt><dd>GV1.0.21（构建 100021）</dd></div>
+          <div class="dl-row"><dt>版本</dt><dd>GV1.0.21（构建 100020）</dd></div>
           <div class="dl-row"><dt>文件</dt><dd class="mono">GCL-GV1.0.21-arm64-v8a.apk</dd></div>
-          <div class="dl-row"><dt>大小</dt><dd>78.4 MiB（82,233,514 字节）</dd></div>
-          <div class="dl-row"><dt>SHA-256</dt><dd class="mono">8fd46fb8d7a4ddc839a20d87ef7588d7cf7699ca51366017bbac6ff8db6c6546</dd></div>
+          <div class="dl-row"><dt>大小</dt><dd>78.3 MiB（82,113,329 字节）</dd></div>
+          <div class="dl-row"><dt>SHA-256</dt><dd class="mono">c0028b9f5bc5533aa1b816d7892bc06ce02c34378c03d2bc9a35240b7efa40d0</dd></div>
           <div class="dl-row"><dt>系统要求</dt><dd>Android 9 及以上，arm64-v8a</dd></div>
           <div class="dl-row"><dt>许可</dt><dd>GPL-3.0</dd></div>
         </dl>
@@ -236,6 +236,12 @@ footer .fine{margin-top:18px;line-height:1.7}
           <h3>清理</h3>
           <ul>
             <li>删除旧 FCL 下载页整包 31 个文件（约 6700 行），旧入口统一改走 GCL 自己的下载页与安装进度框。</li>
+            <li>清零旧 FCL 账号页、控制器页、设置页三套旧界面（26 个源文件与仅被其使用的布局），入口统一改走 GCL 深色账号 / 键位 / 系统设置页。</li>
+          </ul>
+          <h3>修复与补齐</h3>
+          <ul>
+            <li>构建号改为 100020，整包重发。</li>
+            <li>英文系统补齐含变量的拼接串（80 条模板词条）。</li>
           </ul>
           <a class="more" href="https://github.com/GCLTeam/GCL-MC/releases/tag/gv1.0.21">完整发布说明</a>
         </div>
