@@ -79,3 +79,8 @@
 - 同步：gh-pages `0bcebf1` 已推送；仓库 `website/index.html` 与 `website/shots/`（6 张）同步同内容，提交 main `c1219cb`（含本记录）。
 - Release `gv1.0.2` 网站资产更新（2027-01-01 04:24 CST，直接替换资产、不重跑 CI）：旧 `GCL-website-gv1.0.2.zip`（979619214）已删，新资产 id 980055126，463,679 B，SHA-256 `d6847c36f89b7e372916e1a66cc9ac5c138707598cc88c54adca231f142c01fa`（含新版 index.html 与 6 张竖屏截图）；APK 与 SHA256SUMS.txt 未动；Release updated_at 2026-12-31T20:24:33Z（=04:24 CST）。
 - 线上复核：gclteam.github.io/GCL-MC/ 200、标题与正文为新版，7 张图（icon + 6 截图）naturalWidth 660×1173 全部加载成功，shots/*.jpg 与 site.webmanifest 200。
+
+## 官网图标修正（2027-01-01 04:30 CST）
+- 用户指正：官网图标还是旧的蓝底白 G（FCL 时代残留）。处理：删掉旧蓝图标，全站只留应用本体「黑白绿」图标（白底圆角 + 黑色 G + 绿色方块，取 `FCL/src/main/res/drawable-nodpi/gcl_icon.png` 1024×1024 为唯一母版），重生成 apple-touch-icon(180) / icon-192 / icon-512 / favicon-32 / favicon-16 / favicon.ico；顶栏图标 20px 加 1px 细描边使白底图标在白色导航上可见。manifest：start_url 由 `/GCL/` 修正为 `/GCL-MC/`、scope、背景与主题色改 `#ffffff`。
+- 提交：gh-pages `22ff411`；main `6078fda`（同步 website/ 图标与 manifest）；Release 网站 zip 再次替换（旧 980055126 已删，新 id 980079657，452,891 B，SHA-256 `c1fe5bb45e061cf17ddcbfe6c4cb0f5a23510a6f525d3cd7be5c42464b71092f`）。
+- 待办（同轮提出）：① 3D 绘画页皮肤模型表面没有像素网格（现仅背景有 GridOverlayView 细格，模型无格线）；② 官网 UI 仍被判「一眼 AI 味」，待定方向后重做。
