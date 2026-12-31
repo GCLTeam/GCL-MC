@@ -173,7 +173,7 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             openSite("https://m.bilibili.com/search?keyword=GCL-Team")
         })
         g4.addView(GclKit.divider(c, 58))
-        g4.addView(GclKit.row(c, "皮肤站网页", "LittleSkin 皮肤站（littleskin.cn）", R.drawable.ic_gcl_person, GclTheme.PURPLE, Color.WHITE) {
+        g4.addView(GclKit.row(c, "皮肤站网页", "LittleSkin 皮肤站（littleskin.cn）", R.drawable.ic_gcl_person, GclTheme.purple(), Color.WHITE) {
             openSite("https://littleskin.cn/")
         })
         g4.addView(GclKit.divider(c, 58))
