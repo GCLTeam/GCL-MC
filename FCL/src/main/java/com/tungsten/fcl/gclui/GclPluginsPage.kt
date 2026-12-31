@@ -39,7 +39,7 @@ class GclPluginsPage(activity: MainActivity, private val backText: String? = "�
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         runCatching { PluginManager.invalidate() }
-        c.post { render() }
+        post { render() }
     }
 
     @SuppressLint("SetTextI18n")
@@ -82,7 +82,7 @@ class GclPluginsPage(activity: MainActivity, private val backText: String? = "�
                 runCatching { PluginManager.setEnabled(c, app.packageName, on) }
                     .onSuccess { GclRouter.toast((if (on) "已启用 " else "已禁用 ") + app.label) }
                     .onFailure { GclRouter.toast("操作失败：${it.message ?: "未知错误"}") }
-                    c.post { render() }
+                    post { render() }
             }, sub = "$types · ${app.packageName}", iconRes = R.drawable.ic_gcl_cube, iconBg = GclTheme.iconBg())
             grp.addView(row)
         }

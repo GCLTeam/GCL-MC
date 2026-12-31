@@ -729,7 +729,7 @@ class MainActivity : FCLActivity() {
                 val isMrpack = display.endsWith(".mrpack", true)
                 val ext = if (isMrpack) ".mrpack" else ".zip"
                 var vname = display.removeSuffix(".mrpack").removeSuffix(".zip").trim().ifBlank { "导入整合包" }
-                runCatching { if (profile.repository.hasVersionId(vname)) vname = vname + "_" + (System.currentTimeMillis() / 1000 % 10000) }
+                runCatching { if (profile.repository.versions.any { it.id == vname }) vname = vname + "_" + (System.currentTimeMillis() / 1000 % 10000) }
                 val file = java.io.File(cacheDir, "gcl_import_${System.currentTimeMillis()}$ext")
                 tmp = file
                 contentResolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } }
