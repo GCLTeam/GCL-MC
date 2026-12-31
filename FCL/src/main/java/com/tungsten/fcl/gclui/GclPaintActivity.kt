@@ -403,6 +403,7 @@ class GclPaintActivity : Activity() {
     private var strokeGen = 0
 
     private fun onModelTouch(nx: Float, ny: Float, action: Int) {
+        android.util.Log.w("GCLPICK", "touch action=$action nx=$nx ny=$ny")
         val r = renderer ?: return
         when (action) {
             MotionEvent.ACTION_DOWN -> {
@@ -419,6 +420,7 @@ class GclPaintActivity : Activity() {
 
     private fun requestPick(r: SkinRenderer, nx: Float, ny: Float, gen: Int) {
         r.requestPick(nx, ny) { target, x, y ->
+            android.util.Log.w("GCLPICK", "cb gen=$gen/$strokeGen target=$target x=$x y=$y lastTex=$lastTex")
             if (gen != strokeGen) return@requestPick
             if (target < 0) return@requestPick
             if (type == LookType.CAPE) {

@@ -354,6 +354,7 @@ class SkinRenderer(context: Context) {
 
     private fun runPick(req: PickRequest) {
         if (pickProgram == 0 || viewportW <= 1 || viewportH <= 1) {
+            android.util.Log.w("GCLPICK", "runPick early-return p=$pickProgram vp=${viewportW}x$viewportH")
             pickMainHandler.post { req.cb(-1, 0, 0) }
             return
         }
@@ -418,6 +419,7 @@ class SkinRenderer(context: Context) {
         if (a == 0) {
             // 离屏帧缓冲没读到命中（个别 GPU 驱动 FBO 深度附件不可用）：退回同帧快照的 CPU 射线拾取
             val hit = pick(req.nx, req.ny)
+            android.util.Log.w("GCLPICK", "runPick fbo-miss px=$px py=$py fbo=${pickFboW}x$pickFboH} buf=${buf.joinToString()} cpu=${hit?.let { "${it.target},${it.x},${it.y}" }}")
             pickMainHandler.post {
                 if (hit != null) req.cb(hit.target, hit.x, hit.y) else req.cb(-1, 0, 0)
             }
@@ -430,6 +432,7 @@ class SkinRenderer(context: Context) {
         val v = (buf[1].toInt() and 0xFF) / 255f
         val tx = (u * texW).toInt().coerceIn(0, texW - 1)
         val ty = (v * texH).toInt().coerceIn(0, texH - 1)
+        android.util.Log.w("GCLPICK", "runPick fbo-hit px=$px py=$py n=(${req.nx},${req.ny}) buf=${buf.joinToString()} u=$u v=$v target=$target tx=$tx ty=$ty")
         pickMainHandler.post { req.cb(target, tx, ty) }
     }
 
