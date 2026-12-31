@@ -148,3 +148,10 @@
 - 为触发「已装版本」界面路径，在模拟器 `/sdcard/FCL/.minecraft/versions/26.4.1/` 放入最小版本清单 `26.4.1.json`（id 26.4.1、release）与空 `26.4.1.jar`，重启后「版本」页 26.4.1 显示「已安装」，点进版本详情页（启动游戏 / 版本设置 / 模组管理 / 资源包 / 光影 / 存档 均正常，`34_ver.png`）；再放入一个最小 `TestPack.zip` 资源包，资源包页列 1 项正常（`38_rp.png`）。复测后已删除构造数据。
 - 实际入口复测：首页右下悬浮圆形搜索钮 → 底栏「下载」高亮并进入 GCL 下载页（模组/整合包/资源包/光影四卡与导入整合包均在，`37_searchbtn.png`），通过。
 - 旧 `manage` 各页跳转调用点（`ModListPage.java`、`LocalModListAdapter.kt`、`ResourcePackListPage.kt`、`ShaderPackListPage.kt`）对应的旧 FCL 页面在 GV1.0.21 的界面里已不可达：版本详情页进的是 GCL 模组页（空态，无跳转按钮）与 GCL 资源包页（无下载按钮）；`MainActivity` 的 `open_download_panel` extra 需从通知栏 PendingIntent 触发（下载任务结束点通知），模拟器无外网下载任务，未触发。记录为「入口可测部分已通过，旧 manage 页面路径已随旧界面下线不可达」。
+
+## Windows 桌面端 1.8.1 MSI 实机验证（2027-01-01 07:50 CST，DESKTOP-5J65LC8）
+
+- 下载：直连 GitHub 发布域名超时，改走 ghproxy.net 镜像取 `GCL-Desktop-1.8.1-x64.msi`（92,053,504 B，54s），SHA-256 `82a0395c1d65df06727b5ed02c1752a17637ba66724df8d32f33b062a83b82d7` 与 `SHA256SUMS-desktop.txt` 一致；文件留在 `E:\GCL-test\win-msi\`。
+- 管理员解包（`msiexec /a ... /qn TARGETDIR=...`，不写注册表不装系统）：目标目录在 E 盘两次失败（Error 1310 写 `d3dcompiler_47.dll` 失败，换目录同样，属本机 E 盘环境限制，不是包问题）；改到 C 盘临时目录后 exit=0，解出 73 个文件，主程序 `gcl-desktop\GCL Desktop.exe` 188,768,256 B，FileVersion 1.8.1、ProductName「GCL Desktop」。
+- 实机启动：`GCL Desktop.exe` 启动后 4 个进程（Electron 主进程 + 渲染/GPU/工具进程）Responding=True，主窗口标题「GCL」；验证后全部结束进程并删除临时解包目录。
+- 仍未做：macOS DMG（本环境无 macOS，且 DMG 未签名）。
