@@ -41,6 +41,7 @@
 ### 键位页拖拽编辑
 
 - `gclui/GclKeysPage.kt` 已内置真实拖拽编辑器 `GclKeyEditorView` + `GclKeyGeometry`（按键画布上按住拖动改位置、拖右下角圆点改大小、松手 `controller.saveToDisk()` 落盘），另有纯 JVM 几何测试 `GclKeyGeometryTest`；本版保留并随旧 ControllerUI 删除后成为唯一键位入口。
+- 修复（模拟器实测发现）：键位页编辑器画布整块空白。根因是 `GclKeyEditorView.onSizeChanged` 处在 layout 过程中调用 `addView`，当次 layout 忽略新增子视图，按键量不到尺寸。改为 `post { … }` 下一帧再建子视图并 `requestLayout()`。
 
 ## 说明
 

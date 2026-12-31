@@ -91,8 +91,15 @@ class GclKeyEditorView(
         super.onSizeChanged(w, h, oldw, oldh)
         if (w > 0 && h > 0 && !built) {
             built = true
-            items.forEach { addItemView(it) }
-            items.forEach { applyItem(it) }
+            // GV1.0.21 修：onSizeChanged 发生在 layout 过程中，此时 addView 会被当次 layout 忽略、
+            // 子按键量不到尺寸（整块画布空白）。改为下一帧 post 再建子视图并 requestLayout。
+            post {
+                if (built && items.firstOrNull()?.view == null) {
+                    items.forEach { addItemView(it) }
+                    items.forEach { applyItem(it) }
+                    requestLayout()
+                }
+            }
         }
     }
 
