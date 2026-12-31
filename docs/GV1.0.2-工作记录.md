@@ -100,3 +100,11 @@
 - 提交：gh-pages f07e1cb；repo website 同步 02fd541；Release gv1.0.2 的 GCL-website-gv1.0.2.zip 资产换新（旧 980079657 删，新 980162051，453,193 B，sha256 b6274697845614235a2cd14a8f5245c8035d5afc32eb7f458b7dfd2812781a6f）。
 - 核对：Playwright 1440 宽全页高 3778px、390 宽 5314px；线上首页只含 GV1.0.2 字样；ghproxy.net 镜像 206 可下。
 - 另（2027-01-01 05:10 CST 查清并修正）：两处 patch.json 不一致，gh-pages 上的（issued_at 2026-12-26T16:52:31+08:00）用公钥 gcl-patch-ed25519.pub 验签通过；repo/website 里的（issued_at 2026-12-20T09:14:11+08:00）验签失败——是 gh-pages 提交 efc3f71「重签补丁清单」只改了一个分支。已把通过验签的那份同步进 repo/website 并提交。
+
+
+## GV1.0.21 小补丁（2027-01-01 05:55 CST）
+- 版本：`FCL/build.gradle.kts` versionName GV1.0.21、versionCode 100021（versionCode 数字为本轮自定，待用户追认）；`gcl_about_whats_new` 与 `gcl_about_new_1..4` 中英文改为 GV1.0.21 四条；新增 `docs/releases/gv1.0.21.md`；`GCL-CHANGELOG.md` 置顶 GV1.0.21 段。提交 `ca97acd` 推 main。
+- 代码：3D 绘画像素网格（SkinRenderer `uGridOn`/`uGridSize`）；删除旧 FCL `ui/download` 31 文件 + 3 个 androidTest；移出 `util/ModpackTaskFactory.java`、`util/InstallFailureDialog.java`；UIManager 10→9 页位（main0 manage1 controller2 multiplayer3 setting4 account5 version6 sites7 me8）；MainActivity pageSelectedListener 6/7/8 映射；manage 各页跳转改 `MainActivity.openDownloadPanel()`；Versions.importModpack → `pickModpackFile()`，installDownloadedModpack → `installDownloadedModpackFile`，updateVersion 改下线提示。
+- CI：workflow_dispatch x86_64（run 53037490843）success，单测与 release 构建全绿；产物 `GCL-MAIN-x86_64.apk` 83,326,241 B，sha256 5c70220e18528e9f90a3b0366e04ef547a8a6ec7c80b44f0bce253769aa7085e。
+- 模拟器实测（L122222，x86_64 Android 9，wm 900×1600 / density 320，模拟器无外网）：全新安装后走完协议→存储权限→内置运行环境安装，进主界面；底栏 游戏/版本/下载/联机/我的 五标签逐一切换正常，下载标签为 GCL 自有下载页；我的页显示 GV1.0.21 (100021)；关于页显示 GV1.0.21 (100021)、已是最新发行版、更新内容四条；外观与贴图 3D 预览默认皮肤无格线；3D 绘制空白模板 64×64 格线可见，白色画笔拖画笔迹可见、格线保留，保存生成 skin_2165281（352 B）并回外观页显示新皮肤，随后删除恢复默认皮肤。未复测：manage 各页跳转下载（需已装版本/模组数据触发）、arm64 真机。
+- 清理：实测后 `adb uninstall com.gcl.launcher`、`wm size reset`、`wm density reset`（还原 1600×900 / 240）。测试包留 `E:\GCL-test\gv1021\`。
