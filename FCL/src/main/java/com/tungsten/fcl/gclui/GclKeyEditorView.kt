@@ -126,7 +126,7 @@ class GclKeyEditorView(
     /** 按键文字按盒子宽度自动缩字号：单行不换行，最小 6sp，避免“BackSp”被拆行或裁掉。 */
     private fun fitLabel(item: Item, v: FrameLayout, kw: Int) {
         val tv = v.getChildAt(0) as? TextView ?: return
-        val avail = kw - GclTheme.dp(context, 4)
+        val avail = kw - GclTheme.dp(context, 12)
         if (avail <= 0) return
         val paint = tv.paint
         paint.textSize = 12f * resources.displayMetrics.scaledDensity
@@ -184,17 +184,18 @@ class GclKeyEditorView(
             maxLines = 1
             includeFontPadding = false
             ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(GclTheme.dp(context, 2), 0, GclTheme.dp(context, 2), 0)
+            setPadding(GclTheme.dp(context, 2), 0, GclTheme.dp(context, 8), GclTheme.dp(context, 6))
         }
         box.addView(label, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         // 右下角改大小手柄（触控区 22dp，始终可见方便发现；选中时高亮）
         val handle = View(context).apply {
-            background = GclTheme.rounded(GclTheme.PRIMARY, GclTheme.dp(context, 10).toFloat())
+            background = GclTheme.rounded(GclTheme.PRIMARY, GclTheme.dp(context, 8).toFloat())
             isClickable = true
         }
-        box.addView(handle, LayoutParams(GclTheme.dp(context, 22), GclTheme.dp(context, 22), Gravity.END or Gravity.BOTTOM).apply {
-            rightMargin = GclTheme.dp(context, -6)
-            bottomMargin = GclTheme.dp(context, -6)
+        // GV1.0.21 修：手柄由 22dp 收到 16dp，少挡小按键的文字
+        box.addView(handle, LayoutParams(GclTheme.dp(context, 16), GclTheme.dp(context, 16), Gravity.END or Gravity.BOTTOM).apply {
+            rightMargin = GclTheme.dp(context, -4)
+            bottomMargin = GclTheme.dp(context, -4)
         })
         box.setOnTouchListener { _, ev -> onItemTouch(item, ev, false) }
         handle.setOnTouchListener { _, ev -> onItemTouch(item, ev, true) }
