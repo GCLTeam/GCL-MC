@@ -99,3 +99,23 @@
 发布包资产 `GCL-GV1.0-arm64-v8a.apk` 已替换为第五批构建（82,254,258 B，SHA256 `1f571f0dbf36268f3d4731c0cccaf2254620aa31c8178e731bd3620efcf13a7b`），`SHA256SUMS.txt` 已同步。
 
 > 下载注意：`ghfile.geekertao.top` 等走 JsDelivr 的镜像会按 URL 缓存旧 APK，替换 Release 资产后需在链接后加 `?v=…` 破缓存或直接走 GitHub。
+
+## 第六批修复（commit c764da1，CI 52932094360 success，2026-12-31，按 S 问卷四项拍板）
+
+| 项 | 内容 | 复验 |
+|---|---|---|
+| 崩溃页「重启游戏」一键重进 | `JVMCrashActivity`：游戏进程崩溃（`isGame=true`）时把当前选中版本 id 经 `EXTRA_AUTO_LAUNCH_VERSION`（`gcl_auto_launch_version`）交给 `SplashActivity` 透传 `MainActivity`；主界面初始化（走开屏自检则自检收尾、未走则 800ms 后）调用 `consumeAutoLaunch()` 直接 `launchVersionById`，不再回主页让人再点继续游戏；启动失败 Toast 报错 | 未复验（云手机被拦，见下） |
+| 键位页拖拽/缩放/保存 | 新增 `GclKeyEditorView` + `GclKeyGeometry`：按 Controller 的 ViewGroup 按键数据以屏幕比例画在画布上，拖动改位置、拖右下角圆点改大小，松手 `controller.saveToDisk()` 写回 `percentageWidth/Height`（reference SCREEN_WIDTH/HEIGHT）；`GclKeysPage` 接入该编辑器并保留下方控制器布局切换列表。新增纯 JVM 回归测试 `GclKeyGeometryTest`，随 CI `Unit tests` 步通过 | 未复验（同上） |
+| 微软 / 外置登录深色 | 新增 `GclLoginDialog`：微软正版（`Accounts.FACTORY_MICROSOFT`）与外置登录（`Accounts.FACTORY_AUTHLIB_INJECTOR`）的账号密码/验证码/进度/错误/多角色选择整套换深色 Dialog（多角色用 `GclCharacterSelector` 深色版）；`GclAccountPage` 接入，不再弹旧 FCL 白底框 | 未复验（同上） |
+| 版本号 | 按 S 选择题拍板：**保持 GV1.0（versionCode 100000）不升**；`tag gv1.0` 未动，只替换 Release 资产 | 已按拍板执行 |
+
+发布包资产 `GCL-GV1.0-arm64-v8a.apk` 已替换为第六批构建（82,269,926 B，SHA256 `3860e6396f9d8a7f24d1ab3ba517f73752b8459a4b47f3ac83764ce39b8df53a`）；`SHA256SUMS.txt`（90 B，sha256 `f86b73441879f94e1702ddf48ab4124b3c8e7df9f8e7a40998a98021408b1985`）已同步；旧资产（旧 APK 与旧 SHA256SUMS.txt）已删。
+
+### 第六批真机复验：未执行（云手机被拦，2026-12-31）
+
+- 旧入口 `https://cg.163.com/run.html?code=mobile&id=1798265896197&inline=1` 打开弹「由于您太久没回来游戏已关闭…请尝试自行重开游戏」，点「确定」回首页，再进同一 URL 仍同样弹窗——旧会话已失效。
+- 从首页「云手机 → 秒玩」重开，两处入口都弹「您的云手机体验资格已到期」（按钮只有「取消」「成为会员」）；按提示点了页面右上角每日签到（今日为连续第 1 天），签到奖励是头像框 2 天 / 开房特权卡 1 张 / 云电脑 4070Ti 15 分钟 / 高配云真机 10 分钟 / 端游 5 分钟，**不含云手机体验资格**；签完再点云手机仍是同一弹窗。签到规则写明体验资格「延长至奖励天数，不可叠加」「体验期超过奖励天数时，不可领取」。
+- 未点任何付费/充值入口，未做实名、未注册新账号。**新包未装机、固定 10 步未执行，本轮没有任何真机通过结论**；真机结论仍停在上一轮「只过 1/3/5，L3 未过」。
+- 留证：`F:\GCL\_docs\v1.8\evidence\云手机GV1.0复验-2026-12-27\云手机GV1.0复验-20261231\`（3 张 PNG 共 968,083 B + `走查记录.md`）。
+
+> 待 S 拍板：账号「用户aaaenAMo8」的云手机体验资格已到期——是等连续签到到发资格那天再复验，还是由 S 决定是否为该账号开通会员后复验；在此之前第六批只能算「已改、已出包、未上真机」。
