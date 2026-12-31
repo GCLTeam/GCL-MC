@@ -404,6 +404,9 @@ private class GclCharacterSelector(private val activity: Activity) : CharacterSe
             val d = Dialog(ctx)
             d.requestWindowFeature(Window.FEATURE_NO_TITLE)
             d.setCancelable(false)
+            // GV1.0.2 修复：去掉默认白色窗口背景，避免圆角四角露白
+            d.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            d.window?.setDimAmount(0.55f)
             val pad = GclTheme.dp(ctx, 20)
             val col = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL

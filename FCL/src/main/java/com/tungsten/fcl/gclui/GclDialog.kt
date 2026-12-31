@@ -3,6 +3,7 @@ package com.tungsten.fcl.gclui
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -42,6 +43,9 @@ object GclDialog {
         val d = Dialog(ctx)
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
         d.setCancelable(true)
+        // GV1.0.2 修复：默认窗口背景是系统白色 9-patch，圆角卡片四角之外会露出白角（模拟器实测截图可见）
+        d.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        d.window?.setDimAmount(0.55f)
         val pad = GclTheme.dp(ctx, 20)
         val col = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL

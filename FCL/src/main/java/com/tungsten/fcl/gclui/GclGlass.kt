@@ -73,12 +73,12 @@ object GclGlass {
         container.clipToOutline = true
         container.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
         container.background = GclTheme.rounded(0x00000000, GclTheme.dp(ctx, radiusDp))
-        val backdrop = ImageView(ctx).apply {
+        val backdrop = GlassLayerImageView(ctx).apply {
             scaleType = ImageView.ScaleType.FIT_XY
             visibility = if (supported()) View.VISIBLE else View.GONE
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        val tint = View(ctx).apply {
+        val tint = GlassLayerView(ctx).apply {
             background = GlassSurfaceDrawable(GclTheme.dp(ctx, radiusDp).toFloat(), ctx.resources.displayMetrics.density)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
@@ -382,4 +382,29 @@ object GclGlass {
 
     private const val SCALE = 0.5f
     private val R_ID_GLASS = 0x7f0b7e01
+
+    /**
+     * GV1.0.2 修复：玻璃面板会往容器里塞两层 MATCH_PARENT 叠层（折射背影 + 高光着色）。
+     * 普通 View/ImageView 在 AT_MOST 测量下会取满可用高度，把 wrap_content 的玻璃容器（如底部启动面板
+     * GclLaunchSheet）撑到整屏高——模拟器实测「该版本尚未安装」面板下方大片空白。
+     * 叠层在测量阶段只认 EXACTLY（＝固定高度容器），其余报 0，不参与撑大容器；
+     * FrameLayout 的第二轮测量会按 MATCH_PARENT 把它们重新量成容器最终大小。
+     */
+    private class GlassLayerView(ctx: Context) : View(ctx) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            setMeasuredDimension(
+                if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) MeasureSpec.getSize(widthMeasureSpec) else 0,
+                if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) MeasureSpec.getSize(heightMeasureSpec) else 0
+            )
+        }
+    }
+
+    private class GlassLayerImageView(ctx: Context) : ImageView(ctx) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            setMeasuredDimension(
+                if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) MeasureSpec.getSize(widthMeasureSpec) else 0,
+                if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) MeasureSpec.getSize(heightMeasureSpec) else 0
+            )
+        }
+    }
 }

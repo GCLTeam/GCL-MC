@@ -29,6 +29,9 @@ class GclMultiplayerPage(activity: MainActivity) : GclPushPage(activity) {
 
     private fun render() {
         col.removeAllViews()
+        // GV1.0.2 修复：removeAllViews 会把 frameWithHeader 插在 index 0 的「状态栏+顶栏」占位一起删掉，
+        // 切换联机方式后内容顶到 y=0 与固定顶栏叠字（模拟器实测 EasyTier 直连页可见）。重建时补回占位。
+        col.addView(View(c), LinearLayout.LayoutParams(1, statusBarH() + GclKit.dp(c, 54)))
         val mode = prefs.getString("mode", "terracotta") ?: "terracotta"
 
         col.addView(GclKit.text(c, "联机方式", 13f, GclTheme.secondary(c)).apply {

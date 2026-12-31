@@ -62,8 +62,10 @@ abstract class GclPushPage(protected val activity: MainActivity) : FrameLayout(a
         col.addView(View(c), 0, LinearLayout.LayoutParams(1, sb + GclKit.dp(c, 54)))
         wrap.addView(scrollPage(col), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val header = pushHeader(title, backText)
-        wrap.addView(header, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclKit.dp(c, 52)).apply {
-            topMargin = sb + GclKit.dp(c, 2)
+        // GV1.0.2 修复：顶栏原来从状态栏下沿开始，滚动内容在状态栏那一条透出半截字；
+        // 现在顶栏黑底从屏幕顶端铺起，内部用 paddingTop 把返回键/标题留在状态栏下方。
+        wrap.addView(header, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, sb + GclKit.dp(c, 54)).apply {
+            topMargin = 0
         })
         return wrap
     }
@@ -77,9 +79,11 @@ abstract class GclPushPage(protected val activity: MainActivity) : FrameLayout(a
      */
     protected fun pushHeader(title: String, backText: String? = "返回"): View {
         val label = if (backText.isNullOrBlank()) null else "返回"
+        val sbTop = statusBarH()
         val wrap = FrameLayout(c).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclKit.dp(c, 52))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, sbTop + GclKit.dp(c, 54))
             setBackgroundColor(Color.BLACK)
+            setPadding(0, sbTop, 0, 0)
         }
         val left = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL

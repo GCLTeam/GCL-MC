@@ -53,8 +53,13 @@ object GclRouter {
             setBackgroundColor(0xD9121214.toInt())
             alpha = 0f
             visibility = View.INVISIBLE
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 50)).apply {
-                topMargin = statusBarH(activity)
+            // GV1.0.2 修复：迷你标题栏原来从状态栏下沿才开始（topMargin=状态栏高），
+            // 滚动内容会从状态栏那一条透出来半截字（模拟器实测首页「继续游玩」被裁成两半）。
+            // 现在整条从屏幕顶端铺起，标题文字仍在状态栏下方那 50dp 内居中。
+            val sbMinibar = statusBarH(activity)
+            setPadding(0, sbMinibar, 0, 0)
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, sbMinibar + dp(activity, 50)).apply {
+                topMargin = 0
             }
         }
         ov.addView(minibar)

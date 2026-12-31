@@ -694,16 +694,22 @@ class SkinRenderer(context: Context) {
     private fun scheduleTextureUpdate(skin: Bitmap?, cape: Bitmap?, slimOverride: Boolean?) {
         Schedulers.androidUIThread().execute {
             try {
-                val normalized = NormalizedSkin(skin)
+                // GV1.0.2 修复：无皮肤位图（新装/未设皮肤/文件缺失）时回退默认 Alex 皮肤。
+                // 原实现把 null 直接交给 NormalizedSkin 构造，texture.getWidth() 空指针直接崩主线程。
+                val useDefault = skin == null
+                val src = skin ?: com.tungsten.fcl.game.TexturesLoader
+                    .getDefaultSkin(com.tungsten.fclcore.auth.yggdrasil.TextureModel.ALEX).image()
+                val normalized = NormalizedSkin(src)
                 val normalizedSkin =
                     if (normalized.isOldFormat) normalized.normalizedTexture else normalized.originalTexture
                 // surface 重建重上传时会按 64x64 布局的 UV 采样，texture 若存原始 64x32 位图会导致渲染错乱
                 texture = arrayOf(normalizedSkin, cape)
                 pendingSkin = normalizedSkin
                 pendingCape = cape
-                pendingSlim = slimOverride ?: normalized.isSlim
+                pendingSlim = slimOverride ?: if (useDefault) true else normalized.isSlim
                 pendingHasUpdate = true
-            } catch (e: InvalidSkinException) {
+            } catch (e: Exception) {
+                // InvalidSkinException 之外（如坏图/解码失败）也不允许把异常抛回主线程
                 e.printStackTrace()
                 Toast.makeText(appContext, "Skin Renderer: $e", Toast.LENGTH_SHORT).show()
             }
