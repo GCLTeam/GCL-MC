@@ -251,6 +251,8 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
             }
             setShadowLayer(6f, 0f, 1f, 0x80000000.toInt())
         }
+        // GV1.0.2：关于页现在由 GclAboutPage 套统一顶栏「关于 GCL」，hero 内原来的「关于」小标题与之重复叠放，隐藏
+        label.visibility = View.GONE
         hero.addView(label)
 
         revealViews.add(heroIcon); revealViews.add(heroTitle); revealViews.add(versionText)

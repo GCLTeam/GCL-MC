@@ -28,10 +28,16 @@ class GclMultiplayerPage(activity: MainActivity) : GclPushPage(activity) {
     }
 
     private fun render() {
+        // GV1.0.2 修复：原来 removeAllViews 连 frameWithHeader 插在 index 0 的「状态栏+顶栏」占位一起删掉，
+        // 切换联机方式后内容顶到 y=0 与固定顶栏叠字；上一版又在每次重建时无条件补一份占位，
+        // 初始渲染变成双份留白（标题栏下空出一大条）。改为：占位打 tag，重建时原地保留 frameWithHeader 那一份，
+        // 只有确实找不到时才补。
+        val spacer = if (col.childCount > 0 && col.getChildAt(0).tag == "gcl_hdr_spacer") col.getChildAt(0) else null
         col.removeAllViews()
-        // GV1.0.2 修复：removeAllViews 会把 frameWithHeader 插在 index 0 的「状态栏+顶栏」占位一起删掉，
-        // 切换联机方式后内容顶到 y=0 与固定顶栏叠字（模拟器实测 EasyTier 直连页可见）。重建时补回占位。
-        col.addView(View(c), LinearLayout.LayoutParams(1, statusBarH() + GclKit.dp(c, 54)))
+        if (spacer != null) col.addView(spacer) else col.addView(
+            View(c).apply { tag = "gcl_hdr_spacer" },
+            LinearLayout.LayoutParams(1, statusBarH() + GclKit.dp(c, 54))
+        )
         val mode = prefs.getString("mode", "terracotta") ?: "terracotta"
 
         col.addView(GclKit.text(c, "联机方式", 13f, GclTheme.secondary(c)).apply {

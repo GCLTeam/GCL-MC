@@ -59,7 +59,13 @@ abstract class GclPushPage(protected val activity: MainActivity) : FrameLayout(a
     protected fun frameWithHeader(title: String, backText: String?, col: LinearLayout): View {
         val wrap = FrameLayout(c)
         val sb = statusBarH()
-        col.addView(View(c), 0, LinearLayout.LayoutParams(1, sb + GclKit.dp(c, 54)))
+        // 占位打 tag「gcl_hdr_spacer」：col 最前面已有同类占位（如联机页先 render 再调本函数）就只校准高度，不重复插入
+        val exist = if (col.childCount > 0 && col.getChildAt(0).tag == "gcl_hdr_spacer") col.getChildAt(0) else null
+        if (exist != null) {
+            exist.layoutParams = LinearLayout.LayoutParams(1, sb + GclKit.dp(c, 54))
+        } else {
+            col.addView(View(c).apply { tag = "gcl_hdr_spacer" }, 0, LinearLayout.LayoutParams(1, sb + GclKit.dp(c, 54)))
+        }
         wrap.addView(scrollPage(col), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val header = pushHeader(title, backText)
         // GV1.0.2 修复：顶栏原来从状态栏下沿开始，滚动内容在状态栏那一条透出半截字；
