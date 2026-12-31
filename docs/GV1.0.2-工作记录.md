@@ -142,3 +142,9 @@
 - `manage` 跳转下载复测：计划用 `am start --ez open_download_panel true` 投递，实际被系统拒绝（`Permission Denial: ... MainActivity not exported from uid 10056`），应用正常重启后首页、五标签、下载页均正常（`30_relaunch.png`）。未覆盖：`manage` 各页跳转下载（需已装版本/模组数据从 UI 触发）。
 - 最终 Release `gv1.0.21`（id 505919321，published_at 2026-12-31T23:06:56Z）资产：`GCL-GV1.0.21-arm64-v8a.apk` 82,113,837 B（78.3 MiB）SHA-256 `b9b73712aa938b301cc7eda54aa55fd54d12468c3b6ea8ad3d8b6a38f7e6fb6d`；`GCL-website-gv1.0.21.zip` 578,328 B；`SHA256SUMS.txt` 93 B（sha256 `5e5c185dbe26eee60abb4c8ff3ea93aea27a495b4073dfda966801e9f9975768`）。x86_64 测试包 `/tmp/art21g/GCL-MAIN-x86_64.apk` 83,206,568 B sha256 `dd6e29054243b6cc9bdd511c77f9aabd9c3017c42335a8d06d859c6ebecd7b1f`，镜像 `https://aka.doubaocdn.com/s/l4l6tBSKPI`。
 - 官网（gh-pages 与 `website/`）：下载面板大小改 82,113,837 字节、SHA-256 改 b9b73712…fb6d；更新日志 GV1.0.21 条补键位拖拽与三项修复；功能表「键位与存档」补可拖拽改位置与大小。官网 zip 从 `repo/website/` 重打（不含 `.git`，578,251 B，sha256 `9fe459a1a8f9d16b3abc2a2529f93aefa9420c555f42c378accbfcf83cfbba6f`），替换 Release 资产（新 id 980752070）；Release 正文同步为 `docs/releases/gv1.0.21.md` 最新内容；gh-pages 提交 `fa38ab0`、main 提交 `104332a`。
+
+## GV1.0.21 下载入口界面级复测（2027-01-01 07:40 CST）
+
+- 为触发「已装版本」界面路径，在模拟器 `/sdcard/FCL/.minecraft/versions/26.4.1/` 放入最小版本清单 `26.4.1.json`（id 26.4.1、release）与空 `26.4.1.jar`，重启后「版本」页 26.4.1 显示「已安装」，点进版本详情页（启动游戏 / 版本设置 / 模组管理 / 资源包 / 光影 / 存档 均正常，`34_ver.png`）；再放入一个最小 `TestPack.zip` 资源包，资源包页列 1 项正常（`38_rp.png`）。复测后已删除构造数据。
+- 实际入口复测：首页右下悬浮圆形搜索钮 → 底栏「下载」高亮并进入 GCL 下载页（模组/整合包/资源包/光影四卡与导入整合包均在，`37_searchbtn.png`），通过。
+- 旧 `manage` 各页跳转调用点（`ModListPage.java`、`LocalModListAdapter.kt`、`ResourcePackListPage.kt`、`ShaderPackListPage.kt`）对应的旧 FCL 页面在 GV1.0.21 的界面里已不可达：版本详情页进的是 GCL 模组页（空态，无跳转按钮）与 GCL 资源包页（无下载按钮）；`MainActivity` 的 `open_download_panel` extra 需从通知栏 PendingIntent 触发（下载任务结束点通知），模拟器无外网下载任务，未触发。记录为「入口可测部分已通过，旧 manage 页面路径已随旧界面下线不可达」。
