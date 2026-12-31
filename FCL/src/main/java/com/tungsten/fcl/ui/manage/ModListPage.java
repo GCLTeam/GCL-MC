@@ -26,7 +26,6 @@ import com.tungsten.fcl.game.FCLGameRepository;
 import com.tungsten.fcl.setting.Profile;
 import com.tungsten.fcl.ui.TaskDialog;
 import com.tungsten.fcl.ui.UIManager;
-import com.tungsten.fcl.ui.download.DownloadUI;
 import com.tungsten.fcl.addon.AddonProjectInfoRegistry;
 import com.tungsten.fclcore.mod.ModProjectInfo;
 import com.tungsten.fcl.util.TaskCancellationAction;
@@ -647,9 +646,8 @@ public class ModListPage extends FCLPage implements ManageUI.VersionLoadable, Vi
     }
 
     public void download() {
-        MainActivity.getInstance().refreshMenuView(null);
-        MainActivity.getInstance().binding.download.setSelected(true);
-        UIManager.getInstance().getDownloadUI().showDownloadPage(DownloadUI.PAGE_ID_DOWNLOAD_MOD);
+        // GV1.0.21：旧 FCL 下载页已删，统一跳到 GCL 底栏「下载」页
+        MainActivity.getInstance().openDownloadPanel();
     }
 
     public void rollback(LocalModFile from, LocalModFile to) {

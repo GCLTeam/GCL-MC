@@ -14,7 +14,6 @@ import com.mio.ui.adapter.ViewHolder
 import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.MainActivity
 import com.tungsten.fcl.databinding.ItemLocalModBinding
-import com.tungsten.fcl.ui.download.DownloadUI
 import com.tungsten.fcl.ui.manage.ModListPage.ModInfoObject
 import com.tungsten.fclcore.fakefx.beans.Observable
 import com.tungsten.fclcore.fakefx.beans.property.ListProperty
@@ -342,10 +341,8 @@ class LocalModListAdapter(
         }
         binding.jump.visibility = View.GONE
         binding.jump.setOnClickListener {
-            val uiManager = MainActivity.getInstance().uiManager
-            MainActivity.getInstance().binding.download.isSelected = true
-            uiManager.downloadUI.showDownloadPage(DownloadUI.PAGE_ID_DOWNLOAD_MOD)
-            uiManager.downloadUI.downloadPage.jumpToModPage(modInfoObject.remoteMod)
+            // GV1.0.21：旧 FCL 下载页已删，统一跳到 GCL 底栏「下载」页
+            MainActivity.getInstance().openDownloadPanel()
         }
 
         drawable.setTint(ThemeEngine.getInstance().getTheme().getColor())

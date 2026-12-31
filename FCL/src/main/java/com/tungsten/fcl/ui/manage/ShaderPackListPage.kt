@@ -13,7 +13,6 @@ import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.MainActivity
 import com.tungsten.fcl.databinding.PageManageShaderPackBinding
 import com.tungsten.fcl.setting.Profile
-import com.tungsten.fcl.ui.download.DownloadUI
 import com.tungsten.fcl.ui.manage.ManageUI.VersionLoadable
 import com.tungsten.fclcore.task.Task
 import com.tungsten.fcllibrary.component.dialog.EditDialog
@@ -91,10 +90,8 @@ class ShaderPackListPage(context: Context?, id: Int) :
 
     /** 跳转到下载页的光影 tab */
     private fun download() {
-        val main = MainActivity.getInstance()
-        main.refreshMenuView(null)
-        main.binding.download.isSelected = true
-        main.uiManager.downloadUI.showDownloadPage(DownloadUI.PAGE_ID_DOWNLOAD_SHADER_PACK)
+        // GV1.0.21：旧 FCL 下载页已删，统一跳到 GCL 底栏「下载」页
+        MainActivity.getInstance().openDownloadPanel()
     }
 
     fun refresh() {

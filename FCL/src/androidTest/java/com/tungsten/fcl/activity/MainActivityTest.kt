@@ -118,7 +118,6 @@ class MainActivityTest {
                 val ui = activity.uiManager
                 assertNotNull(ui.mainUI)
                 assertNotNull(ui.manageUI)
-                assertNotNull(ui.downloadUI)
                 assertNotNull(ui.controllerUI)
                 assertNotNull(ui.multiplayerUI)
                 assertNotNull(ui.settingUI)

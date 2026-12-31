@@ -1,6 +1,6 @@
 package com.tungsten.fcl.ui.manage;
 
-import static com.tungsten.fcl.ui.download.version.VersionInstallInfoPage.alertFailureMessage;
+import com.tungsten.fcl.util.InstallFailureDialog;
 
 import android.content.Context;
 import android.view.View;
@@ -108,21 +108,14 @@ public class InstallerListPage extends FCLPage implements ManageUI.VersionLoadab
                 installerItem.upgradable.set(libraryConfigurable);
                 installerItem.installable.set(true);
                 installerItem.action.set(() -> {
-                    com.tungsten.fcl.ui.download.version.InstallerListPage page = new com.tungsten.fcl.ui.download.version.InstallerListPage(getContext(), FCLPage.PAGE_ID_TEMP, gameVersion, libraryId, remoteVersion -> {
-                        if (libraryVersion == null) {
-                            finish(profile, remoteVersion);
-                        } else {
-                            FCLAlertDialog.Builder builder = new FCLAlertDialog.Builder(getContext());
-                            builder.setCancelable(false);
-                            builder.setAlertLevel(FCLAlertDialog.AlertLevel.INFO);
-                            builder.setTitle(getContext().getString(R.string.install_change_version));
-                            builder.setMessage(getContext().getString(R.string.install_change_version_confirm, AndroidUtilKt.getLocalizedText(getContext(), "install_installer_" + libraryId), libraryVersion, remoteVersion.getSelfVersion()));
-                            builder.setPositiveButton(() -> finish(profile, remoteVersion));
-                            builder.setNegativeButton(null);
-                            builder.create().show();
-                        }
-                    });
-                    UIManager.getInstance().getManageUI().showTempPage(page);
+                    // GV1.0.21：旧 FCL 下载页（含其加载器选择页）已删；往已有实例加/换加载器改由 GCL 安装页完成
+                    FCLAlertDialog.Builder builder = new FCLAlertDialog.Builder(getContext());
+                    builder.setCancelable(false);
+                    builder.setAlertLevel(FCLAlertDialog.AlertLevel.INFO);
+                    builder.setTitle(getContext().getString(R.string.install_change_version));
+                    builder.setMessage("旧版加载器选择页已下线。请回到「版本」页，点该版本重新安装，在 GCL 安装页里选择要安装或更换的加载器。");
+                    builder.setNegativeButton(getContext().getString(com.tungsten.fcl.R.string.dialog_positive), null);
+                    builder.create().show();
                 });
                 boolean removable = !LibraryAnalyzer.LibraryType.MINECRAFT.getPatchId().equals(libraryId) && libraryConfigurable;
                 installerItem.removable.set(removable);
@@ -167,7 +160,7 @@ public class InstallerListPage extends FCLPage implements ManageUI.VersionLoadab
                     } else {
                         if (executor.getException() == null)
                             return;
-                        alertFailureMessage(getContext(), executor.getException(), () -> {
+                        InstallFailureDialog.alertFailureMessage(getContext(), executor.getException(), () -> {
                         });
                     }
                     loadVersion(InstallerListPage.this.profile, InstallerListPage.this.versionId);
@@ -243,7 +236,7 @@ public class InstallerListPage extends FCLPage implements ManageUI.VersionLoadab
                         } else {
                             if (executor.getException() == null)
                                 return;
-                            alertFailureMessage(getContext(), executor.getException(), () -> {
+                            InstallFailureDialog.alertFailureMessage(getContext(), executor.getException(), () -> {
                             });
                         }
                         loadVersion(InstallerListPage.this.profile, InstallerListPage.this.versionId);

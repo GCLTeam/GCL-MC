@@ -1880,11 +1880,11 @@
     <string name="gcl_about_stats_renderers">Renderers</string>
     <string name="gcl_about_stats_platforms">Build</string>
     <string name="gcl_about_stats_platforms_value">Android · Windows</string>
-    <string name="gcl_about_whats_new">Changes in GV1.0.2</string>
-    <string name="gcl_about_new_1">The bottom bar now has five tabs: Game / Versions / Downloads / Multiplayer / Me, and Downloads is a standalone page searching both Modrinth and CurseForge.</string>
-    <string name="gcl_about_new_2">Look &amp; Textures now has a 3D preview card with six animations and 3D painting to draw skins and capes directly on the model.</string>
-    <string name="gcl_about_new_3">The home hero image is customizable and cards tilt with gravity; the official site got a dark keynote-style redesign.</string>
-    <string name="gcl_about_new_4">The user agreement page and storage permission dialogs now use the dark GCL look; fixed the first-open crash on the look page, dialog corner artifacts and overlapping headers.</string>
+    <string name="gcl_about_whats_new">Changes in GV1.0.21</string>
+    <string name="gcl_about_new_1">Look &amp; Textures → 3D Painting: skin and cape models now show a per-pixel grid on the surface — dark grey lines on a blank template, still visible after painting.</string>
+    <string name="gcl_about_new_2">The grid is drawn on the model surface only; tap, drag and undo/redo keep working, and the 3D preview on the Look page has no grid.</string>
+    <string name="gcl_about_new_3">Removed the legacy FCL download pages; old entry points now go to GCL’s own pages and progress dialogs.</string>
+    <string name="gcl_about_new_4">Small patches keep the previous version number with an appended digit (GV1.0.2 → GV1.0.21) instead of opening a new minor version.</string>
     <string name="gcl_about_project">Project</string>
     <string name="gcl_about_github">GCL on GitHub</string>
     <string name="gcl_about_website">Website</string>

@@ -16,8 +16,6 @@ import com.tungsten.fcl.setting.Profile;
 import com.tungsten.fcl.setting.Profiles;
 import com.tungsten.fcl.ui.TaskDialog;
 import com.tungsten.fcl.ui.UIManager;
-import com.tungsten.fcl.ui.download.modpack.LocalModpackPage;
-import com.tungsten.fcl.ui.download.modpack.ModpackSelectionPage;
 import com.tungsten.fcl.ui.manage.ModpackTypeSelectionPage;
 import com.tungsten.fcl.util.TaskCancellationAction;
 import com.tungsten.fclcore.auth.Account;
@@ -49,8 +47,13 @@ public class Versions {
     public static void importModpack(Context context) {
         Profile profile = Profiles.getSelectedProfile();
         if (profile.getRepository().isLoaded()) {
-            ModpackSelectionPage page = new ModpackSelectionPage(context, FCLPage.PAGE_ID_TEMP, profile, null);
-            UIManager.getInstance().getDownloadUI().showTempPage(page);
+            // GV1.0.21：旧 FCL 整合包选择页随下载页一并删除，改走 GCL 自己的文件选择与进度框安装
+            MainActivity main = MainActivity.getInstance();
+            if (main != null) {
+                main.pickModpackFile();
+            } else {
+                Toast.makeText(context, R.string.version_loading, Toast.LENGTH_SHORT).show();
+            }
         } else {
             Toast.makeText(context, R.string.version_loading, Toast.LENGTH_SHORT).show();
         }
@@ -100,10 +103,13 @@ public class Versions {
 
     /** 打开已下载整合包的安装页 */
     private static void installDownloadedModpack(Context context, Profile profile, File modpack) {
-        LocalModpackPage page = new LocalModpackPage(context, FCLPage.PAGE_ID_TEMP, profile, null, modpack);
-        // 切换到下载 UI，让安装页显示在前台
-        UIManager.getInstance().switchUI(UIManager.getInstance().getDownloadUI());
-        UIManager.getInstance().getDownloadUI().showTempPage(page);
+        // GV1.0.21：旧 FCL 本地整合包安装页已删，交给 GCL 进度框安装
+        MainActivity main = MainActivity.getInstance();
+        if (main != null) {
+            main.installDownloadedModpackFile(modpack, modpack.getName());
+        } else {
+            Toast.makeText(context, R.string.version_loading, Toast.LENGTH_SHORT).show();
+        }
     }
 
     public static void deleteVersion(Context context, Profile profile, String version) {
@@ -212,8 +218,14 @@ public class Versions {
     }
 
     public static void updateVersion(Context context, Profile profile, String version) {
-        ModpackSelectionPage page = new ModpackSelectionPage(context, FCLPage.PAGE_ID_TEMP, profile, version);
-        UIManager.getInstance().getManageUI().showTempPage(page);
+        // GV1.0.21：旧 FCL 整合包更新页（本地/远程二选一）已随下载页一并删除；改为明确提示
+        FCLAlertDialog.Builder builder = new FCLAlertDialog.Builder(context);
+        builder.setCancelable(false);
+        builder.setAlertLevel(FCLAlertDialog.AlertLevel.INFO);
+        builder.setTitle(context.getString(R.string.install_change_version));
+        builder.setMessage("旧版整合包更新页已下线。要更新整合包，请到「下载」页搜到同名整合包重新导入，或到「我的 → 下载任务」查看已下载的整合包。");
+        builder.setNegativeButton(context.getString(com.tungsten.fcl.R.string.dialog_positive), null);
+        builder.create().show();
     }
 
     public static void updateGameAssets(Context context, Profile profile, String version) {

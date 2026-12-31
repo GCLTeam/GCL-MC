@@ -1,101 +1,29 @@
-package com.tungsten.fcl.ui.download.modpack;
+package com.tungsten.fcl.util;
 
 import android.content.Context;
-
-import androidx.appcompat.app.AppCompatDialog;
 
 import com.tungsten.fcl.R;
 import com.tungsten.fcl.game.ManuallyCreatedModpackException;
 import com.tungsten.fcl.game.ModpackHelper;
 import com.tungsten.fcl.setting.Profile;
-import com.tungsten.fcl.ui.TaskDialog;
-import com.tungsten.fcl.ui.UIManager;
-import com.tungsten.fcl.ui.download.version.VersionInstallInfoPage;
-import com.tungsten.fcl.util.TaskCancellationAction;
 import com.tungsten.fclcore.mod.MismatchedModpackTypeException;
 import com.tungsten.fclcore.mod.Modpack;
-import com.tungsten.fclcore.mod.ModpackCompletionException;
 import com.tungsten.fclcore.mod.UnsupportedModpackException;
 import com.tungsten.fclcore.mod.server.ServerModpackManifest;
 import com.tungsten.fclcore.task.Schedulers;
 import com.tungsten.fclcore.task.Task;
-import com.tungsten.fclcore.task.TaskExecutor;
-import com.tungsten.fclcore.task.TaskListener;
 import com.tungsten.fcllibrary.component.dialog.FCLAlertDialog;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.charset.Charset;
 
-public class ModpackInstaller {
-
-    public static void installModpack(Context context, Task<?> task, boolean update) {
-        TaskDialog pane = new TaskDialog(context, new TaskCancellationAction(AppCompatDialog::dismiss));
-        pane.setTitle(context.getString(R.string.install_modpack));
-        Schedulers.androidUIThread().execute(() -> {
-            TaskExecutor executor = task.executor(new TaskListener() {
-                @Override
-                public void onStop(boolean success, TaskExecutor executor) {
-                    Schedulers.androidUIThread().execute(() -> {
-                        if (success) {
-                            FCLAlertDialog.Builder builder1 = new FCLAlertDialog.Builder(context);
-                            builder1.setAlertLevel(FCLAlertDialog.AlertLevel.INFO);
-                            builder1.setCancelable(false);
-                            builder1.setMessage(context.getString(R.string.install_success));
-                            builder1.setNegativeButton(context.getString(com.tungsten.fcl.R.string.dialog_positive), () -> {
-                                if (update) {
-                                    UIManager.getInstance().getManageUI().dismissCurrentTempPage();
-                                } else {
-                                    UIManager.getInstance().getDownloadUI().dismissCurrentTempPage();
-                                }
-                            });
-                            builder1.create().show();
-                        } else {
-                            if (executor.getException() == null)
-                                return;
-                            if (executor.getException() instanceof ModpackCompletionException) {
-                                if (executor.getException().getCause() instanceof FileNotFoundException) {
-                                    FCLAlertDialog.Builder builder1 = new FCLAlertDialog.Builder(context);
-                                    builder1.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT);
-                                    builder1.setCancelable(false);
-                                    builder1.setTitle(context.getString(R.string.install_failed));
-                                    builder1.setMessage(context.getString(R.string.modpack_type_curse_not_found));
-                                    builder1.setNegativeButton(context.getString(com.tungsten.fcl.R.string.dialog_positive), () -> {
-                                        if (update) {
-                                            UIManager.getInstance().getManageUI().dismissCurrentTempPage();
-                                        } else {
-                                            UIManager.getInstance().getDownloadUI().dismissCurrentTempPage();
-                                        }
-                                    });
-                                    builder1.create().show();
-                                } else {
-                                    FCLAlertDialog.Builder builder1 = new FCLAlertDialog.Builder(context);
-                                    builder1.setAlertLevel(FCLAlertDialog.AlertLevel.INFO);
-                                    builder1.setCancelable(false);
-                                    builder1.setMessage(context.getString(R.string.install_success));
-                                    builder1.setNegativeButton(context.getString(com.tungsten.fcl.R.string.dialog_positive), () -> {
-                                        if (update) {
-                                            UIManager.getInstance().getManageUI().dismissCurrentTempPage();
-                                        } else {
-                                            UIManager.getInstance().getDownloadUI().dismissCurrentTempPage();
-                                        }
-                                    });
-                                    builder1.create().show();
-                                }
-                            } else {
-                                VersionInstallInfoPage.alertFailureMessage(context, executor.getException(), () -> {
-                                });
-                            }
-                        }
-
-                    });
-                }
-            });
-            pane.setExecutor(executor);
-            pane.show();
-            executor.start();
-        });
+/**
+ * 整合包安装任务构造（原 ui/download/modpack/ModpackInstaller 中的纯任务部分，2027-01-01 旧下载页清理时移出）。
+ * 只负责拼装 fclcore 的安装 Task，不带任何旧 FCL 界面引用；进度与结果由调用方（MainActivity 的 GCL 进度框）处理。
+ */
+public final class ModpackTaskFactory {
+    private ModpackTaskFactory() {
     }
 
     public static Task<?> getModpackInstallTask(Profile profile, File selected, String name, Charset charset) {

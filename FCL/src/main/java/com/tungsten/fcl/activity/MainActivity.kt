@@ -42,7 +42,6 @@ import com.tungsten.fcl.setting.Controllers
 import com.tungsten.fcl.setting.Profile
 import com.tungsten.fcl.setting.Profiles
 import com.tungsten.fcl.ui.UIManager
-import com.tungsten.fcl.ui.download.common.DownloadSearchViewModel
 import com.tungsten.fcl.ui.version.VersionListViewModel
 import com.tungsten.fcl.ui.version.Versions
 import com.tungsten.fcl.util.LegalAgreement
@@ -276,9 +275,9 @@ class MainActivity : FCLActivity() {
             uiManager.pageSelectedListener = { position ->
                 val tab = when (position) {
                     0 -> TAB_HOME
-                    7 -> TAB_VERSIONS
-                    8 -> TAB_DOWNLOAD
-                    9 -> TAB_ME
+                    6 -> TAB_VERSIONS
+                    7 -> TAB_DOWNLOAD
+                    8 -> TAB_ME
                     else -> -1
                 }
                 binding.tabBar.setSelected(tab)
@@ -673,9 +672,6 @@ class MainActivity : FCLActivity() {
     override fun onDestroy() {
         super.onDestroy()
         ThemeEngine.getInstance().removeRefreshListener(themeRefreshListener)
-        if (isChangingConfigurations) {
-            ViewModelProvider(this).get(DownloadSearchViewModel::class.java).releaseAdapters()
-        }
         if (shouldPlayVideo()) {
             mediaPlayer = null
             binding.videoView.stopPlayback()
@@ -759,6 +755,9 @@ class MainActivity : FCLActivity() {
      * 「下载页导入整合包」与「外部文件用 GCL 打开」两条入口都落到这里，不再进旧 FCL 下载页 / 临时页。
      * [file] 为缓存目录里的整合包副本，安装结束（成功或失败）后删除；[display] 为展示名（决定默认实例名）。
      */
+    /** GV1.0.21：旧 FCL 版本页「安装已下载整合包」入口，统一落到 GCL 进度框 */
+    fun installDownloadedModpackFile(file: java.io.File, display: String) = installModpackFile(file, display)
+
     private fun installModpackFile(file: java.io.File, display: String) {
         val profile = com.tungsten.fcl.setting.Profiles.getSelectedProfile()
         if (profile == null) {
@@ -775,10 +774,10 @@ class MainActivity : FCLActivity() {
                 val charset = com.tungsten.fclcore.util.io.CompressingUtils.findSuitableEncoding(path)
                 val task: com.tungsten.fclcore.task.Task<*>? = try {
                     val manifest = com.tungsten.fcl.game.ModpackHelper.readModpackManifest(path, charset)
-                    com.tungsten.fcl.ui.download.modpack.ModpackInstaller.getModpackInstallTask(this@MainActivity, profile, file, manifest, nameFinal)
+                    com.tungsten.fcl.util.ModpackTaskFactory.getModpackInstallTask(this@MainActivity, profile, file, manifest, nameFinal)
                 } catch (m: com.tungsten.fcl.game.ManuallyCreatedModpackException) {
                     // 用户自制的「手动整合包」：压缩包里带 .minecraft 或 versions 目录
-                    com.tungsten.fcl.ui.download.modpack.ModpackInstaller.getModpackInstallTask(profile, file, nameFinal, charset)
+                    com.tungsten.fcl.util.ModpackTaskFactory.getModpackInstallTask(profile, file, nameFinal, charset)
                 } catch (u: com.tungsten.fclcore.mod.UnsupportedModpackException) {
                     runOnUiThread {
                         runCatching { file.delete() }

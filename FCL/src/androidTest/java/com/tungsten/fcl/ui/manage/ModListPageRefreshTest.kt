@@ -111,7 +111,7 @@ class ModListPageRefreshTest {
             assertTrue("首次进入应完成至少一次扫描", firstCount >= 1)
 
             // 切到下载页再切回（模拟"重新进入模组管理页"）
-            onMain { uiManager.switchUI(uiManager.downloadUI) }
+            onMain { uiManager.switchUI(uiManager.mainUI) }
             SystemClock.sleep(1500)
             val second = openModTab(uiManager)
 
@@ -128,7 +128,7 @@ class ModListPageRefreshTest {
             val first = openModTab(uiManager)
             // 先快照计数：second 与 first 可能是同一实例，断言里现取会自己和自己比
             val beforeCount = first.scanCount
-            onMain { uiManager.switchUI(uiManager.downloadUI) }
+            onMain { uiManager.switchUI(uiManager.mainUI) }
             SystemClock.sleep(1500)
 
             // 模拟下载模组落盘：离开期间 tick 前进
