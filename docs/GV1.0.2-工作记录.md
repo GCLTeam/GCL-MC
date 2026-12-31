@@ -76,4 +76,6 @@
 - 选图取舍：下载页（模拟器无外网，热门榜拉取中、下方大片空白）与多人游戏页（内容仅占顶部 1/4）不放进产品页，正文以文字说明；`联机` 段改为纯文字两栏。官网实际用图 6 张：home / look / paint / versions / me / about。
 - 新版页面（gh-pages 提交 `0bcebf1`）：白底 Apple 风；固定半透明毛玻璃顶栏（GCL 标 + 外观/版本/联机/规格/更新日志 + 下载 GV1.0.2）；Hero 巨字 GCL + 副标 + 蓝色文字链接 CTA + 真机框装竖屏首页；分节 外观与贴图（两机：外观 + 3D 绘画）/ 版本与下载（版本页单机 + 选版本/找模组两栏）/ 联机（文字两栏）/ 我的（我的 + 关于两机）/ 技术规格（dl 行，含 SHA-256 全值）/ 下载（黑色胶囊按钮 + ghproxy.net、gh-proxy.com 镜像 + SHA256SUMS.txt + Releases）/ GV1.0.2 更新内容（6 条）/ 极简页脚。无滚动渐显、无统计条、无绿色光晕。
 - 渲染校验：vm 上 Playwright + `/usr/local/bin/chromium` 1440 宽与 390 宽全页截图逐段核对，修正两处（外观段两机并排+文字下置两栏；去掉图片懒加载导致整页截图空白）。
-- 同步：gh-pages `0bcebf1` 已推送；仓库 `website/index.html` 与 `website/shots/`（6 张）同步同内容并提交 main。Release 内 `GCL-website-gv1.0.2.zip` 仍为 `00adbee` 时打包的旧版网站（要更新须重打 tag 触发 CI，代码未变，待定）。
+- 同步：gh-pages `0bcebf1` 已推送；仓库 `website/index.html` 与 `website/shots/`（6 张）同步同内容，提交 main `c1219cb`（含本记录）。
+- Release `gv1.0.2` 网站资产更新（2027-01-01 04:24 CST，直接替换资产、不重跑 CI）：旧 `GCL-website-gv1.0.2.zip`（979619214）已删，新资产 id 980055126，463,679 B，SHA-256 `d6847c36f89b7e372916e1a66cc9ac5c138707598cc88c54adca231f142c01fa`（含新版 index.html 与 6 张竖屏截图）；APK 与 SHA256SUMS.txt 未动；Release updated_at 2026-12-31T20:24:33Z（=04:24 CST）。
+- 线上复核：gclteam.github.io/GCL-MC/ 200、标题与正文为新版，7 张图（icon + 6 截图）naturalWidth 660×1173 全部加载成功，shots/*.jpg 与 site.webmanifest 200。
