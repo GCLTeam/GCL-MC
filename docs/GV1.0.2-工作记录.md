@@ -99,4 +99,4 @@
 - 口径：网格修复与 GV1.0.3 均未发布，全站不提，版本、截图、功能均按 GV1.0.2 已发布事实。
 - 提交：gh-pages f07e1cb；repo website 同步 02fd541；Release gv1.0.2 的 GCL-website-gv1.0.2.zip 资产换新（旧 980079657 删，新 980162051，453,193 B，sha256 b6274697845614235a2cd14a8f5245c8035d5afc32eb7f458b7dfd2812781a6f）。
 - 核对：Playwright 1440 宽全页高 3778px、390 宽 5314px；线上首页只含 GV1.0.2 字样；ghproxy.net 镜像 206 可下。
-- 另：site_gv102/patches/patch.json 停留在 2026-12-20 签名，repo/website 的是 2026-12-26 签名，两处不一致，本次未动，待查。
+- 另（2027-01-01 05:10 CST 查清并修正）：两处 patch.json 不一致，gh-pages 上的（issued_at 2026-12-26T16:52:31+08:00）用公钥 gcl-patch-ed25519.pub 验签通过；repo/website 里的（issued_at 2026-12-20T09:14:11+08:00）验签失败——是 gh-pages 提交 efc3f71「重签补丁清单」只改了一个分支。已把通过验签的那份同步进 repo/website 并提交。
