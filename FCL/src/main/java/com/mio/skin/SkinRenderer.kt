@@ -736,9 +736,11 @@ class SkinRenderer(context: Context) {
             return
         }
         pendingHasUpdate = false
+        android.util.Log.w("GCLPICK", "consumePendingUpdate skin=${pendingSkin != null} slim=${pendingSlim} px23_26=${pendingSkin?.let { Integer.toHexString(it.getPixel(23.coerceIn(0, it.width - 1), 26.coerceIn(0, it.height - 1))) }} oldId=$skinTextureId")
         model.setSlim(pendingSlim)
         pendingSkin?.let {
             skinTextureId = uploadTexture(skinTextureId, it)
+            android.util.Log.w("GCLPICK", "uploaded id=$skinTextureId px23_26=${Integer.toHexString(it.getPixel(23.coerceIn(0, it.width - 1), 26.coerceIn(0, it.height - 1)))}")
             // 用皮肤像素重建体素化第二层（3D 皮肤层开启时的实心渲染网格）
             if (overlayEnabled) {
                 val pixels = IntArray(it.width * it.height)

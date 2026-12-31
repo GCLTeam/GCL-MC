@@ -472,6 +472,7 @@ class GclPaintActivity : Activity() {
             val xx = x + dx; val yy = y + dy
             if (xx in 0 until bmp.width && yy in 0 until bmp.height) bmp.setPixel(xx, yy, c)
         }
+        android.util.Log.w("GCLPICK", "applyAt($x,$y) c=${Integer.toHexString(c)} now=${Integer.toHexString(bmp.getPixel(x, y))} mut=${bmp.isMutable} cfg=${bmp.config} size=${bmp.width}x${bmp.height}")
         pushPreview()
     }
 
@@ -481,6 +482,7 @@ class GclPaintActivity : Activity() {
         val now = System.currentTimeMillis()
         if (!force && now - lastPreviewPush < 16) return
         lastPreviewPush = now
+        android.util.Log.w("GCLPICK", "pushPreview force=$force renderer=${renderer != null}")
         renderer?.let { r ->
             if (type == LookType.CAPE) r.paintUpdate(null, bmp, slim) else r.paintUpdate(bmp, capePreview, slim)
         }
