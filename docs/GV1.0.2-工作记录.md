@@ -57,3 +57,14 @@
 - GV1.0.3 首项：「版本选择」跳官网改为直接下载；GV1.0.3 全范围测试 GV1.0.2 至少 5 小时。
 - 官网手机竖屏截图未补（capability B5），官网暂用桌面截图。
 - 底栏第 5 标签名「联机」待用户确认。
+
+## 终版发版记录（2027-01-01 02:37 CST）
+- 终版提交：`bd6f81a`（main：c48ad76 发布说明/工作记录回写 → bd6f81a 仓库 website 目录同步为 gh-pages 现行官网 + 实测截图 shots/*.jpg）。
+- tag `gv1.0.2` 强制重指 `bd6f81a`（标签对象 3d88d00），CI run 53017255510 success（arm64 发布构建；此前 c48ad76 的 run 53016992799 已取消避免并发写 Release）。
+- Release `gv1.0.2`（id 505534927）资产已更新：
+  - `GCL-GV1.0.2-arm64-v8a.apk` 82,321,262 B，SHA-256 `a38e7bdb6f59880ad4358908646b0d2c1d976085947b237f74d31527caf6d3f2`；
+  - `SHA256SUMS.txt` 92 B（同上）；
+  - `GCL-website-gv1.0.2.zip` 329,446 B（26 文件，含 shots 5 张新截图）；
+  - 发布说明正文 = docs/releases/gv1.0.2.md（发布日期 2027-01-01，已删「已知未完成」）。
+- 官网 gh-pages：提交 `00adbee`（五张截图换本机模拟器实测新图，改为仓库内相对路径 shots/*.jpg），线上 gclteam.github.io/GCL-MC/ 200，shots/home.jpg、shots/look.jpg 200。
+- 模拟器验证包：8d0e871 与终版 bd6f81a 代码差异仅文档与 website 目录，运行时代码一致（终版含 8d0e871 全部修复）。
