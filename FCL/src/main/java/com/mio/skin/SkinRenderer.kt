@@ -393,9 +393,15 @@ class SkinRenderer(context: Context) {
         val w = pickFboW; val h = pickFboH
         val px = (((req.nx + 1f) * 0.5f) * w).toInt().coerceIn(0, w - 1)
         val py = (((req.ny + 1f) * 0.5f) * h).toInt().coerceIn(0, h - 1)
-        val buf = ByteArray(4)
-        val bb = java.nio.ByteBuffer.wrap(buf)
+        // GLES20.glReadPixels 的 Buffer 参数必须是 native-order 直接缓冲区：
+        // 旧实现用 ByteBuffer.wrap(ByteArray) 堆缓冲区，JNI 每帧抛 IllegalArgumentException 被渲染循环吞掉，
+        // 回调恒为 -1 → 3D 绘画在模型上怎么也涂不上色（模拟器实测暴露）。
+        val bb = java.nio.ByteBuffer.allocateDirect(4).order(java.nio.ByteOrder.nativeOrder())
+        bb.position(0)
         GLES20.glReadPixels(px, py, 1, 1, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, bb)
+        bb.position(0)
+        val buf = ByteArray(4)
+        bb.get(buf)
         // 恢复主画面状态
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
         GLES20.glViewport(0, 0, viewportW, viewportH)
@@ -410,7 +416,11 @@ class SkinRenderer(context: Context) {
         GLES20.glVertexAttrib3f(normalLocation, 0f, 0f, 1f)
         val a = buf[3].toInt() and 0xFF
         if (a == 0) {
-            pickMainHandler.post { req.cb(-1, 0, 0) }
+            // 离屏帧缓冲没读到命中（个别 GPU 驱动 FBO 深度附件不可用）：退回同帧快照的 CPU 射线拾取
+            val hit = pick(req.nx, req.ny)
+            pickMainHandler.post {
+                if (hit != null) req.cb(hit.target, hit.x, hit.y) else req.cb(-1, 0, 0)
+            }
             return
         }
         val target = (buf[2].toInt() and 0xFF).let { if (it > 127) 1 else 0 }
