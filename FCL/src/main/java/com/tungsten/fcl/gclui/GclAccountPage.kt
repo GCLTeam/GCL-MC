@@ -9,13 +9,12 @@ import android.widget.TextView
 import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.MainActivity
 import com.tungsten.fcl.setting.Accounts
-import com.tungsten.fcl.ui.account.CreateAccountDialog
 import java.util.UUID
 
 /**
  * 账户推入页（v17 #accountPage）：当前账户卡、账户列表（点选切换）、添加账户（离线页内创建 / 微软 / 外置登录）。
  * GV1.0.1 旧页清零：不再跳旧 FCL AccountUI（白底 Material 页）；离线账户在页内用深色输入框直接创建，
- * 微软 / 外置登录复用既有登录对话框（CreateAccountDialog）完成真实认证。
+ * 微软 / 外置登录走新版深色弹窗 GclLoginDialog（第六批，替代旧白底 FCLDialog CreateAccountDialog）。
  */
 class GclAccountPage(activity: MainActivity) : GclPushPage(activity) {
 
@@ -102,12 +101,12 @@ class GclAccountPage(activity: MainActivity) : GclPushPage(activity) {
         g1.addView(accountRow("离线账户", "输入一个名字即可离线游玩", R.drawable.ic_gcl_user, GclTheme.PRIMARY) { addOffline() })
         g1.addView(GclKit.divider(c, 58))
         g1.addView(accountRow("微软账户", "正版登录（浏览器授权）", R.drawable.ic_gcl_globe, GclTheme.blue(c)) {
-            runCatching { CreateAccountDialog(c, Accounts.FACTORY_MICROSOFT).show() }
+            runCatching { GclLoginDialog.microsoft(activity) { rebuild() } }
                 .onFailure { GclRouter.toast("无法打开微软登录：${it.message}") }
         })
         g1.addView(GclKit.divider(c, 58))
         g1.addView(accountRow("外置登录（Authlib-Injector）", "第三方验证服务器账号", R.drawable.ic_gcl_shield, GclTheme.teal()) {
-            runCatching { CreateAccountDialog(c, Accounts.FACTORY_AUTHLIB_INJECTOR).show() }
+            runCatching { GclLoginDialog.external(activity) { rebuild() } }
                 .onFailure { GclRouter.toast("无法打开外置登录：${it.message}") }
         })
         col.addView(g1)

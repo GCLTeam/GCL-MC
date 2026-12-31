@@ -108,6 +108,8 @@ class MainActivity : FCLActivity() {
     private var lastBackAt = 0L
     /** GV1.0 开屏 Terminal 自检视图（仅进程内首次进入主界面时显示一次） */
     private var selfCheckView: View? = null
+    /** GV1.0.1：崩溃页点「重启游戏」带下来的待启动版本 id（自检结束后自动直进游戏） */
+    private var pendingAutoLaunchVersion: String? = null
     private var lastTab = TAB_HOME
 
     private val themeRefreshListener = Runnable {
@@ -129,6 +131,8 @@ class MainActivity : FCLActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         sharedPreferences = getSharedPreferences("launcher", MODE_PRIVATE)
         setContentView(binding.root)
+        pendingAutoLaunchVersion = intent?.getStringExtra(JVMCrashActivity.EXTRA_AUTO_LAUNCH_VERSION)
+            ?.takeIf { it.isNotBlank() }
         com.tungsten.fcl.gclui.GclRouter.attach(this, binding.root)
         GclTheme.applySystemBars(window, this)
         lastDark = GclTheme.dark(this)
@@ -296,6 +300,8 @@ class MainActivity : FCLActivity() {
                     val v = selfCheckView ?: return
                     (v.parent as? android.view.ViewGroup)?.removeView(v)
                     selfCheckView = null
+                    // GV1.0.1：崩溃页「重启游戏」带下来的版本号，自检收尾后自动直进该版本
+                    consumeAutoLaunch()
                 }
 
                 override fun onFix(item: com.tungsten.fcl.gclui.GclCheckItem) {
@@ -311,6 +317,26 @@ class MainActivity : FCLActivity() {
                 )
             )
             check.start(com.tungsten.fcl.gclui.GclSelfCheckView.collect(this))
+        }
+        if (selfCheckView == null && pendingAutoLaunchVersion != null) {
+            // 没走开屏自检（例如系统恢复界面）时，主界面初始化完成后直接消费待启动版本
+            binding.root.postDelayed({ consumeAutoLaunch() }, 800L)
+        }
+    }
+
+    /**
+     * GV1.0.1：消费崩溃页「重启游戏」带下来的版本号 → 自动启动该版本（一键重进游戏）。
+     * 需等主界面 pager.post 里的 UIManager 初始化完成，故延迟到下一轮消息队列再检查。
+     */
+    private fun consumeAutoLaunch() {
+        val vid = pendingAutoLaunchVersion ?: return
+        if (!::uiManager.isInitialized || _uiManager == null) {
+            binding.root.postDelayed({ consumeAutoLaunch() }, 200L)
+            return
+        }
+        pendingAutoLaunchVersion = null
+        runCatching { launchVersionById(vid) }.onFailure {
+            Toast.makeText(this, "重启游戏失败：${it.message ?: "未知错误"}", Toast.LENGTH_LONG).show()
         }
     }
 

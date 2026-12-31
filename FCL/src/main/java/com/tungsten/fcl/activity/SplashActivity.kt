@@ -206,8 +206,13 @@ class SplashActivity : FCLActivity() {
                     }
                 }
             }
+            // GV1.0.1：崩溃页「重启游戏」带下来的版本号（gcl_auto_launch_version）透传给主界面，自动直进游戏
+            val mainIntent = handleModpack(Intent(this@SplashActivity, MainActivity::class.java))
+            intent?.getStringExtra(JVMCrashActivity.EXTRA_AUTO_LAUNCH_VERSION)?.let {
+                if (it.isNotBlank()) mainIntent.putExtra(JVMCrashActivity.EXTRA_AUTO_LAUNCH_VERSION, it)
+            }
             startActivity(
-                handleModpack(Intent(this@SplashActivity, MainActivity::class.java)),
+                mainIntent,
                 ActivityOptionsCompat.makeCustomAnimation(this@SplashActivity, 0, 0).toBundle()
             )
             finish()

@@ -41,6 +41,8 @@ class JVMCrashActivity : FCLActivity(), View.OnClickListener {
     private var fatalErrorLogPath: String? = null
     private var logSource: CrashLogSource? = null
     private var pendingLoadingIndicator: Runnable? = null
+    /** GV1.0.1：来源是不是游戏进程崩溃（决定「重启游戏」是否直接重进该版本） */
+    private var crashFromGame = false
 
     @SuppressLint("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,6 +87,7 @@ class JVMCrashActivity : FCLActivity(), View.OnClickListener {
 
 
         val game = intent.extras!!.getBoolean("isGame")
+        crashFromGame = game
         exitCode = intent.extras!!.getInt("exitCode")
         logPath = intent.extras!!.getString("logPath").toString()
 
@@ -184,6 +187,14 @@ class JVMCrashActivity : FCLActivity(), View.OnClickListener {
                 intent.setAction(Intent.ACTION_MAIN)
                 intent.addCategory(Intent.CATEGORY_LAUNCHER)
             }
+            // GV1.0.1：崩溃页「重启游戏」= 一键直接重进刚才崩溃的版本（不再回主页让人再点继续游戏）。
+            // 版本号经 SplashActivity 透传给 MainActivity，由主界面初始化完后自动调用 launchVersionById。
+            if (crashFromGame) {
+                val vid = runCatching { com.tungsten.fcl.setting.Profiles.getSelectedVersion() }.getOrNull()
+                if (!vid.isNullOrBlank()) {
+                    intent.putExtra(EXTRA_AUTO_LAUNCH_VERSION, vid)
+                }
+            }
             finish()
             startActivity(intent)
             Process.killProcess(Process.myPid())
@@ -220,6 +231,9 @@ class JVMCrashActivity : FCLActivity(), View.OnClickListener {
 
     companion object {
         private const val LOADING_INDICATOR_DELAY_MS = 150L
+
+        /** GV1.0.1：崩溃页「重启游戏」透传的待启动版本 id（Splash → MainActivity） */
+        const val EXTRA_AUTO_LAUNCH_VERSION = "gcl_auto_launch_version"
 
         @JvmStatic
         fun startCrashActivity(game: Boolean, context: Context, exitCode: Int, logPath: String?) {
