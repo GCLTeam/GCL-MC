@@ -65,6 +65,10 @@ class GclSettingsHomePage(activity: MainActivity) : GclPushPage(activity) {
 
         col.addView(GclKit.sectionLabel(c, "系统"))
         col.addView(group(
+            GclKit.row(c, "插件管理", "渲染器 / 驱动插件的启用开关与在线获取",
+                iconRes = R.drawable.ic_gcl_cube, iconBg = GclTheme.blue(c)) {
+                runCatching { GclRouter.push(GclPluginsPage(activity)) }
+            },
             GclKit.row(c, "更多系统设置", "下载源、并发连接、检查更新",
                 iconRes = R.drawable.ic_gcl_gear, iconBg = GclTheme.secondary(c)) {
                 GclRouter.openMoreSettings()

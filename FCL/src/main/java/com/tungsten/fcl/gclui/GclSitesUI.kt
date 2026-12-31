@@ -132,6 +132,23 @@ class GclSitesUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             setMargins(dp(16), dp(12), dp(16), 0)
         })
 
+        // 导入整合包（.mrpack / .zip）
+        val importRow = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GclTheme.rounded(0x1A767680, dp(14).toFloat())
+            setPadding(dp(12), 0, dp(10), 0)
+            isClickable = true
+            setOnClickListener { activity()?.pickModpackFile() ?: GclRouter.toast("当前无法打开文件选择器") }
+        }
+        importRow.addView(GclKit.icon(c, R.drawable.ic_gcl_download, 15, GclTheme.label(c)))
+        importRow.addView(GclKit.text(c, "导入整合包文件（.mrpack / .zip）一键建实例", 13.5f, GclTheme.label(c), 500).apply { setPadding(dp(6), 0, 0, 0) },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        importRow.addView(GclKit.icon(c, R.drawable.ic_gcl_chevron, 14, GclTheme.tertiary(c)))
+        col.addView(importRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)).apply {
+            setMargins(dp(16), dp(8), dp(16), 0)
+        })
+
         // 四类切换
         val hs = HorizontalScrollView(c).apply {
             isHorizontalScrollBarEnabled = false

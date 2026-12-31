@@ -42,6 +42,16 @@ class GclModsPage(activity: MainActivity, private val versionId: String, private
             setPadding(dp(32), dp(8), dp(20), 0)
         }
         col.addView(meta)
+        // 打开所在目录（GCL 内置文件浏览页）
+        val dirRow = GclKit.row(c, "打开 mods 目录", modsDir()?.absolutePath ?: "未找到当前实例的 mods 目录", iconRes = R.drawable.ic_gcl_folder, iconBg = GclTheme.blue(c)) {
+            val dir = modsDir()
+            if (dir == null || !dir.exists()) {
+                GclRouter.toast("mods 目录还不存在，下载一个模组后会自动创建")
+            } else {
+                GclRouter.push(GclFilesPage(activity, "mods", backText, { dir }))
+            }
+        }
+        col.addView(dirRow)
         listWrap = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(listWrap)
         col.addView(GclKit.footnote(c, "在「站点」下载中心安装的模组会出现在这里；开关关闭后下次启动不再加载；长按一行可删除该模组。", 12))

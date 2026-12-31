@@ -102,6 +102,7 @@ class MainActivity : FCLActivity() {
     private var configExportLauncher: ActivityResultLauncher<String>? = null
     private var configImportLauncher: ActivityResultLauncher<Array<String>>? = null
     private var lookImportLauncher: ActivityResultLauncher<Array<String>>? = null
+    private var modpackImportLauncher: ActivityResultLauncher<Array<String>>? = null
     private var lookImportType: String? = null
 
     /** GCL 1.7.5：返回键「再按一次才退出」的计时与二级页回到来源 tab 的记录 */
@@ -208,6 +209,11 @@ class MainActivity : FCLActivity() {
                     Toast.makeText(this@MainActivity, "导入失败：${it.message}", Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+
+        // GV1.0.1：下载中心「导入整合包」——系统文件选择器选 .mrpack/.zip，用 GCL 新界面进度弹窗安装
+        modpackImportLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) runModpackImport(uri)
         }
 
         val pager = binding.uiLayout
@@ -695,6 +701,68 @@ class MainActivity : FCLActivity() {
                 ).show()
             }
         }
+    }
+
+    /** 下载中心「导入整合包」：拉起系统文件选择器 */
+    fun pickModpackFile() {
+        runCatching { modpackImportLauncher?.launch(arrayOf("application/zip", "application/x-modrinth-modpack+zip", "application/octet-stream", "*/*")) }
+            .onFailure { Toast.makeText(this, "无法打开文件选择器：${it.message}", Toast.LENGTH_SHORT).show() }
+    }
+
+    /** 把选中的整合包（.mrpack / .zip）复制到缓存，再用 ModpackInstaller 的手动整合包任务建新实例 */
+    private fun runModpackImport(uri: Uri) {
+        val profile = com.tungsten.fcl.setting.Profiles.getSelectedProfile()
+        if (profile == null) {
+            Toast.makeText(this, "未选择游戏目录", Toast.LENGTH_SHORT).show()
+            return
+        }
+        Thread {
+            var tmp: java.io.File? = null
+            try {
+                var display = "整合包.zip"
+                contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cur ->
+                    if (cur.moveToFirst()) {
+                        val idx = cur.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                        if (idx >= 0) cur.getString(idx)?.takeIf { it.isNotBlank() }?.let { display = it }
+                    }
+                }
+                val isMrpack = display.endsWith(".mrpack", true)
+                val ext = if (isMrpack) ".mrpack" else ".zip"
+                var vname = display.removeSuffix(".mrpack").removeSuffix(".zip").trim().ifBlank { "导入整合包" }
+                runCatching { if (profile.repository.hasVersionId(vname)) vname = vname + "_" + (System.currentTimeMillis() / 1000 % 10000) }
+                val file = java.io.File(cacheDir, "gcl_import_${System.currentTimeMillis()}$ext")
+                tmp = file
+                contentResolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } }
+                val nameFinal = vname
+                val task = com.tungsten.fcl.ui.download.modpack.ModpackInstaller.getModpackInstallTask(profile, file, nameFinal, java.nio.charset.StandardCharsets.UTF_8)
+                runOnUiThread {
+                    if (task == null) {
+                        runCatching { file.delete() }
+                        Toast.makeText(this, "这个文件不是可识别的整合包", Toast.LENGTH_LONG).show()
+                        return@runOnUiThread
+                    }
+                    val dlg = com.tungsten.fcl.gclui.GclDialog.progress(this, "导入整合包", "正在解压并安装「$nameFinal」，请稍候…")
+                    val exec = task.executor(object : com.tungsten.fclcore.task.TaskListener() {
+                        override fun onStop(success: Boolean, executor: com.tungsten.fclcore.task.TaskExecutor) {
+                            runOnUiThread {
+                                runCatching { dlg.dismiss() }
+                                runCatching { file.delete() }
+                                if (success) {
+                                    com.tungsten.fcl.gclui.GclDialog.alert(this@MainActivity, "安装完成", "已创建新实例「$nameFinal」，可到「版本」页查看。")
+                                    runCatching { com.tungsten.fcl.gclui.GclData.allVersions(applicationContext) }
+                                } else {
+                                    com.tungsten.fcl.gclui.GclDialog.alert(this@MainActivity, "安装失败", executor.exception?.message ?: "未知错误")
+                                }
+                            }
+                        }
+                    })
+                    exec.start()
+                }
+            } catch (t: Throwable) {
+                runCatching { tmp?.delete() }
+                runOnUiThread { Toast.makeText(this, "导入失败：${t.message ?: "未知错误"}", Toast.LENGTH_LONG).show() }
+            }
+        }.start()
     }
 
     private fun runConfigImport(uri: Uri) {
