@@ -39,7 +39,6 @@ class GclKeyEditorView(
 
     private val items = ArrayList<Item>()
     private var selected: Item? = null
-    private var built = false
 
     private var mode = 0 // 1 = 移动，2 = 改大小
     private var startRawX = 0f
@@ -69,6 +68,10 @@ class GclKeyEditorView(
         data?.directionList()?.forEach { d ->
             items.add(Item(d.baseInfo, "方向"))
         }
+        // GV1.0.21 修：子按键在构造期就建好（和背景图一样是普通子视图），
+        // 由 onLayout 按画布真实宽高直接定尺寸、定位置；不再等 onSizeChanged 里动态 addView
+        //（layout 过程中 addView 的子视图当次量不到尺寸，画布会整块空白）。
+        items.forEach { addItemView(it) }
     }
 
     fun hasItems(): Boolean = items.isNotEmpty()
@@ -87,18 +90,19 @@ class GclKeyEditorView(
         setMeasuredDimension(w, h)
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        if (w > 0 && h > 0 && !built) {
-            built = true
-            // GV1.0.21 修：onSizeChanged 发生在 layout 过程中，此时 addView 会被当次 layout 忽略、
-            // 子按键量不到尺寸（整块画布空白）。改为下一帧 post 再建子视图并 requestLayout。
-            post {
-                if (built && items.firstOrNull()?.view == null) {
-                    items.forEach { addItemView(it) }
-                    items.forEach { applyItem(it) }
-                    requestLayout()
-                }
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        val w = right - left
+        val h = bottom - top
+        if (w <= 0 || h <= 0) return
+        val canvasH = height
+        items.forEach { item ->
+            val v = item.view ?: return@forEach
+            val (kw, kh) = sizePx(item.base, w, canvasH)
+            val x = GclKeyGeometry.offsetPx(item.base.xPosition, w, kw)
+            val y = GclKeyGeometry.offsetPx(item.base.yPosition, canvasH, kh)
+            if (v.left != x || v.top != y || v.width != kw || v.height != kh) {
+                v.layout(x, y, x + kw, y + kh)
             }
         }
     }

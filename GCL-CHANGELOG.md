@@ -15,7 +15,7 @@
 
 ### 修复
 - 构建号改为 `versionCode = 100020`（首发包误记为 100021，整包重发）
-- 修复键位布局页编辑器画布空白（`GclKeyEditorView` 子视图改在下一帧 post 建链并 requestLayout）
+- 修复键位布局页编辑器画布空白（`GclKeyEditorView` 按键子视图改在构造期建立、`onLayout` 按画布宽高定位）
 - 英文词条补齐含变量拼接串：新增模板词条表 `assets/gclui_i18n_en_patterns.tsv`（80 条）与 `GclI18nPatterns` 匹配引擎，`GclText` 精确未命中时按模板回填变量；新增 `GclTextPatternTest`
 
 ## [GV1.0] - 2026-12-27 · 正式版（进行中）
