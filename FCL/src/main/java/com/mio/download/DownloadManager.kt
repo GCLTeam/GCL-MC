@@ -43,7 +43,13 @@ data class DownloadTaskInfo(
     val installAction: Runnable? = null,
     val cleanupAction: Runnable? = null,
     /** 下载成功结束、可以执行安装（仅待安装条目使用） */
-    val ready: Boolean = false
+    val ready: Boolean = false,
+    /** GV1.0.1：失败/暂停后重新发起同一资源下载的工厂（为空则不支持暂停/重试） */
+    val retryAction: Runnable? = null,
+    /** 任务中断（网络/校验失败）保留在列表里，可重试或移除 */
+    val failed: Boolean = false,
+    /** 用户主动暂停：已取消底层任务，保留在列表里，可继续或移除 */
+    val paused: Boolean = false
 )
 
 /**
@@ -112,6 +118,11 @@ object DownloadManager {
         )
     }
 
+    @JvmStatic
+    fun submit(title: String, task: Task<*>, executor: TaskExecutor, installAction: Runnable?, cleanupAction: Runnable?): DownloadTaskInfo {
+        return submit(title, task, executor, installAction, cleanupAction, null)
+    }
+
     /** 提交一个"完成后待手动安装"的下载（整合包场景），见 [DownloadTaskInfo] */
     @JvmStatic
     fun submit(
@@ -119,9 +130,10 @@ object DownloadManager {
         task: Task<*>,
         executor: TaskExecutor,
         installAction: Runnable?,
-        cleanupAction: Runnable?
+        cleanupAction: Runnable?,
+        retryAction: Runnable?
     ): DownloadTaskInfo {
-        val info = DownloadTaskInfo(++idCounter, title, task, executor, installAction, cleanupAction)
+        val info = DownloadTaskInfo(++idCounter, title, task, executor, installAction, cleanupAction, retryAction = retryAction)
         val wasEmpty = _tasks.value.isEmpty()
         _tasks.update { it + info }
         showStartedToast(FCLApp.getAppContext(), title)
@@ -147,11 +159,14 @@ object DownloadManager {
                     task.progressProperty().removeListener(progressListener)
                     // 待安装条目（整合包）成功完成后置为 ready 并保留在面板中，由用户手动安装或丢弃；
                     // 失败/取消的条目照旧移除（临时文件由调用方清理）
-                    if (info.installAction == null || !success) {
-                        _tasks.update { list -> list.filterNot { it.id == info.id } }
-                    } else {
-                        _tasks.update { list ->
-                            list.map { if (it.id == info.id) it.copy(ready = true) else it }
+                    _tasks.update { list ->
+                        val cur = list.firstOrNull { it.id == info.id } ?: return@update list
+                        when {
+                            cur.paused -> list
+                            !success && cur.retryAction != null && !executor.isCancelled ->
+                                list.map { if (it.id == info.id) it.copy(failed = true) else it }
+                            info.installAction == null || !success -> list.filterNot { it.id == info.id }
+                            else -> list.map { if (it.id == info.id) it.copy(ready = true) else it }
                         }
                     }
                     releaseDownloadWakeLock()
@@ -185,7 +200,36 @@ object DownloadManager {
 
     @JvmStatic
     fun cancel(info: DownloadTaskInfo) {
+        // 用户取消：先从列表移除，再取消底层任务（onStop 回调里找不到条目即不再处理）
+        _tasks.update { list -> list.filterNot { it.id == info.id } }
+        refreshNotification()
         info.executor.cancel()
+    }
+
+    /** 暂停：取消底层任务但保留条目（仅支持 retryAction 的任务） */
+    @JvmStatic
+    fun pause(info: DownloadTaskInfo) {
+        if (info.retryAction == null) {
+            cancel(info)
+            return
+        }
+        _tasks.update { list -> list.map { if (it.id == info.id) it.copy(paused = true, failed = false) else it } }
+        refreshNotification()
+        info.executor.cancel()
+    }
+
+    /** 重试 / 继续：移除旧条目并用 retryAction 重新提交 */
+    @JvmStatic
+    fun retry(info: DownloadTaskInfo) {
+        _tasks.update { list -> list.filterNot { it.id == info.id } }
+        info.retryAction?.run()
+    }
+
+    /** 从列表移除（不触发任何清理动作，用于失败/暂停条目） */
+    @JvmStatic
+    fun remove(info: DownloadTaskInfo) {
+        _tasks.update { list -> list.filterNot { it.id == info.id } }
+        refreshNotification()
     }
 
     /** 任务列表变化后刷新前台通知与聚合进度；全部完成后移除通知并停止服务 */

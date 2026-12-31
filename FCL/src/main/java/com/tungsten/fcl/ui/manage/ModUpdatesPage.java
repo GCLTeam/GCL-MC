@@ -266,7 +266,7 @@ public class ModUpdatesPage extends FCLPage implements View.OnClickListener {
         private final Collection<Task<?>> dependents;
         private final List<LocalModFile> failedMods = new ArrayList<>();
 
-        ModUpdateTask(ModManager modManager, List<Pair<LocalModFile, RemoteMod.Version>> mods, boolean keepOldVersion) {
+        public ModUpdateTask(ModManager modManager, List<Pair<LocalModFile, RemoteMod.Version>> mods, boolean keepOldVersion) {
             setStage("mods.check_updates.update");
             getProperties().put("total", mods.size());
 

@@ -38,7 +38,7 @@ class GclDownloadsPage(activity: MainActivity) : GclPushPage(activity) {
         col.addView(meta)
         listWrap = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(listWrap)
-        col.addView(GclKit.footnote(c, "下载与安装任务都在这里排队；正在下载的可取消，整合包下载完点「安装」。", 12))
+        col.addView(GclKit.footnote(c, "正在下载的可暂停或取消；中断的可重试；整合包下载完点「安装」。", 12))
         col.addView(View(c), LinearLayout.LayoutParams(1, dp(40)))
         render()
         return frameWithHeader("下载任务", "返回", col)
@@ -88,6 +88,8 @@ class GclDownloadsPage(activity: MainActivity) : GclPushPage(activity) {
     }
 
     private fun statusText(info: DownloadTaskInfo): String {
+        if (info.paused) return "已暂停，点「继续」重新开始下载"
+        if (info.failed) return "下载中断（网络或校验失败），可点「重试」"
         if (info.ready) return "已下载完成，点「安装」继续"
         val p = runCatching {
             (info.task.progressProperty().get() as? Number)?.toDouble()
@@ -120,7 +122,15 @@ class GclDownloadsPage(activity: MainActivity) : GclPushPage(activity) {
         if (info.ready && info.cleanupAction != null) {
             row.addView(actionChip("丢弃", false) { runCatching { DownloadManager.discard(info) } })
         }
-        if (!info.ready) {
+        if (info.paused || info.failed) {
+            if (info.retryAction != null) {
+                row.addView(actionChip(if (info.paused) "继续" else "重试", true) { runCatching { DownloadManager.retry(info) } })
+            }
+            row.addView(actionChip("移除", false) { runCatching { DownloadManager.remove(info) } })
+        } else if (!info.ready) {
+            if (info.retryAction != null) {
+                row.addView(actionChip("暂停", false) { runCatching { DownloadManager.pause(info) } })
+            }
             row.addView(actionChip("取消", false) { runCatching { DownloadManager.cancel(info) } })
         }
         return row

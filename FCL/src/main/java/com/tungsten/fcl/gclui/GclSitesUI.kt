@@ -503,16 +503,21 @@ class GclSitesUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             val runDir = profile.repository.getRunDirectory(instanceId)
             val dir = File(runDir, sub).apply { mkdirs() }
             val dest = File(dir, v.file().filename())
-            val fileTask = FileDownloadTask(NetworkUtils.toURL(v.file().url()), dest, v.file().integrityCheck)
-            fileTask.setName(v.file().filename())
-            val exec = fileTask.executor()
-            DownloadManager.submit(v.file().filename(), fileTask, exec)
-            exec.start()
+            startFileDownload(v, dest)
             if (k == Kind.MOD) runCatching { ModsChanged.notifyChanged() }
             GclRouter.toast("已加入下载队列：${v.file().filename()} → 实例 $instanceId")
         }.onFailure {
             GclRouter.toast("无法开始下载：${it.message ?: "未知错误"}")
         }
+    }
+
+    /** 发起一个文件下载任务，并带上「重试/继续」再提交同一文件的动作 */
+    private fun startFileDownload(v: RemoteMod.Version, dest: File) {
+        val fileTask = FileDownloadTask(NetworkUtils.toURL(v.file().url()), dest, v.file().integrityCheck)
+        fileTask.setName(v.file().filename())
+        val exec = fileTask.executor()
+        DownloadManager.submit(v.file().filename(), fileTask, exec, null, null, Runnable { startFileDownload(v, dest) })
+        exec.start()
     }
 
     private fun installModpack(v: RemoteMod.Version) {

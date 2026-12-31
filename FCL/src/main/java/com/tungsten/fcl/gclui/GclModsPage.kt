@@ -53,6 +53,10 @@ class GclModsPage(activity: MainActivity, private val versionId: String, private
             }
         }
         col.addView(dirRow)
+        // GV1.0.1：检查更新并一键升级（Modrinth / CurseForge 比对，复用 FCL 模组更新任务）
+        col.addView(GclKit.row(c, "检查更新", "在线比对已装模组的新版本，可一键升级（旧文件自动替换）", iconRes = R.drawable.ic_baseline_refresh_24, iconBg = GclTheme.PRIMARY) {
+            checkUpdates()
+        })
         listWrap = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(listWrap)
         col.addView(GclKit.footnote(c, "在「站点」下载中心安装的模组会出现在这里；开关关闭后下次启动不再加载；长按一行可删除该模组。", 12))
@@ -138,6 +142,71 @@ class GclModsPage(activity: MainActivity, private val versionId: String, private
         }
         listWrap.addView(grp)
         GclGlass.requestRefresh()
+    }
+
+    private fun ui(block: () -> Unit) {
+        runCatching { activity.runOnUiThread(block) }.onFailure { block() }
+    }
+
+    /** 检查更新：ModCheckUpdatesTask 拿候选版本，弹确认后 ModUpdateTask 一键替换 */
+    private fun checkUpdates() {
+        val profile = Profiles.getSelectedProfile()
+        if (profile == null) { GclRouter.toast("未选择游戏目录"); return }
+        val repo = profile.repository
+        val allMods = try { repo.getModManager(versionId).mods } catch (t: Throwable) { null }
+        if (allMods.isNullOrEmpty()) { GclDialog.alert(c, "没有可检查的模组", "这个实例还没有任何模组，先下载安装一个。"); return }
+        val gv = runCatching { repo.getGameVersion(versionId).orElse(null) }.getOrNull()
+        if (gv.isNullOrBlank()) { GclDialog.alert(c, "无法检查更新", "这个实例读不到《我的世界》版本号。"); return }
+        val dlg = GclDialog.progress(c, "检查更新", "正在比对 ${allMods.size} 个模组的最新版本…")
+        val task = com.tungsten.fcl.ui.manage.ModCheckUpdatesTask(gv, allMods)
+        val exec = task.executor(object : com.tungsten.fclcore.task.TaskListener() {
+            override fun onStop(success: Boolean, executor: com.tungsten.fclcore.task.TaskExecutor) {
+                ui {
+                    runCatching { dlg.dismiss() }
+                    if (!success) {
+                        GclDialog.alert(c, "检查更新失败", executor.exception?.message ?: "网络不可用或模组源没有响应")
+                        return@ui
+                    }
+                    val ups = runCatching { task.result }.getOrNull().orEmpty()
+                    if (ups.isEmpty()) {
+                        GclDialog.alert(c, "已是最新", "已检查 ${allMods.size} 个模组，没有发现可升级的新版本。")
+                        return@ui
+                    }
+                    val lines = ups.take(12).joinToString("\n") { u ->
+                        val cur = runCatching { u.localMod.version }.getOrNull() ?: "?"
+                        val nxt = runCatching { u.candidates.firstOrNull()?.version() }.getOrNull() ?: "?"
+                        "· ${u.localMod.fileName}：$cur → $nxt"
+                    } + (if (ups.size > 12) "\n…另有 ${ups.size - 12} 个" else "")
+                    GclDialog.confirm(c, "发现 ${ups.size} 个可升级模组", "$lines\n\n一键升级会下载新版本并替换旧文件，是否继续？", ok = "一键升级") {
+                        doUpgrade(profile, ups)
+                    }
+                }
+            }
+        })
+        exec.start()
+    }
+
+    private fun doUpgrade(profile: com.tungsten.fcl.setting.Profile, ups: List<com.tungsten.fclcore.mod.LocalModFile.ModUpdate>) {
+        val modManager = profile.repository.getModManager(versionId)
+        val pairs = ups.mapNotNull { u -> u.candidates.firstOrNull()?.let { com.tungsten.fclcore.util.Pair.pair(u.localMod, it) } }
+        if (pairs.isEmpty()) return
+        val dlg = GclDialog.progress(c, "升级模组", "正在下载并替换 ${pairs.size} 个模组…")
+        val task = com.tungsten.fcl.ui.manage.ModUpdatesPage.ModUpdateTask(modManager, pairs, true)
+        val exec = task.executor(object : com.tungsten.fclcore.task.TaskListener() {
+            override fun onStop(success: Boolean, executor: com.tungsten.fclcore.task.TaskExecutor) {
+                ui {
+                    runCatching { dlg.dismiss() }
+                    val failed = runCatching { task.failedMods }.getOrNull().orEmpty()
+                    when {
+                        failed.isNotEmpty() -> GclDialog.alert(c, "部分模组升级失败", "以下 ${failed.size} 个模组没升级成功，其余已替换：\n" + failed.joinToString("\n") { "· " + it.fileName })
+                        !success -> GclDialog.alert(c, "升级失败", executor.exception?.message ?: "升级过程中断")
+                        else -> GclDialog.alert(c, "升级完成", "已升级 ${pairs.size} 个模组，重启游戏后生效。")
+                    }
+                    refresh()
+                }
+            }
+        })
+        exec.start()
     }
 
     /** 长按删除：二次确认后删除该模组文件（含 .disabled 后缀原样删） */
