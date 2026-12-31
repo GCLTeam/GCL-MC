@@ -102,6 +102,11 @@ class GclKeyEditorView(
             val x = GclKeyGeometry.offsetPx(item.base.xPosition, w, kw)
             val y = GclKeyGeometry.offsetPx(item.base.yPosition, canvasH, kh)
             if (v.left != x || v.top != y || v.width != kw || v.height != kh) {
+                // 先按按键新尺寸重量子树（文字、右下角手柄随盒大小排版），否则子视图沿用整块画布时的旧尺寸会被裁掉
+                v.measure(
+                    MeasureSpec.makeMeasureSpec(kw, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(kh, MeasureSpec.EXACTLY)
+                )
                 v.layout(x, y, x + kw, y + kh)
             }
         }
