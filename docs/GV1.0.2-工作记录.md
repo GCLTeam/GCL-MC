@@ -108,3 +108,15 @@
 - CI：workflow_dispatch x86_64（run 53037490843）success，单测与 release 构建全绿；产物 `GCL-MAIN-x86_64.apk` 83,326,241 B，sha256 5c70220e18528e9f90a3b0366e04ef547a8a6ec7c80b44f0bce253769aa7085e。
 - 模拟器实测（L122222，x86_64 Android 9，wm 900×1600 / density 320，模拟器无外网）：全新安装后走完协议→存储权限→内置运行环境安装，进主界面；底栏 游戏/版本/下载/联机/我的 五标签逐一切换正常，下载标签为 GCL 自有下载页；我的页显示 GV1.0.21 (100021)；关于页显示 GV1.0.21 (100021)、已是最新发行版、更新内容四条；外观与贴图 3D 预览默认皮肤无格线；3D 绘制空白模板 64×64 格线可见，白色画笔拖画笔迹可见、格线保留，保存生成 skin_2165281（352 B）并回外观页显示新皮肤，随后删除恢复默认皮肤。未复测：manage 各页跳转下载（需已装版本/模组数据触发）、arm64 真机。
 - 清理：实测后 `adb uninstall com.gcl.launcher`、`wm size reset`、`wm density reset`（还原 1600×900 / 240）。测试包留 `E:\GCL-test\gv1021\`。
+
+## GV1.0.21 发布与官网同步（2027-01-01 06:35 CST）
+- 打标签 `gv1.0.21`（annotated，指向 `4580ada`）推 origin，CI run `53040703220` success（单测 + arm64 release 构建 + 发布 Release）。
+- Release `gv1.0.21`（id 505853715，published_at 2026-12-31T21:31:30Z = CST 2027-01-01 05:31）资产：
+  - `GCL-GV1.0.21-arm64-v8a.apk` 82,233,514 B（78.4 MiB），SHA-256 `8fd46fb8d7a4ddc839a20d87ef7588d7cf7699ca51366017bbac6ff8db6c6546`；
+  - `SHA256SUMS.txt` 93 B（同上，已 curl 核对）；
+  - `GCL-website-gv1.0.21.zip`（首次 453,068 B，CI 自动打包旧站；官网更新后替换为 id 980326359，577,956 B，sha256 `b9786c426095d9a04ebc7d0c1ba60b79e4857ea9304139adc486b5e2f621da9d`，27 文件含 GV1.0.21 截图）。
+  - Release 正文 = `docs/releases/gv1.0.21.md`（含模拟器实测段）。
+- 官网（gh-pages 提交 `d3d1488`）：版本/下载/元信息全改 GV1.0.21/100021、APK 名 `GCL-GV1.0.21-arm64-v8a.apk`、78.4 MiB（82,233,514 字节）、SHA-256 8fd46fb8…c6546、三段下载链接与镜像改 gv1.0.21；关于截图副标改 GV1.0.21；3D 绘画功能行加像素网格（皮肤 64×64、披风 64×32，预览无网格）；更新日志新增 GV1.0.21 条（当前版本），GV1.0.2 条标「上一版本」。
+- 截图：L122222 模拟器 x86_64 测试包（`GCL-MAIN-x86_64.apk`）重装，wm 900×1600 / density 320，首次流程后截六张 900×1600（游戏首页有网加载出 26.4.1-rc-4、外观与贴图、3D 绘画空白网格、版本、我的、关于 GV1.0.21），缩为 660×1173 JPG 写 `site_gv102/shots/` 与 `repo/website/shots/`；截后卸载、还原 1600×900 / 240。
+- 渲染校验：Playwright 本地 file:// 1440 宽全页 4077px、390 宽 5810px，切片核对首屏/界面带/功能表/下载面板/更新日志；线上 https://gclteam.github.io/GCL-MC/ 200，含 GV1.0.21 12 处、无 gv1.0.2 下载链接、shots/paint.jpg 80,593 B 为新图、SHA 为新值；ghproxy.net 镜像 200。
+- 仓库同步：`website/`（index.html + 6 张 shots）提交 main `93d3d42`。
