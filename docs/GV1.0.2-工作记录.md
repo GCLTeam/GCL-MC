@@ -171,3 +171,20 @@
 - 新增建筑列表：主进程 `buildings.dir / list / import / delete`（目录为配置目录下 `buildings`，支持 .schem/.schematic/.litematic/.nbt/.mcstructure/.zip，一级子目录作为分类）；「我的」页新增「建筑列表」卡片，可导入、刷新、删除。
 - 工作流 `gcl-release.yml` 触发标签收窄为 `gv*`，桌面端 `v*` 标签不再误触发 Android 构建。
 - 电脑版测试 32 通过 / 0 失败（另有 1 跳过）。
+
+## GV1.0.23 在线建筑库接入、重打包与 GitHub 文案更新（2027-01-01，云主机）
+
+- 首发构建（10:47–10:54 CST，run 53077984634，commit bd8a49a，Release 506067054）产物 `GCL-GV1.0.23-arm64-v8a.apk` 82,130,813 B / SHA-256 a327193802d8cdae253c31b71f9a998c3fb210e7baf08e5296610a1c15b336b2。**复核发现下载地址缺陷，首发包作废（Release 已删除）**：
+  1. `index.json` 的 `file` 字段相对 `buildings/files/`，首发代码拼在 `buildings/` 后 → 29 条直连全部 404（实测 `buildings/mechanical/piston_door2x2.schem` = 404，`buildings/files/...` = 200）；
+  2. OpenBagTwo 4 条 `.litematic` 文件名含空格，未编码 → Java `HttpURLConnection` 实测回 **400**；
+  3. `ghproxy.net` / `gh-proxy.com` 只代理 github.com 与 raw.githubusercontent.com，对 `*.github.io` 分别回 **403** / **404**，首发镜像回退对结构库无效；索引本身无镜像。
+- 修复（amend 为 `403336d`，强推 main 与 tag `gv1.0.23`；CI run 53079995608 success）：
+  - 新增 `GclBuildingLib.kt`（纯 JVM）：`files/` 前缀、逐段百分号编码（空格 → `%20`）、候选地址 `Pages 直连 → raw.githubusercontent.com/gh-pages → ghproxy.net(raw) → gh-proxy.com(raw) → jsDelivr`、索引同样走 5 个地址、分类目录名清洗；
+  - `GclBuildListPage.kt`：索引按候选地址逐个尝试（空列表也算失败）、失败页新增「重新加载」、下载按候选地址逐个尝试、落地到 `建筑库/<分类>/`（如 `机械与活塞/piston_door2x2.schem`，与结构包 zip 目录一致）、同条目下载中重复点按去重（`inFlight`）、下载后 toast 带分类路径；`GclMeUI.kt`「建筑列表」副标题改为「可从在线建筑库下载开源结构」；
+  - 新增单测 `FCL/src/test/java/com/tungsten/fcl/gclui/GclBuildingLibTest.kt`（6 条：`files/` 前缀、空格编码、直连与 4 个镜像顺序且不含 `ghproxy.net/https://gclteam.github.io`、索引地址、逐段编码、分类目录名清洗）。
+- 线上按 App 同规则逐条验证（云主机 Python 脚本）：直连 29/29 成功、字节数与 SHA-256 全部与 `index.json` 一致；`AChromoss v0.4.litematic`（含空格）与 `piston_door2x2.schem` 在 5 个地址（直连 + 4 镜像）均回 200；旧规则 404 复现。
+- 重打包 Release：id **506077658**（published 2027-01-01T03:12:08Z = CST 11:12）；`GCL-GV1.0.23-arm64-v8a.apk` **82,131,785 B（78.33 MiB）**、SHA-256 **0b6152e2b1d115fac1090be67c9019ae019316b0f4d9eebd3de070d4f499d89f**（云主机重新下载实测与 `SHA256SUMS.txt` 一致，APK 内 dex 含 `GclBuildingLib` 与 `cdn.jsdelivr.net/gh/GCLTeam` 字符串）；`GCL-website-gv1.0.23.zip` 822,121 B（从更新后的 `website/` 重打，SHA-256 f9c3a18ccdb988d14c197572d63594a8cbc22db6d1f4f25c4fddf42024dd910b，替换资产 id 981587665）；Release 正文 = `docs/releases/gv1.0.23.md`。
+- 官网（gh-pages **f15640d**，与 `b205fd7` 的 `website/` 同步）：下载卡 GV1.0.23 / 100023 / 82,131,785 字节 / 0b6152e2…d89f，链接与两个镜像改 `gv1.0.23`；功能表新增「建筑列表与在线建筑库」；下载面板新增 `buildings/index.json` 与 `buildings/GCL-OpenStructures-1.0.zip`（29 条，118,798 字节）入口；dl-note 写明「macOS DMG 未签名，首次打开需右键「打开」」；更新日志新增 GV1.0.23 条（当前版本），GV1.0.22 改标「历史版本」。线上 curl 复核：HTTP 200，与仓库 `website/index.html` 逐字节一致，GV1.0.23 11 处、无 `releases/download/gv1.0.22` 残留链接、APK / 结构包直链与两个镜像 206 可达（GitHub Pages 偶发 503，来自本机网络的边缘超时，重试即 200）。
+- GitHub 文案（main **40f2da4 / 49c5064**）：`README.md`、`README_EN.md`、`README_RU.md` 当前版本段与版本表、下载表、功能列表、GitHub Actions 说明更新到 GV1.0.23（Android）与 1.8.2（桌面端），写明 `gv*` 触发安卓构建、`v*` 触发桌面端构建、`workflow_dispatch` 的 `arch` 参数只出构建产物；`GCL-CHANGELOG.md` 补 `[GV1.0.23]`、`[GV1.0.22]`、`[GV1.0.2]`、`[GV1.0.1]` 四段与官网章节；`NOTICE.md` 与 `website/NOTICE.md` 增补开源结构库来源与许可证（Schem-at/Nucleation MIT 25 条、OpenBagTwo/Schematics AGPL-3.0 4 条）；仓库简介改为「支持 Android、Windows 与 macOS」，新增 topics（minecraft、minecraft-launcher、android、windows、macos、electron、fabric、forge、neoforge、gplv3）。
+- 测试包：x86_64 经 `workflow_dispatch`（run 53080015629 success，ref main @ 403336d）产出 artifact `gcl-release-x86_64`，解压 `GCL-MAIN-x86_64.apk` 83,224,512 B / SHA-256 36260267f6b407bdec2744b82a7fe396761a71f0ab61c7687ba8b49793f03504，已放 L122222 `E:\GCL-test\gv1023\`（同时放正式 arm64 包，两个哈希在 L122222 复核一致）；模拟器 `ro.dalvik.vm.native.bridge=libnb.so`、`abilist` 含 `arm64-v8a`，具 ARM 转译。
+- 模拟器实测（等待五小时巡检 13:17 收官后执行）：结果见下节。
