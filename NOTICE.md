@@ -20,6 +20,15 @@ GCL（Graphite Craft Launcher）以 GNU General Public License v3.0 发布。本
 
 > 以上为 GCL 1.0.0 基线所涉及的主要项目；应用内「关于 → 开源许可」列有完整依赖许可文本。
 
+## 开源结构库（官网托管的在线建筑库数据）
+
+GCL 开源结构库（`website/buildings/`，官网 <https://gclteam.github.io/GCL-MC/buildings/>，随 GV1.0.23 上线）收录的结构文件均来自允许再分发的开源仓库；逐条来源、许可证与原作者署名要求写入 `index.json` 各条目字段（`source` / `sourceUrl` / `license`）与整包 `GCL-OpenStructures-1.0.zip` 内的 README：
+
+| 项目 | 作者 / 维护者 | 许可 | 收录内容 |
+|---|---|---|---|
+| [Schem-at/Nucleation](https://github.com/Schem-at/Nucleation) | Schem-at 及贡献者 | MIT | 25 条 `.schem` / `.litematic`：机械与活塞、组合逻辑、模拟电路、时序电路、计算红石、RISC-V CPU、展示 |
+| [OpenBagTwo/Schematics](https://github.com/OpenBagTwo/Schematics) | OpenBagTwo | AGPL-3.0 | 4 条 `.litematic`（建筑投影）；转载须署名原作者并采用同一许可证 |
+
 ## 商标声明
 
 - GCL 是独立开源项目，与 Mojang Studios、Microsoft、NetEase 及其关联公司**无从属、赞助或认可关系**。
