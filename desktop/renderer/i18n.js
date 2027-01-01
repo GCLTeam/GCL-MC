@@ -3,7 +3,7 @@
 window.GCL_I18N = {
   'tab.game': ['游戏', '遊戲', 'Play'],
   'tab.versions': ['版本', '版本', 'Versions'],
-  'tab.sites': ['站点', '站點', 'Sites'],
+  'tab.sites': ['下载', '下載', 'Downloads'],
   'tab.me': ['我的', '我的', 'Me'],
   'btn.launch': ['启动游戏', '啟動遊戲', 'Launch'],
   'btn.install': ['安装', '安裝', 'Install'],
@@ -21,7 +21,7 @@ window.GCL_I18N = {
   'btn.apply': ['应用', '套用', 'Apply'],
   'title.game': ['游戏', '遊戲', 'Play'],
   'title.versions': ['版本', '版本', 'Versions'],
-  'title.sites': ['站点', '站點', 'Sites'],
+  'title.sites': ['下载', '下載', 'Downloads'],
   'title.me': ['我的', '我的', 'Me'],
   'label.version': ['当前版本', '目前版本', 'Version'],
   'label.memory': ['内存（MB）', '記憶體（MB）', 'Memory (MB)'],

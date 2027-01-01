@@ -20,12 +20,12 @@ class GclAboutPage(activity: MainActivity) : GclPushPage(activity) {
             // 统一加不透明深色顶栏（同一个 pushHeader），内容从顶栏下方开始，状态栏区留黑底
             val sb = statusBarH()
             val barH = GclKit.dp(c, 54)
-            val wrap = android.widget.FrameLayout(c).apply { setBackgroundColor(android.graphics.Color.BLACK) }
+            val wrap = android.widget.FrameLayout(c).apply { setBackgroundColor(GclTheme.bg(c)) }
             wrap.addView(content, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
                 topMargin = sb + barH
             })
-            wrap.addView(pushHeader("关于 GCL"), android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclKit.dp(c, 52)).apply {
-                topMargin = sb + GclKit.dp(c, 2)
+            wrap.addView(pushHeader("关于 GCL"), android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, sb + barH).apply {
+                topMargin = 0
             })
             return wrap
         }

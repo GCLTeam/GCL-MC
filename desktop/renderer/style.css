@@ -1,4 +1,4 @@
-/* GCL Desktop 1.8.0 · 与手机端 gclui v17 同套视觉（深色 + 薄荷绿 #3DDC97） */
+/* GCL Desktop 1.8.3 · 黑白灰统一秩序（白主按钮 / 中性灰次按钮 / 仅完成态保留成功绿） */
 :root {
   --bg: #0B0B0C;
   --surface: #151517;
@@ -8,8 +8,9 @@
   --text: #FFFFFF;
   --text-2: #A8A8B0;
   --text-3: #6E6E76;
-  --primary: #3DDC97;
-  --on-primary: #052E22;
+  --primary: #FFFFFF;
+  --on-primary: #0B0B0C;
+  --ok: #3DDC97;
   --danger: #E5484D;
   --radius: 14px;
   --radius-sm: 10px;
@@ -23,7 +24,7 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; colo
 h1, h2, h3, p { margin: 0; }
 
 #topbar { height: 52px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: var(--bg); border-bottom: 1px solid var(--line); }
-#brand { font-weight: 700; color: var(--primary); font-size: 18px; letter-spacing: 1px; }
+#brand { font-weight: 700; color: var(--text); font-size: 18px; letter-spacing: 1px; }
 #page-title { color: var(--text-2); font-size: 14px; flex: 1; padding-left: 10px; }
 #top-right { display: flex; gap: 8px; align-items: center; }
 
@@ -32,7 +33,7 @@ h1, h2, h3, p { margin: 0; }
 
 #tabbar { flex: none; display: flex; justify-content: center; gap: 6px; padding: 8px 12px 10px; border-top: 1px solid var(--line); background: var(--bg); }
 .tab { height: 38px; min-width: 96px; padding: 0 18px; border: 0; border-radius: 19px; background: var(--card); color: var(--text-2); cursor: pointer; }
-.tab[aria-selected="true"] { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.tab[aria-selected="true"] { background: #FFFFFF; color: #000000; font-weight: 600; }
 
 .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: var(--gap); }
 .card-hi { background: var(--card-hi); }
@@ -47,7 +48,7 @@ h1, h2, h3, p { margin: 0; }
 
 .btn { height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--card-hi); color: var(--text); cursor: pointer; white-space: nowrap; }
 .btn:hover { filter: brightness(1.12); }
-.btn.primary { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.btn.primary { background: #FFFFFF; color: #000000; font-weight: 600; }
 .btn.ghost { background: transparent; border: 1px solid var(--line); }
 .btn.danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
 .btn.sm { height: 28px; padding: 0 12px; font-size: 12px; }
@@ -58,12 +59,12 @@ input[type=text], input[type=number], input[type=password], select, textarea {
   height: 34px; padding: 0 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); outline: none; width: 100%;
 }
 textarea { height: auto; padding: 8px 10px; resize: vertical; }
-input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+input:focus, select:focus, textarea:focus { border-color: #A1A1AA; }
 label.field { display: block; color: var(--text-2); font-size: 12px; margin-bottom: 6px; }
 .field-row { margin-bottom: 12px; }
 
 .chip { height: 30px; padding: 0 14px; border: 0; border-radius: 15px; background: var(--card-hi); color: var(--text); cursor: pointer; font-size: 13px; }
-.chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.chip[aria-pressed="true"] { background: #FFFFFF; color: #000000; font-weight: 600; }
 
 .list-item { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--card); border-radius: var(--radius); margin-bottom: 8px; }
 .list-item .title { font-weight: 600; }
@@ -72,7 +73,7 @@ label.field { display: block; color: var(--text-2); font-size: 12px; margin-bott
 .steps { list-style: none; margin: 10px 0 0; padding: 0; }
 .steps li { display: flex; justify-content: space-between; padding: 5px 0; color: var(--text-3); font-size: 13px; }
 .steps li[data-s="run"] { color: var(--text); }
-.steps li[data-s="ok"] { color: var(--primary); }
+.steps li[data-s="ok"] { color: var(--ok); }
 .steps li[data-s="err"] { color: var(--danger); }
 
 .progress { height: 4px; background: var(--card-hi); border-radius: 2px; overflow: hidden; margin-top: 8px; }
@@ -85,7 +86,7 @@ label.field { display: block; color: var(--text-2); font-size: 12px; margin-bott
 .site-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
 .site-card { background: var(--card); border-radius: var(--radius); padding: 14px; cursor: pointer; border: 0; text-align: left; color: inherit; }
 .site-card:hover { background: var(--card-hi); }
-.site-card .host { color: var(--primary); font-size: 12px; }
+.site-card .host { color: var(--text-2); font-size: 12px; }
 
 .empty { padding: 28px 12px; text-align: center; color: var(--text-3); }
 

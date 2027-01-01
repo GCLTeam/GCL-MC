@@ -112,7 +112,7 @@ class GclDownloadsPage(activity: MainActivity) : GclPushPage(activity) {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         tx.addView(GclKit.text(c, info.title, 15f, GclTheme.label(c), 500, 2))
-        tx.addView(GclKit.text(c, statusText(info), 12.5f, if (info.ready) GclTheme.PRIMARY else GclTheme.secondary(c)).apply {
+        tx.addView(GclKit.text(c, statusText(info), 12.5f, if (info.ready) GclTheme.label(c) else GclTheme.secondary(c)).apply {
             setPadding(0, dp(2), 0, 0)
         })
         row.addView(tx)
@@ -144,7 +144,7 @@ class GclDownloadsPage(activity: MainActivity) : GclPushPage(activity) {
             includeFontPadding = false
             setPadding(dp(12), 0, dp(12), 0)
             setTextColor(if (primary) android.graphics.Color.BLACK else GclTheme.label(c))
-            background = GclTheme.rounded(if (primary) GclTheme.PRIMARY else 0x2E767680, dp(15).toFloat())
+            background = GclTheme.rounded(if (primary) GclTheme.chipSelectedBg(c) else GclTheme.fill(c), dp(15).toFloat())
             isClickable = true
             setOnClickListener {
                 onClick()

@@ -57,7 +57,7 @@ class GclPluginsPage(activity: MainActivity, private val backText: String? = "�
         // 在线获取入口
         grp.addView(GclKit.row(
             c, "在线获取插件", "打开 FCL 官方发布页下载渲染器 / 驱动插件，装完回到本页即生效",
-            R.drawable.ic_gcl_download, GclTheme.blue(c)
+            R.drawable.ic_gcl_download, GclTheme.iconBg()
         ) {
             runCatching {
                 c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/FCL-Team")))

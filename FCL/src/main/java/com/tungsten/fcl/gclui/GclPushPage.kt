@@ -26,7 +26,7 @@ abstract class GclPushPage(protected val activity: MainActivity) : FrameLayout(a
 
     init {
         layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        setBackgroundColor(Color.BLACK)
+        setBackgroundColor(GclTheme.bg(c))
         clipChildren = true
         isClickable = true
     }
@@ -88,7 +88,7 @@ abstract class GclPushPage(protected val activity: MainActivity) : FrameLayout(a
         val sbTop = statusBarH()
         val wrap = FrameLayout(c).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, sbTop + GclKit.dp(c, 54))
-            setBackgroundColor(Color.BLACK)
+            setBackgroundColor(GclTheme.bg(c))
             setPadding(0, sbTop, 0, 0)
         }
         val left = LinearLayout(c).apply {
@@ -101,24 +101,31 @@ abstract class GclPushPage(protected val activity: MainActivity) : FrameLayout(a
             isClickable = true
             setOnClickListener { GclRouter.pop() }
         }
-        val circle = GclKit.glassFrame(c, 18)
         val back = ImageView(c).apply {
             setImageResource(R.drawable.ic_gcl_back)
             GclTheme.tintIcon(this, GclTheme.label(c))
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
-        circle.addView(back, FrameLayout.LayoutParams(GclKit.dp(c, 18), GclKit.dp(c, 18), Gravity.CENTER))
-        left.addView(circle, LinearLayout.LayoutParams(GclKit.dp(c, 36), GclKit.dp(c, 36)))
+        left.addView(back, LinearLayout.LayoutParams(GclKit.dp(c, 22), GclKit.dp(c, 22)))
         if (label != null) {
-            left.addView(GclKit.text(c, label, 17f, GclTheme.PRIMARY, 500).apply {
+            left.addView(GclKit.text(c, label, 17f, GclTheme.label(c), 400).apply {
                 setPadding(GclKit.dp(c, 6), 0, 0, 0)
             })
         }
         wrap.addView(left)
         wrap.addView(GclKit.text(c, title, 17f, GclTheme.label(c), 600).apply {
             gravity = Gravity.CENTER
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
+                leftMargin = GclKit.dp(c, 92)
+                rightMargin = GclKit.dp(c, 92)
+            }
             isClickable = false
+        })
+        wrap.addView(View(c).apply {
+            setBackgroundColor(GclTheme.separator(c))
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, maxOf(1, (c.resources.displayMetrics.density * 0.5f).toInt()), Gravity.BOTTOM)
         })
         return wrap
     }
@@ -130,7 +137,7 @@ abstract class GclPushPage(protected val activity: MainActivity) : FrameLayout(a
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
-            setBackgroundColor(Color.BLACK)
+            setBackgroundColor(GclTheme.bg(c))
             clipToPadding = false
             addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             setOnScrollChangeListener { _, _, sy, _, _ ->

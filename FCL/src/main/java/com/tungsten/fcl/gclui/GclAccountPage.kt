@@ -89,7 +89,7 @@ class GclAccountPage(activity: MainActivity) : GclPushPage(activity) {
                 tx.addView(GclKit.text(c, a.username ?: "未命名", 17f, GclTheme.label(c), if (on) 600 else 400))
                 tx.addView(GclKit.text(c, typeOf(a), 13f, GclTheme.secondary(c)).apply { setPadding(0, dp(2), 0, 0) })
                 row.addView(tx)
-                if (on) row.addView(GclKit.icon(c, R.drawable.ic_gcl_check, 20, GclTheme.PRIMARY))
+                if (on) row.addView(GclKit.icon(c, R.drawable.ic_gcl_check, 20, GclTheme.label(c)))
                 gList.addView(row)
             }
             col.addView(gList)
@@ -98,9 +98,9 @@ class GclAccountPage(activity: MainActivity) : GclPushPage(activity) {
         // 添加账户
         col.addView(gf("添加账户"))
         val g1 = grp()
-        g1.addView(accountRow("离线账户", "输入一个名字即可离线游玩", R.drawable.ic_gcl_user, GclTheme.PRIMARY) { addOffline() })
+        g1.addView(accountRow("离线账户", "输入一个名字即可离线游玩", R.drawable.ic_gcl_user, GclTheme.iconBg()) { addOffline() })
         g1.addView(GclKit.divider(c, 58))
-        g1.addView(accountRow("微软账户", "正版登录（浏览器授权）", R.drawable.ic_gcl_globe, GclTheme.blue(c)) {
+        g1.addView(accountRow("微软账户", "正版登录（浏览器授权）", R.drawable.ic_gcl_globe, GclTheme.iconBg()) {
             runCatching { GclLoginDialog.microsoft(activity) { rebuild() } }
                 .onFailure { GclRouter.toast("无法打开微软登录：${it.message}") }
         })

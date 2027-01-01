@@ -260,8 +260,8 @@ class GclSitesUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             val on = k == kind
             val tv = chipViews[i]
             tv.text = k.label
-            tv.setTextColor(if (on) GclTheme.ON_PRIMARY else GclTheme.label(c))
-            tv.background = GclTheme.rounded(if (on) GclTheme.PRIMARY else 0x2E767680, dp(16).toFloat())
+            tv.setTextColor(if (on) GclTheme.chipSelectedFg(c) else GclTheme.label(c))
+            tv.background = GclTheme.rounded(if (on) GclTheme.chipSelectedBg(c) else GclTheme.fill(c), dp(16).toFloat())
             tv.typeface = GclTheme.typeface(if (on) 600 else 500)
         }
     }
@@ -289,7 +289,6 @@ class GclSitesUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         topRow.addView(GclKit.icon(c, R.drawable.ic_gcl_chevron, 15, GclTheme.tertiary(c)))
         card.addView(topRow)
         card.addView(GclKit.text(c, k.sub, 12.5f, GclTheme.secondary(c), 400, 1).apply { setPadding(dp(44), dp(4), 0, 0) })
-        GclTilt.attach(card, 3f)
         return card
     }
 
@@ -397,9 +396,8 @@ class GclSitesUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         val foot = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         foot.addView(GclKit.text(c, if (m.downloadCount > 0) "下载 ${m.downloadCount}" else (m.author ?: ""), 11.5f, GclTheme.tertiary(c), 500),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        foot.addView(GclKit.text(c, if (isCurse(m)) "CurseForge" else "Modrinth", 10.5f, GclTheme.PRIMARY, 600))
+        foot.addView(GclKit.text(c, if (isCurse(m)) "CurseForge" else "Modrinth", 10.5f, GclTheme.secondary(c), 500))
         card.addView(foot)
-        GclTilt.attach(card, 3f)
         return card
     }
 

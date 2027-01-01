@@ -37,7 +37,7 @@ class GclSettingsHomePage(activity: MainActivity) : GclPushPage(activity) {
             GclKit.switchRow(c, "卡片直开游戏", GclV17.homeCardLaunch(c), { on ->
                 GclV17.setHomeCardLaunch(c, on)
             }, sub = "点主页顶部卡片直接启动并加载最近存档"),
-            GclKit.row(c, "永远最新版本存档", targetSub, iconRes = R.drawable.ic_gcl_download, iconBg = GclTheme.blue(c)) { pickLatestInstance() }
+            GclKit.row(c, "永远最新版本存档", targetSub, iconRes = R.drawable.ic_gcl_download, iconBg = GclTheme.iconBg()) { pickLatestInstance() }
         ))
 
         col.addView(GclKit.sectionLabel(c, "悬浮球"))
@@ -56,17 +56,17 @@ class GclSettingsHomePage(activity: MainActivity) : GclPushPage(activity) {
             GclKit.row(c, "文件夹管理", "可改 / 有风险 / 勿动，备注与改名",
                 iconRes = R.drawable.ic_gcl_versions, iconBg = GclTheme.orange()) { GclRouter.openFolders() },
             GclKit.row(c, "外观与贴图", "皮肤、图腾、披风、鞘翅、潜影盒",
-                iconRes = R.drawable.ic_gcl_cube, iconBg = GclTheme.purple()) { GclRouter.openLook() },
+                iconRes = R.drawable.ic_gcl_cube, iconBg = GclTheme.iconBg()) { GclRouter.openLook() },
             GclKit.row(c, "版本与模组", "版本别名、加载器识别、模组生成",
-                iconRes = R.drawable.ic_gcl_versions, iconBg = GclTheme.blue(c)) { GclRouter.openExtras() },
+                iconRes = R.drawable.ic_gcl_versions, iconBg = GclTheme.iconBg()) { GclRouter.openExtras() },
             GclKit.row(c, "全版本列表", "《我的世界》全量版本，搜索与安装",
-                iconRes = R.drawable.ic_gcl_download, iconBg = GclTheme.green()) { GclRouter.openVanilla() }
+                iconRes = R.drawable.ic_gcl_download, iconBg = GclTheme.iconBg()) { GclRouter.openVanilla() }
         ))
 
         col.addView(GclKit.sectionLabel(c, "系统"))
         col.addView(group(
             GclKit.row(c, "插件管理", "渲染器 / 驱动插件的启用开关与在线获取",
-                iconRes = R.drawable.ic_gcl_cube, iconBg = GclTheme.blue(c)) {
+                iconRes = R.drawable.ic_gcl_cube, iconBg = GclTheme.iconBg()) {
                 runCatching { GclRouter.push(GclPluginsPage(activity)) }
             },
             GclKit.row(c, "更多系统设置", "下载源、并发连接、检查更新",
@@ -74,7 +74,7 @@ class GclSettingsHomePage(activity: MainActivity) : GclPushPage(activity) {
                 GclRouter.openMoreSettings()
             },
             GclKit.row(c, "导出配置", "把 GCL 配置与别名、文件夹备注打包到 gcl/backup",
-                iconRes = R.drawable.ic_gcl_download, iconBg = GclTheme.green()) {
+                iconRes = R.drawable.ic_gcl_download, iconBg = GclTheme.iconBg()) {
                 val f = runCatching { GclV16.exportConfig(c) }.getOrNull()
                 Toast.makeText(c, if (f != null) "已导出：${f.name}" else "导出失败", Toast.LENGTH_LONG).show()
             },

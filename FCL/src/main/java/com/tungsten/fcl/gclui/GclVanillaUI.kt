@@ -157,9 +157,9 @@ class GclVanillaUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             val tv = TextView(c).apply {
                 text = label; textSize = 13f
                 typeface = if (sel) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                setTextColor(if (sel) Color.WHITE else GclTheme.label(c))
+                setTextColor(if (sel) Color.BLACK else GclTheme.label(c))
                 includeFontPadding = false
-                background = GclTheme.rounded(if (sel) GclTheme.blue(c) else GclTheme.cardHi(c), dp(15).toFloat())
+                background = GclTheme.rounded(if (sel) Color.WHITE else GclTheme.fill(c), dp(10).toFloat())
                 setPadding(dp(14), dp(7), dp(14), dp(7))
                 setOnClickListener {
                     filter = key
@@ -223,7 +223,7 @@ class GclVanillaUI(context: Context, id: Int) : FCLCommonUI(context, id) {
                 setPadding(0, dp(3), 0, 0)
             })
             row.addView(tcol)
-            row.addView(GclUi.text(c, if (hasLocal) "启动" else "安装", 13f, GclTheme.blue(c), true).apply { setPadding(dp(10), dp(6), dp(2), dp(6)) })
+            row.addView(GclUi.text(c, if (hasLocal) "启动" else "安装", 13f, GclTheme.label(c), true).apply { setPadding(dp(10), dp(6), dp(2), dp(6)) })
             listCol.addView(row)
         }
     }

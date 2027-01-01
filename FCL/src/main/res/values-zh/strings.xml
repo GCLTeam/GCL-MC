@@ -1727,11 +1727,11 @@
     <string name="gcl_about_stats_renderers">渲染器</string>
     <string name="gcl_about_stats_platforms">构建</string>
     <string name="gcl_about_stats_platforms_value">Android · Windows</string>
-    <string name="gcl_about_whats_new">GV1.0.24 更新内容</string>
-    <string name="gcl_about_new_1">在线建筑库提供 29 项开源结构并带 SHA-256 校验；键位支持拖拽编辑，外观页升级 3D 皮肤预览。</string>
-    <string name="gcl_about_new_2">「存档」入口直达当前选中实例的真实世界存档列表；未选版本时给出明确提示。</string>
-    <string name="gcl_about_new_3">补齐「联机」等常用界面英文词条，统一底部「下载」页名称表述。</string>
-    <string name="gcl_about_new_4">检查更新只认 gv 开头的正式标签，下载安装包后核对官方文件大小，避免半截包误安装。</string>
+    <string name="gcl_about_whats_new">GV1.0.3 更新内容</string>
+    <string name="gcl_about_new_1">界面统一黑白灰视觉秩序与留白，去除彩色图标块与冗余标签；毛玻璃共享实时模糊降低滚动卡顿。</string>
+    <string name="gcl_about_new_2">外观与贴图页重构：贴图分类与 3D 预览动作改为两行标准分段控件，操作按钮固定到底部。</string>
+    <string name="gcl_about_new_3">启动前自动检查并补齐缺失的 LWJGL 3.3.3 运行库；运行环境包更换可用下载镜像并保留哈希校验。</string>
+    <string name="gcl_about_new_4">应用内更新严格按设备架构匹配安装包并校验文件头；修复切换账户返回后「我的」页未刷新的问题。</string>
     <string name="gcl_about_project">项目信息</string>
     <string name="gcl_about_github">GCL 项目主页</string>
     <string name="gcl_about_website">官方网站</string>

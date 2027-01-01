@@ -17,6 +17,8 @@
  */
 package com.tungsten.fclcore.launch;
 
+import com.tungsten.fcl.game.LwjglPrecheck;
+
 import static com.tungsten.fclcore.util.Lang.mapOf;
 import static com.tungsten.fclcore.util.Logging.LOG;
 import static com.tungsten.fclcore.util.Pair.pair;
@@ -479,18 +481,22 @@ public class DefaultLauncher {
         this.jnaVersion = jnaVersion;
     }
 
+    public static String resolveLwjglVersion(String lwjglVersion) {
+        return LwjglPrecheck.INSTANCE.resolveVersion(lwjglVersion);
+    }
+
+    public String getLwjglVersion() {
+        return lwjglVersion;
+    }
+
     public void setLwjglVersion(String lwjglVersion) {
         try {
             VersionNumber v1 = VersionNumber.asVersion(lwjglVersion);
             if (v1.compareTo("3.0") < 0) {
                 useLwjglX = true;
             }
-            if (v1.compareTo("3.4.1") >= 0) {
-                this.lwjglVersion = "3.4.1";
-                return;
-            }
         } catch (Throwable ignore) {
         }
-        this.lwjglVersion = "3.3.3";
+        this.lwjglVersion = LwjglPrecheck.INSTANCE.resolveVersion(lwjglVersion);
     }
 }

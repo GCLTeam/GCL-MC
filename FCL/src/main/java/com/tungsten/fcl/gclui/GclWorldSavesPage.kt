@@ -40,7 +40,6 @@ class GclWorldSavesPage(
         col.addView(meta)
         listWrap = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(listWrap)
-        col.addView(GclKit.footnote(c, "数据来自本实例 saves 目录（随版本隔离设置生效）。点世界可查看其文件夹内容，仅只读浏览。", 12))
         col.addView(View(c), LinearLayout.LayoutParams(1, dp(44)))
         refresh()
         return v
@@ -65,20 +64,16 @@ class GclWorldSavesPage(
         listWrap.removeAllViews()
         val dir = savesDir()
         if (dir == null) {
-            meta?.text = "无法定位存档目录"
-            listWrap.addView(hint("当前没有选中的实例，无法定位世界存档目录。\n请先在「游戏」页选择一个实例。"))
+            meta?.text = GclText.t(c, "未选择实例")
+            listWrap.addView(hint(GclText.t(c, "请先在「游戏」页选择一个实例")))
             GclGlass.requestRefresh()
             return
         }
         val worlds = dir.listFiles { f -> f.isDirectory && File(f, "level.dat").exists() }
             ?.sortedByDescending { it.lastModified() } ?: emptyList()
-        meta?.text = "${dir.absolutePath}\n实例 $versionName · 共 ${worlds.size} 个世界"
+        meta?.text = "$versionName · " + GclText.t(c, "${worlds.size} 个世界")
         if (worlds.isEmpty()) {
-            val msg = if (dir.exists()) {
-                "这个实例还没有世界存档。\n进游戏创建一个世界后，会显示在这里。"
-            } else {
-                "存档目录尚未创建：\n${dir.absolutePath}\n用这个实例进游戏创建一个世界后会出现。"
-            }
+            val msg = GclText.t(c, "这个实例还没有世界存档") + "\n" + GclText.t(c, "进游戏创建一个世界后会显示在这里。")
             listWrap.addView(hint(msg))
             GclGlass.requestRefresh()
             return

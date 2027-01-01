@@ -134,6 +134,11 @@ class MainActivity : FCLActivity() {
         pendingAutoLaunchVersion = intent?.getStringExtra(JVMCrashActivity.EXTRA_AUTO_LAUNCH_VERSION)
             ?.takeIf { it.isNotBlank() }
         com.tungsten.fcl.gclui.GclRouter.attach(this, binding.root)
+        // GV1.0.3：推入页 pop 回底层时刷新我的页与首页账户展示（修复新建账户返回仍显示未登录）
+        com.tungsten.fcl.gclui.GclRouter.onPopToBase = {
+            runCatching { if (::uiManager.isInitialized) uiManager.meUI.onResume() }
+            runCatching { if (::uiManager.isInitialized && uiManager.currentUI === uiManager.mainUI) uiManager.mainUI.onResume() }
+        }
         GclTheme.applySystemBars(window, this)
         lastDark = GclTheme.dark(this)
         ThemeEngine.getInstance().addRefreshListener(themeRefreshListener)

@@ -150,7 +150,7 @@ class GclLoginDialog private constructor(
         text = label
         textSize = 16f
         typeface = GclTheme.typeface(600)
-        setTextColor(GclTheme.PRIMARY)
+        setTextColor(GclTheme.label(activity))
         setPadding(GclTheme.dp(activity, 14), GclTheme.dp(activity, 12), GclTheme.dp(activity, 14), GclTheme.dp(activity, 12))
         isClickable = true
         setOnClickListener { onClick() }
@@ -197,7 +197,7 @@ class GclLoginDialog private constructor(
         col.addView(toggle)
         progressText = TextView(activity).apply {
             textSize = 13f
-            setTextColor(GclTheme.PRIMARY)
+            setTextColor(GclTheme.label(activity))
             gravity = Gravity.CENTER
             setPadding(0, GclTheme.dp(activity, 4), 0, GclTheme.dp(activity, 10))
             visibility = View.GONE
@@ -226,7 +226,7 @@ class GclLoginDialog private constructor(
         serverLabel = TextView(activity).apply {
             textSize = 15f
             typeface = GclTheme.typeface(600)
-            setTextColor(GclTheme.PRIMARY)
+            setTextColor(GclTheme.label(activity))
             gravity = Gravity.CENTER
             setPadding(0, GclTheme.dp(activity, 2), 0, GclTheme.dp(activity, 10))
             isClickable = true
@@ -259,7 +259,7 @@ class GclLoginDialog private constructor(
             links.addView(TextView(activity).apply {
                 text = label
                 textSize = 13f
-                setTextColor(GclTheme.PRIMARY)
+                setTextColor(GclTheme.label(activity))
                 setPadding(GclTheme.dp(activity, 10), GclTheme.dp(activity, 2), GclTheme.dp(activity, 10), GclTheme.dp(activity, 2))
                 isClickable = true
                 setOnClickListener { openLink(activity, url) }
@@ -443,7 +443,7 @@ private class GclCharacterSelector(private val activity: Activity) : CharacterSe
                 text = "取消"
                 textSize = 16f
                 typeface = GclTheme.typeface(600)
-                setTextColor(GclTheme.PRIMARY)
+                setTextColor(GclTheme.label(ctx))
                 gravity = Gravity.END
                 setPadding(GclTheme.dp(ctx, 14), GclTheme.dp(ctx, 10), GclTheme.dp(ctx, 14), GclTheme.dp(ctx, 10))
                 isClickable = true

@@ -1880,11 +1880,11 @@
     <string name="gcl_about_stats_renderers">Renderers</string>
     <string name="gcl_about_stats_platforms">Build</string>
     <string name="gcl_about_stats_platforms_value">Android · Windows</string>
-    <string name="gcl_about_whats_new">Changes in GV1.0.24</string>
-    <string name="gcl_about_new_1">Online Structure Library with 29 open-source builds and SHA-256 verification, drag-to-edit custom controls, and enhanced 3D skin preview.</string>
-    <string name="gcl_about_new_2">The Saves entry now opens the selected instance real world save list, with a clear prompt when no version is selected.</string>
-    <string name="gcl_about_new_3">Expanded English interface labels for common tabs and menus, and unified leftover download hints to the Download tab.</string>
-    <string name="gcl_about_new_4">Update checks now only accept gv release tags and verify the official APK file size before starting installation.</string>
+    <string name="gcl_about_whats_new">Changes in GV1.0.3</string>
+    <string name="gcl_about_new_1">Unified neutral black-and-white interface with cleaner spacing, fewer visual distractions and shared frosted-glass blur for smoother scrolling.</string>
+    <string name="gcl_about_new_2">Skin and texture page rebuilt with two segmented controls and bottom action buttons instead of stacked pill chips.</string>
+    <string name="gcl_about_new_3">Missing LWJGL 3.3.3 is now checked and downloaded automatically before launching a game, with more reliable runtime pack mirrors.</string>
+    <string name="gcl_about_new_4">Update downloads match device architecture and verify APK file headers; account page refreshes immediately when returning from account editing.</string>
     <string name="gcl_about_project">Project</string>
     <string name="gcl_about_github">GCL on GitHub</string>
     <string name="gcl_about_website">Website</string>

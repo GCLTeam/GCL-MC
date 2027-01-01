@@ -63,13 +63,13 @@ class GclPatch24Test {
     }
 
     @Test
-    fun aboutWhatsNewUpdatedTo1024() {
+    fun aboutWhatsNewUpdatedTo103() {
         val enFile = listOf(File("src/main/res/values/strings.xml"), File("FCL/src/main/res/values/strings.xml")).first { it.isFile }
         val zhFile = listOf(File("src/main/res/values-zh/strings.xml"), File("FCL/src/main/res/values-zh/strings.xml")).first { it.isFile }
         val en = enFile.readText(Charsets.UTF_8)
         val zh = zhFile.readText(Charsets.UTF_8)
-        assertTrue(en.contains("<string name=\"gcl_about_whats_new\">Changes in GV1.0.24</string>"))
-        assertTrue(zh.contains("<string name=\"gcl_about_whats_new\">GV1.0.24 更新内容</string>"))
+        assertTrue(en.contains("<string name=\"gcl_about_whats_new\">Changes in GV1.0.3</string>"))
+        assertTrue(zh.contains("<string name=\"gcl_about_whats_new\">GV1.0.3 更新内容</string>"))
         val blockEn = en.substringAfter("<string name=\"gcl_about_whats_new\">").substringBefore("<string name=\"gcl_about_project\">")
         val blockZh = zh.substringAfter("<string name=\"gcl_about_whats_new\">").substringBefore("<string name=\"gcl_about_project\">")
         assertFalse(blockEn.contains("GV1.0.21"))

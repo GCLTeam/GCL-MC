@@ -178,7 +178,7 @@ class GclSegmented @JvmOverloads constructor(
     private val texts = ArrayList<TextView>()
 
     init {
-        background = GclTheme.rounded(0x2E767680, dpi(context, 10f).toFloat())
+        background = GclTheme.rounded(GclTheme.fill(context), dpi(context, 10f).toFloat())
         clipToOutline = true
         setPadding(dpi(context, 2f), dpi(context, 2f), dpi(context, 2f), dpi(context, 2f))
         // GV1.0 修：原来给滑块加了 elevation，Android 按 Z 轴绘制会把后加的文字层整个盖住，

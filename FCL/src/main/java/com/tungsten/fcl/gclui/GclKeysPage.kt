@@ -1,5 +1,7 @@
 package com.tungsten.fcl.gclui
 
+import android.graphics.Color
+
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -99,7 +101,7 @@ class GclKeysPage(activity: MainActivity) : GclPushPage(activity) {
                     GclRouter.push(GclKeysPage(activity))
                 }
                 if (active) {
-                    row.addView(GclKit.icon(c, R.drawable.ic_gcl_check, 18, GclTheme.PRIMARY).apply {
+                    row.addView(GclKit.icon(c, R.drawable.ic_gcl_check, 18, GclTheme.label(c)).apply {
                         layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(2) }
                     })
                 }
@@ -212,10 +214,10 @@ class GclKeysPage(activity: MainActivity) : GclPushPage(activity) {
         controller.viewGroups().forEachIndexed { idx, grp ->
             val on = idx == groupIndex
             val chip = GclKit.text(c, grp.name?.takeIf { it.isNotBlank() } ?: "按键组 ${idx + 1}", 13f,
-                if (on) GclTheme.PRIMARY else GclTheme.secondary(c), if (on) 600 else 400).apply {
+                if (on) Color.BLACK else GclTheme.secondary(c), if (on) 600 else 400).apply {
                 setPadding(dp(12), dp(6), dp(12), dp(6))
                 background = if (on) {
-                    GclTheme.roundedStroke(0x223DDC97, GclTheme.PRIMARY, dp(1), dp(1000).toFloat())
+                    GclTheme.rounded(Color.WHITE, dp(1000).toFloat())
                 } else {
                     GclTheme.rounded(GclTheme.cardHi(c), dp(1000).toFloat())
                 }

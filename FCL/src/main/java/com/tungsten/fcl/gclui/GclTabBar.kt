@@ -57,7 +57,7 @@ class GclTabBar @JvmOverloads constructor(
         track = t
         addView(t, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         val p = View(context).apply {
-            background = GclTheme.rounded(0x29FFFFFF, dpi(context, 18f).toFloat())
+            background = GclTheme.rounded(0x1FFFFFFF, dpi(context, 18f).toFloat())
             layoutParams = FrameLayout.LayoutParams(0, LayoutParams.MATCH_PARENT).apply {
                 topMargin = dpi(context, 5f)
                 bottomMargin = dpi(context, 5f)
@@ -124,7 +124,7 @@ class GclTabBar @JvmOverloads constructor(
     private fun paintItems() {
         for (i in items.indices) {
             val on = selected == i
-            val color = if (on) GclTheme.label(context) else GclTheme.tertiary(context)
+            val color = if (on) GclTheme.label(context) else GclTheme.secondary(context)
             GclTheme.tintIcon(iconViews[i], color)
             labelViews[i].setTextColor(color)
             labelViews[i].typeface = GclTheme.typeface(if (on) 600 else 500)

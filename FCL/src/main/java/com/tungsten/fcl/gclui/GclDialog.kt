@@ -86,17 +86,22 @@ object GclDialog {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
         }
-        buttons.forEach { (label, action) ->
+        buttons.forEachIndexed { idx, (label, action) ->
+            val primary = idx == buttons.size - 1
             val tv = TextView(ctx).apply {
                 text = GclText.t(ctx, label)
-                textSize = 16f
+                textSize = 15.5f
                 typeface = GclTheme.typeface(600)
-                setTextColor(GclTheme.PRIMARY)
-                setPadding(GclTheme.dp(ctx, 14), GclTheme.dp(ctx, 12), GclTheme.dp(ctx, 14), GclTheme.dp(ctx, 12))
+                setTextColor(if (primary) Color.BLACK else GclTheme.label(ctx))
+                gravity = android.view.Gravity.CENTER
+                minimumWidth = GclTheme.dp(ctx, 76)
+                background = GclTheme.rounded(if (primary) Color.WHITE else GclTheme.fill(ctx), GclTheme.dp(ctx, 20).toFloat())
                 isClickable = true
                 setOnClickListener { action() }
             }
-            row.addView(tv)
+            row.addView(tv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, GclTheme.dp(ctx, 40)).apply {
+                if (idx > 0) marginStart = GclTheme.dp(ctx, 10)
+            })
         }
         col.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
@@ -159,23 +164,25 @@ object GclDialog {
         d.setCancelable(cancelable)
         titleView(ctx, title)?.let { col.addView(it) }
         if (message.isNotBlank()) col.addView(bodyView(ctx, message))
-        val row = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-        }
-        buttons.forEach { (label, action) ->
-            val tv = TextView(ctx).apply {
-                text = GclText.t(ctx, label)
-                textSize = 16f
-                typeface = GclTheme.typeface(600)
-                setTextColor(GclTheme.PRIMARY)
-                setPadding(GclTheme.dp(ctx, 14), GclTheme.dp(ctx, 12), GclTheme.dp(ctx, 14), GclTheme.dp(ctx, 12))
-                isClickable = true
-                setOnClickListener { d.dismiss(); action() }
+        if (buttons.size > 2) {
+            buttons.forEach { (label, action) ->
+                val tv = TextView(ctx).apply {
+                    text = GclText.t(ctx, label)
+                    textSize = 15.5f
+                    typeface = GclTheme.typeface(500)
+                    setTextColor(GclTheme.label(ctx))
+                    gravity = android.view.Gravity.CENTER
+                    background = GclTheme.rounded(GclTheme.fill(ctx), GclTheme.dp(ctx, 12).toFloat())
+                    isClickable = true
+                    setOnClickListener { d.dismiss(); action() }
+                }
+                col.addView(tv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclTheme.dp(ctx, 46)).apply {
+                    topMargin = GclTheme.dp(ctx, 8)
+                })
             }
-            row.addView(tv)
+        } else {
+            buttonRow(ctx, col, buttons.map { (l, a) -> l to { d.dismiss(); a() } })
         }
-        col.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         d.show()
         return d
     }
@@ -189,7 +196,7 @@ object GclDialog {
             val tv = TextView(ctx).apply {
                 text = GclText.t(ctx, s)
                 textSize = 16f
-                setTextColor(if (i == selected) GclTheme.PRIMARY else GclTheme.label(ctx))
+                setTextColor(GclTheme.label(ctx))
                 typeface = GclTheme.typeface(if (i == selected) 600 else 400)
                 maxLines = 3
                 setPadding(0, GclTheme.dp(ctx, 13), 0, GclTheme.dp(ctx, 13))

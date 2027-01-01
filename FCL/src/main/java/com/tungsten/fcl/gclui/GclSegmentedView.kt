@@ -2,6 +2,7 @@ package com.tungsten.fcl.gclui
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -91,25 +92,25 @@ class GclSegmentedView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
-        val r = h / 2f
-        track.color = if (GclTheme.dark(context)) 0xFF161A23.toInt() else 0xFFE5E7EE.toInt()
+        val trackR = d(10f)
+        track.color = GclTheme.fill(context)
         rect.set(0f, 0f, w, h)
-        canvas.drawRoundRect(rect, r, r, track)
+        canvas.drawRoundRect(rect, trackR, trackR, track)
 
         val segW = w / labels.size
-        thumb.color = if (GclTheme.dark(context)) 0xFF3B4150.toInt() else 0xFFFFFFFF.toInt()
+        thumb.color = Color.WHITE
         rect.set(
-            selected * segW + d(3f), d(3f),
-            (selected + 1) * segW - d(3f), h - d(3f)
+            selected * segW + d(2.5f), d(2.5f),
+            (selected + 1) * segW - d(2.5f), h - d(2.5f)
         )
-        canvas.drawRoundRect(rect, r - d(3f), r - d(3f), thumb)
+        canvas.drawRoundRect(rect, d(8f), d(8f), thumb)
 
-        text.textSize = d(14f)
+        text.textSize = d(if (labels.size > 4) 12.5f else 13.5f)
         val baseline = h / 2f - (text.descent() + text.ascent()) / 2f
         for (i in labels.indices) {
             val isSel = i == selected
-            text.color = if (isSel) GclTheme.label(context) else GclTheme.secondary(context)
-            text.typeface = if (isSel) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            text.color = if (isSel) Color.BLACK else GclTheme.secondary(context)
+            text.typeface = GclTheme.typeface(if (isSel) 600 else 400)
             canvas.drawText(labels[i], (i + 0.5f) * segW, baseline, text)
         }
     }

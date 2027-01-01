@@ -189,7 +189,7 @@ class GclKeyEditorView(
         box.addView(label, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         // 右下角改大小手柄（触控区 22dp，始终可见方便发现；选中时高亮）
         val handle = View(context).apply {
-            background = GclTheme.rounded(GclTheme.PRIMARY, GclTheme.dp(context, 8).toFloat())
+            background = GclTheme.rounded(0xFFFFFFFF.toInt(), GclTheme.dp(context, 8).toFloat())
             isClickable = true
         }
         // GV1.0.21 修：手柄由 22dp 收到 16dp，少挡小按键的文字
@@ -210,7 +210,7 @@ class GclKeyEditorView(
         items.forEach { item ->
             val sel = item === selected
             item.view?.background = if (sel) {
-                GclTheme.roundedStroke(0x553DDC97, GclTheme.PRIMARY, GclTheme.dp(ctx, 2), GclTheme.dp(ctx, 14).toFloat())
+                GclTheme.roundedStroke(0x33FFFFFF, 0xFFFFFFFF.toInt(), GclTheme.dp(ctx, 2), GclTheme.dp(ctx, 14).toFloat())
             } else {
                 GclTheme.roundedStroke(0x4D000000, 0x80FFFFFF.toInt(), GclTheme.dp(ctx, 1), GclTheme.dp(ctx, 12).toFloat())
             }

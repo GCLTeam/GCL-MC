@@ -374,7 +374,10 @@ object GclV16 {
         val o = JSONObject(f.readText(Charsets.UTF_8))
         val latest = o.optString("latest")
         val cur = currentVersion(ctx)
-        if (latest.isNullOrBlank() || !GclUpdateRules.isGclTag(latest)) null else UpdateInfo(latest, o.optString("url"), o.optString("notes"), GclUpdateRules.shouldPromptUpdate(latest, cur), o.optString("apk"), o.optString("apkName"), o.optLong("apkSize"))
+        val cachedName = o.optString("apkName")
+        val abis = android.os.Build.SUPPORTED_ABIS?.toList() ?: emptyList()
+        val abiOk = cachedName.isNotBlank() && GclUpdateRules.pickApkIndex(listOf(cachedName), abis) >= 0
+        if (latest.isNullOrBlank() || !GclUpdateRules.isGclTag(latest)) null else UpdateInfo(latest, o.optString("url"), o.optString("notes"), GclUpdateRules.shouldPromptUpdate(latest, cur), if (abiOk) o.optString("apk") else "", cachedName, o.optLong("apkSize"))
     }.getOrNull()
 
     /** 联网检查 GitHub Releases 最新版本（阻塞，需在 IO 线程调用） */
@@ -398,8 +401,10 @@ object GclV16 {
                     if (a.optString("name").endsWith(".apk", true)) apks.add(a)
                 }
                 val abis = android.os.Build.SUPPORTED_ABIS?.toList() ?: emptyList()
-                val pick = apks.firstOrNull { a -> abis.any { abi -> a.optString("name").contains(abi, true) } } ?: apks.firstOrNull()
-                if (pick != null) {
+        val names = (0 until apks.length()).map { apks.getJSONObject(it).optString("name") }
+                val idx = GclUpdateRules.pickApkIndex(names, abis)
+                if (idx >= 0) {
+                    val pick = apks.getJSONObject(idx)
                     apkUrl = pick.optString("browser_download_url"); apkName = pick.optString("name"); apkSize = pick.optLong("size")
                 }
             }
@@ -446,6 +451,10 @@ object GclV16 {
 
     /** 应用内下载更新 APK 并调起系统安装器（不再跳 GitHub 网页） */
     fun downloadAndInstall(ctx: Context, info: UpdateInfo) {
+        if (info.apkUrl.isBlank()) {
+            openLatestRelease(ctx, info.url)
+            return
+        }
         val app = ctx.applicationContext
         val out = File(File(FCLPath.CACHE_DIR).apply { mkdirs() }, info.apkName.ifBlank { "GCL-update-${info.latest}.apk" })
         val ui = android.os.Handler(android.os.Looper.getMainLooper())
@@ -483,8 +492,14 @@ object GclV16 {
                                 }
                             }
                         }
-                        if (GclUpdateRules.isExpectedApkSize(out.length(), info.apkSize)) { lastErr = null; break }
-                        throw java.io.IOException("安装包大小不符（已下载 ${out.length()} 字节，官方 ${info.apkSize} 字节）")
+                        if (!GclUpdateRules.isExpectedApkSize(out.length(), info.apkSize)) {
+                            throw java.io.IOException("安装包大小不符（已下载 ${out.length()} 字节，官方 ${info.apkSize} 字节）")
+                        }
+                        val head = ByteArray(4)
+                        val headOk = out.inputStream().use { it.read(head) == 4 && GclUpdateRules.isZipApkHeader(head) }
+                        if (!headOk) throw java.io.IOException("安装包文件头校验未通过（非有效 APK）")
+                        lastErr = null
+                        break
                     } catch (e: Throwable) {
                         lastErr = e
                         runCatching { out.delete() }

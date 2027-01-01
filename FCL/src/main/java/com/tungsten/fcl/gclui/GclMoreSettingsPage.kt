@@ -77,11 +77,11 @@ class GclMoreSettingsPage(activity: MainActivity) : GclPushPage(activity) {
 
         col.addView(GclKit.sectionLabel(c, "关于与更新", 16))
         val g2 = group()
-        g2.addView(GclKit.row(c, "检查更新", "从 GitHub Releases 检查 GCL 新版本", iconRes = R.drawable.ic_gcl_download, iconBg = GclTheme.green()) {
+        g2.addView(GclKit.row(c, "检查更新", "从 GitHub Releases 检查 GCL 新版本", iconRes = R.drawable.ic_gcl_download, iconBg = GclTheme.iconBg()) {
             runCatching { GclV16.checkUpdateUi(c, false) }
         })
         g2.addView(GclKit.divider(c, 16))
-        g2.addView(GclKit.row(c, "开源许可与致谢", "GPL-3.0 许可、致谢与法律文档", iconRes = R.drawable.ic_gcl_shield, iconBg = GclTheme.blue(c)) {
+        g2.addView(GclKit.row(c, "开源许可与致谢", "GPL-3.0 许可、致谢与法律文档", iconRes = R.drawable.ic_gcl_shield, iconBg = GclTheme.iconBg()) {
             GclRouter.openAbout()
         })
         col.addView(g2)

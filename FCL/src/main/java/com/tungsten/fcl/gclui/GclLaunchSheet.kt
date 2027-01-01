@@ -36,7 +36,7 @@ class GclLaunchSheet(
         ).apply {
             setMargins(dp(8), 0, dp(8), dp(8) + navBottom())
         }
-        GclGlass.attach(this, 36f)
+        GclGlass.attach(this, 28f)
         clipToOutline = true
         build()
     }
@@ -83,9 +83,9 @@ class GclLaunchSheet(
 
         // 如实说明（不再预演五步假打勾）
         val note = if (item.installed)
-            "点「进入游戏」后，启动器会真实检查版本文件、资源与 Java 运行时，并在任务列表里逐步打勾；本机 GPU 不支持 Vulkan 时会自动改用 OpenGL + MobileGlues 启动。"
+            "启动前自动检查版本文件与运行环境，缺失 LWJGL 会自动补齐。"
         else
-            "该版本尚未安装。点「安装此版本」进入安装页选择安装器（可不选＝原版），装完自动回到版本页。"
+            "该版本尚未安装，点下方按钮选择安装器，装完即可启动。"
         root.addView(GclKit.text(act, note, 13.5f, GclTheme.secondary(act), 400, 4).apply {
             setLineSpacing(dp(3).toFloat(), 1f)
             setPadding(0, dp(16), 0, 0)
@@ -97,9 +97,9 @@ class GclLaunchSheet(
             text = if (item.installed) "进入游戏" else "安装此版本"
             textSize = 17f
             typeface = GclTheme.typeface(700)
-            setTextColor(if (item.installed) Color.BLACK else GclTheme.ON_PRIMARY)
+            setTextColor(Color.BLACK)
             includeFontPadding = false
-            background = GclTheme.rounded(if (item.installed) Color.WHITE else GclTheme.PRIMARY, dp(16).toFloat())
+            background = GclTheme.rounded(Color.WHITE, dp(26).toFloat())
             isClickable = true
             setOnClickListener { onBtn() }
         }

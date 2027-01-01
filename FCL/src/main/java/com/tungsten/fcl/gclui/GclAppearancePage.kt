@@ -26,8 +26,6 @@ import com.tungsten.fcl.activity.MainActivity
 class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
     private val prefs = c.getSharedPreferences("gcl_v18_ui", Context.MODE_PRIVATE)
     private var level = GclTheme.glassLevel
-    private var tickClear: ImageView? = null
-    private var tickTint: ImageView? = null
     private var slider: GclGlassSlider? = null
 
     private fun dp(v: Int): Int = GclTheme.dp(c, v)
@@ -66,7 +64,7 @@ class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
         col.addView(modeGroup)
 
         // ---------- Liquid Glass ----------
-        col.addView(gf("Liquid Glass"))
+        col.addView(gf("毛玻璃材质"))
         val preview = FrameLayout(c).apply {
             layoutParams = groupLp(0).apply {
                 setMargins(dp(16), 0, dp(16), 0)
@@ -99,19 +97,7 @@ class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
         })
         col.addView(preview)
 
-        val glassGroup = GclKit.group(c).apply { layoutParams = groupLp(12) }
-        val rowClear = tickRow("透明") { setLevel(0.30f) }
-        val rowTint = tickRow("色调") { setLevel(0.72f) }
-        tickClear = rowClear.second
-        tickTint = rowTint.second
-        glassGroup.addView(rowClear.first)
-        glassGroup.addView(GclKit.divider(c, 16))
-        glassGroup.addView(rowTint.first)
-        col.addView(glassGroup)
-        col.addView(GclKit.footnote(c, "真折射液态玻璃（GV1.0.1）：面板边缘按圆角透镜折射背景、带轻微色散与上亮下暗的玻璃高光，不再是一层糊上去的假毛玻璃。“透明”更通透；“色调”提高不透明度与对比度。"))
-
-        // ---------- 玻璃强度 ----------
-        col.addView(gf("玻璃强度"))
+        // ---------- 玻璃强度滑块（合并到毛玻璃材质单组） ----------
         val sliderGroup = GclKit.group(c).apply { layoutParams = groupLp(2) }
         val holder = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
@@ -133,8 +119,7 @@ class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
         holder.addView(s, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)).apply { topMargin = dp(8) })
         sliderGroup.addView(holder)
         col.addView(sliderGroup)
-        col.addView(GclKit.footnote(c, "往左更通透、更接近纯玻璃；往右色调更实、对比度更高。拖动时整页玻璃实时变化。"))
-        col.addView(GclKit.footnote(c, "外观设置会应用到整个 GCL 界面，包括底部 Tab 栏、按钮与弹出面板。"))
+        col.addView(GclKit.footnote(c, "往左更通透，往右色调更实。拖动实时预览，仅用于底栏与悬浮面板。"))
 
         // ---------- 界面缩放（合入 FCL 的 UiScale 六档，GV1.0.1）----------
         col.addView(gf("界面缩放"))
@@ -168,24 +153,8 @@ class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
             setMargins(dp(16), dp(topDp), dp(16), 0)
         }
 
-    private fun tickRow(label: String, onClick: () -> Unit): Pair<View, ImageView> {
-        val row = LinearLayout(c).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(48)
-            setPadding(dp(16), dp(13), dp(16), dp(13))
-            isClickable = true
-            setOnClickListener { onClick() }
-        }
-        row.addView(GclKit.text(c, label, 17f, GclTheme.label(c), 400), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val tick = GclKit.icon(c, R.drawable.ic_gcl_check, 20, GclTheme.PRIMARY)
-        row.addView(tick)
-        return row to tick
-    }
 
     private fun paintTicks() {
-        tickClear?.alpha = if (level < (0.30f + 0.72f) / 2f) 1f else 0f
-        tickTint?.alpha = if (level >= (0.30f + 0.72f) / 2f) 1f else 0f
         slider?.fraction = (level - 0.30f) / (0.72f - 0.30f)
     }
 
@@ -198,8 +167,11 @@ class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
     private fun applyLevel(save: Boolean) {
         GclTheme.glassLevel = level
         paintTicks()
-        GclGlass.refreshNow()
-        if (save) prefs.edit().putFloat("glass_level", level).apply()
+        GclGlass.invalidateTints()
+        if (save) {
+            prefs.edit().putFloat("glass_level", level).apply()
+            GclGlass.requestRefresh()
+        }
     }
 
     /** 浅 / 深色预览小样（v17 .ap-mode） */
@@ -223,7 +195,7 @@ class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
                     else intArrayOf(0xFF3A3A3C.toInt(), 0xFF141416.toInt(), 0xFF000000.toInt())
                 ).apply {
                     cornerRadius = dp(15).toFloat()
-                    if (on) setStroke(dp(2), GclTheme.PRIMARY)
+                    if (on) setStroke(dp(2), GclTheme.label(c))
                 }
             }
             mb.addView(GclKit.text(c, "9:41", 10f, if (light) 0xFF1D1D1F.toInt() else 0xE6FFFFFF.toInt(), 700).apply {
@@ -239,13 +211,13 @@ class GclAppearancePage(activity: MainActivity) : GclPushPage(activity) {
             addView(mb, LayoutParams(dp(78), dp(158)))
             val radioWrap = FrameLayout(c).apply {
                 clipToOutline = true
-                background = if (on) GclTheme.rounded(GclTheme.PRIMARY, dp(11).toFloat())
-                else GclTheme.roundedStroke(0x00000000, 0x59EBEBF5, dp(2), dp(11).toFloat())
+                background = if (on) GclTheme.rounded(GclTheme.chipSelectedBg(c), dp(11).toFloat())
+                else GclTheme.roundedStroke(0x00000000, GclTheme.stroke(c), dp(2), dp(11).toFloat())
             }
             if (on) {
                 val ic = ImageView(c).apply {
                     setImageResource(R.drawable.ic_gcl_check)
-                    GclTheme.tintIcon(this, Color.WHITE)
+                    GclTheme.tintIcon(this, GclTheme.chipSelectedFg(c))
                     scaleType = ImageView.ScaleType.FIT_CENTER
                 }
                 radioWrap.addView(ic, FrameLayout.LayoutParams(dp(13), dp(13), Gravity.CENTER))
@@ -283,7 +255,7 @@ class GclGlassSlider @JvmOverloads constructor(context: Context) : View(context)
         trackPaint.color = 0x52787880
         canvas.drawRoundRect(RectF(left, cy - th / 2, right, cy + th / 2), th / 2, th / 2, trackPaint)
         val kx = left + (right - left) * fraction
-        fillPaint.color = GclTheme.PRIMARY
+        fillPaint.color = GclTheme.label(context)
         canvas.drawRoundRect(RectF(left, cy - th / 2, kx, cy + th / 2), th / 2, th / 2, fillPaint)
         knobPaint.color = Color.WHITE
         canvas.drawCircle(kx, cy, 11f * d, knobPaint)

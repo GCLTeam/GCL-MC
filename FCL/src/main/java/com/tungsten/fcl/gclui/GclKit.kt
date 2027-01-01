@@ -59,17 +59,13 @@ object GclKit {
     fun accountAvatar(ctx: Context, name: String?, sizeDp: Number): TextView {
         val n = name?.trim().orEmpty()
         val label = if (n.isEmpty()) "?" else n.substring(0, 1).uppercase()
-        val palette = intArrayOf(
-            0xFF3DDC97.toInt(), 0xFF4C8DFF.toInt(), 0xFFFF9F43.toInt(),
-            0xFFAF7AFF.toInt(), 0xFFFF6B81.toInt(), 0xFF2BC8C8.toInt()
-        )
-        val color = palette[Math.floorMod(n.hashCode(), palette.size)]
+        val color = GclTheme.iconBg()
         val size = dp(ctx, sizeDp)
         return TextView(ctx).apply {
             text = label
             textSize = sizeDp.toFloat() * 0.46f
             typeface = GclTheme.typeface(700)
-            setTextColor(0xFF052E22.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
             includeFontPadding = false
             background = GclTheme.rounded(color, size * 0.28f)
@@ -110,7 +106,7 @@ object GclKit {
     }
 
     /** 分组容器（.grp / .ap-grp） */
-    fun group(ctx: Context, radiusDp: Number = 22): LinearLayout {
+    fun group(ctx: Context, radiusDp: Number = 18): LinearLayout {
         val size = dp(ctx, radiusDp)
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -119,7 +115,7 @@ object GclKit {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { setMargins(dp(ctx, 16), 0, dp(ctx, 16), 0) }
-            GclTilt.attach(this, 2.4f)
+            
         }
     }
 
@@ -254,7 +250,7 @@ object GclKit {
         }
         // GV1.0.1：整合包实例用文件夹图标，普通/快照版本才用苦力怕脸图标（原来整合包也贴苦力怕，图标不对）
         if (item.type == 3) {
-            row.addView(setIcon(ctx, R.drawable.ic_gcl_folder, GclTheme.blue(ctx), Color.WHITE, 42))
+            row.addView(setIcon(ctx, R.drawable.ic_gcl_folder, GclTheme.iconBg(), Color.WHITE, 42))
         } else {
             row.addView(creeper(ctx, 42))
         }
@@ -271,14 +267,14 @@ object GclKit {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, 0, dp(ctx, 2), 0)
             }
-            st.addView(icon(ctx, R.drawable.ic_gcl_check, 13, GclTheme.PRIMARY))
-            st.addView(text(ctx, "已安装", 13.5f, GclTheme.PRIMARY, 500).apply { setPadding(dp(ctx, 3), 0, 0, 0) })
+            st.addView(icon(ctx, R.drawable.ic_gcl_check, 13, GclTheme.label(ctx)))
+            st.addView(text(ctx, "已安装", 13.5f, GclTheme.secondary(ctx), 500).apply { setPadding(dp(ctx, 3), 0, 0, 0) })
             row.addView(st)
         } else {
-            val btn = text(ctx, if (item.type == 3) "安装" else "获取", 14f, GclTheme.ON_PRIMARY, 700).apply {
+            val btn = text(ctx, if (item.type == 3) "安装" else "获取", 14f, GclTheme.label(ctx), 600).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(ctx, 18), 0, dp(ctx, 18), 0)
-                background = GclTheme.rounded(GclTheme.PRIMARY, GclTheme.dp(ctx, 15f))
+                background = GclTheme.rounded(GclTheme.getBtnBg(ctx), GclTheme.dp(ctx, 15f))
                 val h = dp(ctx, 30)
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, h)
                 minimumWidth = dp(ctx, 62)
@@ -358,10 +354,11 @@ class GclCreeperView @JvmOverloads constructor(context: Context) : View(context)
         val s = minOf(width, height).toFloat()
         if (s <= 0f) return
         val k = s / 64f
-        fill.color = GclTheme.PRIMARY
-        val r = 14f * k
+        val dark = GclTheme.dark(context)
+        fill.color = if (dark) 0xFF2C2C2E.toInt() else 0xFFE5E5EA.toInt()
+        val r = 12f * k
         canvas.drawRoundRect(RectF(0f, 0f, s, s), r, r, fill)
-        fill.color = GclTheme.ON_PRIMARY
+        fill.color = if (dark) 0xFFE5E5EA.toInt() else 0xFF1C1C1E.toInt()
         canvas.drawRoundRect(14f * k, 20f * k, 26f * k, 32f * k, 1.5f * k, 1.5f * k, fill)
         canvas.drawRoundRect(38f * k, 20f * k, 50f * k, 32f * k, 1.5f * k, 1.5f * k, fill)
         canvas.drawRect(26f * k, 32f * k, 38f * k, 42f * k, fill)

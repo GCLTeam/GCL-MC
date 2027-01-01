@@ -275,17 +275,15 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             marginEnd = dp(10)
         })
         hero.addView(top, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, statusBarH() + dp(62), Gravity.TOP))
-        GclTilt.attach(hero, 4f)
         track.setOnScrollChangeListener { _, x, _, _, _ ->
             val w = track.width.takeIf { it > 0 } ?: screenW
             val idx = ((x + w / 2) / w).coerceIn(0, slides.size - 1)
             updateDots(idx)
-            GclGlass.requestRefresh()
         }
         col.addView(hero, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, heroH))
 
         // ---------------- 继续游玩 缩略图 ----------------
-        col.addView(sectionTitle(c, "继续游玩") { activity()?.openTab(1) })
+        col.addView(sectionTitle(c, "版本库") { activity()?.openTab(1) })
         val tmbs = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(16), dp(2), dp(16), dp(8))
@@ -306,16 +304,25 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         val usedArts = HashSet<Int>()
         thumbItems.forEachIndexed { i, item ->
             val art = heroArts[item.id]?.also { usedArts.add(it) } ?: GclData.uniqueArtFor(item.id, usedArts)
+            val colItem = LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL
+                isClickable = true
+                setOnClickListener { GclRouter.openDetail(item.id) }
+            }
             val img = ImageView(c).apply {
                 setImageResource(art)
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 clipToOutline = true
-                background = GclTheme.roundedStroke(0xFF1C1C1E.toInt(), if (i == 0) GclTheme.PRIMARY else 0x1AFFFFFF, dp(if (i == 0) 2 else 1), dp(18).toFloat())
-                isClickable = true
-                setOnClickListener { GclRouter.openDetail(item.id) }
+                background = GclTheme.roundedStroke(GclTheme.card(c), GclTheme.stroke(c), dp(1), dp(16).toFloat())
             }
-            tmbs.addView(img, LinearLayout.LayoutParams(dp(84), dp(84)).apply {
-                if (i > 0) marginStart = dp(10)
+            colItem.addView(img, LinearLayout.LayoutParams(dp(82), dp(82)))
+            colItem.addView(GclKit.text(c, item.displayTitle(), 11.5f, GclTheme.secondary(c)).apply {
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(dp(82), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+            tmbs.addView(colItem, LinearLayout.LayoutParams(dp(82), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                if (i > 0) marginStart = dp(12)
             })
         }
         val tmbScroll = HorizontalScrollView(c).apply {
@@ -414,7 +421,7 @@ class GclHomeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         }
         row.addView(GclKit.text(ctx, title, 21f, GclTheme.label(ctx), 700), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         if (onAll != null) {
-            row.addView(GclKit.text(ctx, "全部", 15f, GclTheme.PRIMARY, 500).apply {
+            row.addView(GclKit.text(ctx, "全部", 15f, GclTheme.secondary(ctx), 500).apply {
                 isClickable = true
                 setPadding(dp(8), dp(4), 0, dp(4))
                 setOnClickListener { onAll() }

@@ -367,8 +367,38 @@ class LauncherHelper(
             JnaNatives.ensureNativeLibrary(context, it)
         }
         lwjglVersion?.let(launcher::setLwjglVersion)
+        ensureLwjglRuntimeReady(launcher.lwjglVersion)
 
         return launcher.launch()
+    }
+
+    /** GV1.0.3：启动前确认解析后的 LWJGL 目录可用；缺失时在 IO 协程内自动下载补齐，失败抛出明确 IOException 交给启动错误弹窗 */
+    private fun ensureLwjglRuntimeReady(targetLwjgl: String) {
+        if (targetLwjgl != LwjglPrecheck.TARGET_333) return
+        val root = FCLPath.LWJGL_DIR
+        if (LwjglPrecheck.isReady(root, targetLwjgl, LwjglPrecheck.VERSION_MARKER_333)) return
+        if (runCatching { com.tungsten.fcl.util.RuntimeUtils.isRemoteLwjglInstalled(root) }.getOrDefault(false)
+            && LwjglPrecheck.isJarPresent(root, targetLwjgl)) return
+
+        android.util.Log.i("GCL-LWJGL", "LWJGL $targetLwjgl missing or incomplete under $root; downloading remote pack before launch")
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            runCatching {
+                android.widget.Toast.makeText(context, "正在自动补齐游戏运行库 LWJGL 3.3.3，完成后将继续启动", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+        try {
+            com.tungsten.fcl.util.RuntimeUtils.installLwjglRemote(context, root, null)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            throw java.io.IOException(LwjglPrecheck.buildFailureMessage(targetLwjgl, e.message), e)
+        }
+        val ready = LwjglPrecheck.isJarPresent(root, targetLwjgl) &&
+            (LwjglPrecheck.isVersionMarked(root, targetLwjgl, LwjglPrecheck.VERSION_MARKER_333) ||
+                runCatching { com.tungsten.fcl.util.RuntimeUtils.isRemoteLwjglInstalled(root) }.getOrDefault(false))
+        if (!ready) {
+            throw java.io.IOException(LwjglPrecheck.buildFailureMessage(targetLwjgl, "下载结束后 LWJGL 文件仍不完整"))
+        }
     }
 
     /** 启动前检查：路径合法性、渲染器与原生插件版本、modloader 及模组兼容性，并记录启动状态 */

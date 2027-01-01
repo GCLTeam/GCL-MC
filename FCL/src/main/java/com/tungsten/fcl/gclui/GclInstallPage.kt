@@ -235,7 +235,7 @@ class GclInstallPage(activity: MainActivity, private val gameVersion: String) : 
         nameEdit = EditText(c).apply {
             setText(gameVersion)
             textSize = 15f
-            setTextColor(GclTheme.PRIMARY)
+            setTextColor(GclTheme.label(c))
             setHintTextColor(GclTheme.tertiary(c))
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             background = null
@@ -262,7 +262,7 @@ class GclInstallPage(activity: MainActivity, private val gameVersion: String) : 
         val btn = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = GclTheme.rounded(GclTheme.PRIMARY, dp(16).toFloat())
+            background = GclTheme.rounded(Color.WHITE, dp(26).toFloat())
             isClickable = true
             setOnClickListener {
                 val name = nameEdit.text?.toString()?.trim().orEmpty()

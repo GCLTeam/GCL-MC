@@ -288,19 +288,19 @@ public class RuntimeUtils {
     private static final String RUNTIME_PACK_BASE = "https://github.com/GCLTeam/GCL-MC/releases/download/runtime-1.1.0/";
 
     public static final RemotePack JRE8 = new RemotePack("jre8", "runtime-jre8.zip",
-            new String[]{RUNTIME_PACK_BASE + "runtime-jre8.zip", "https://aka.doubaocdn.com/s/3BPvv1wjGq"},
+            new String[]{RUNTIME_PACK_BASE + "runtime-jre8.zip", "https://ghproxy.net/" + RUNTIME_PACK_BASE + "runtime-jre8.zip", "https://gh-proxy.com/" + RUNTIME_PACK_BASE + "runtime-jre8.zip"},
             "cc10518065767bd29288af60e8cc04ced650066201b4a227207db600edfb0122", 26770634L, "14");
 
     public static final RemotePack JRE17 = new RemotePack("jre17", "runtime-jre17.zip",
-            new String[]{RUNTIME_PACK_BASE + "runtime-jre17.zip", "https://aka.doubaocdn.com/s/YqA5rd5mnq"},
+            new String[]{RUNTIME_PACK_BASE + "runtime-jre17.zip", "https://ghproxy.net/" + RUNTIME_PACK_BASE + "runtime-jre17.zip", "https://gh-proxy.com/" + RUNTIME_PACK_BASE + "runtime-jre17.zip"},
             "8ae36ac67a5d156721a86118dfd65da2f33cb77b8d74b33f10d638ae848c5183", 36607956L, "13");
 
     public static final RemotePack JRE25 = new RemotePack("jre25", "runtime-jre25.zip",
-            new String[]{RUNTIME_PACK_BASE + "runtime-jre25.zip", "https://aka.doubaocdn.com/s/izUaTHNsFK"},
+            new String[]{RUNTIME_PACK_BASE + "runtime-jre25.zip", "https://ghproxy.net/" + RUNTIME_PACK_BASE + "runtime-jre25.zip", "https://gh-proxy.com/" + RUNTIME_PACK_BASE + "runtime-jre25.zip"},
             "7312db1f5d121683217cfe7f9a0a5ed34e63479caaf2cf9c581c1fbf9f0ae6d5", 49160915L, "5");
 
     public static final RemotePack LWJGL_333 = new RemotePack("3.3.3", "runtime-lwjgl-3.3.3.zip",
-            new String[]{RUNTIME_PACK_BASE + "runtime-lwjgl-3.3.3.zip", "https://aka.doubaocdn.com/s/5oDniLzMGb"},
+            new String[]{RUNTIME_PACK_BASE + "runtime-lwjgl-3.3.3.zip", "https://aka.doubaocdn.com/s/GhCN9SC9Zc", "https://ghproxy.net/" + RUNTIME_PACK_BASE + "runtime-lwjgl-3.3.3.zip", "https://gh-proxy.com/" + RUNTIME_PACK_BASE + "runtime-lwjgl-3.3.3.zip"},
             "f793684d57c8fcd243dc4b64ce30333640c9d411c5d66621c10c26d3d0804ea2", 54561464L, "1795350577220");
 
     private static boolean isExpectedVersion(String dir, String expectedVersion) {

@@ -366,8 +366,8 @@ class GclPaintActivity : Activity() {
 
     private fun styleChip(tv: TextView, selected: Boolean) {
         if (selected) {
-            tv.background = GclTheme.rounded(GclTheme.PRIMARY, dpf(15))
-            tv.setTextColor(GclTheme.ON_PRIMARY)
+            tv.background = GclTheme.rounded(Color.WHITE, dpf(15))
+            tv.setTextColor(Color.BLACK)
             tv.setTypeface(Typeface.DEFAULT_BOLD)
         } else {
             tv.background = GclTheme.rounded(0x00000000, dpf(15))

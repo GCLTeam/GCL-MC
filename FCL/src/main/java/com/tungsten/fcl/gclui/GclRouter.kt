@@ -138,10 +138,14 @@ object GclRouter {
         GclGlass.requestRefresh()
     }
 
+    /** 栈空回调：底层 Tab（如「我的」「首页」）在推入页关闭后刷新账户数据 */
+    var onPopToBase: (() -> Unit)? = null
+
     fun pop(): Boolean {
         val host = pushHost ?: return false
-        val page = stack.removeLastOrNull() ?: return false
+        val page = stack.lastOrNull() ?: return false
         if (!page.onWillPop()) return false
+        stack.removeLastOrNull()
         val w = host.width.coerceAtLeast(dp(page.context, 320)).toFloat()
         page.isEnabled = false
         if (GclMotion.reduceMotion(page.context)) {
@@ -152,6 +156,7 @@ object GclRouter {
                 .setInterpolator(PathInterpolator(0.32f, 0.72f, 0f, 1f))
                 .withEndAction { host.removeView(page) }.start()
         }
+        if (stack.isEmpty()) onPopToBase?.invoke()
         GclGlass.requestRefresh()
         return true
     }
@@ -287,7 +292,6 @@ object GclRouter {
             if (dy > 4 && scrollY > dp(bar.context, 60)) tb.setMinimized(true)
             else if (dy < -4 || scrollY <= dp(bar.context, 10)) tb.setMinimized(false)
         }
-        GclGlass.requestRefresh()
     }
 
     fun resetScrollState() {

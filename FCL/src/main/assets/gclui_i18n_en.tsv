@@ -400,3 +400,13 @@ Minecraft 的 Rust 重写版，独立于 Java 版：此处仅作展示与跳转�
 新的版本名（字母、数字、. _ -）	New version name (letters, digits, . _ -)
 版本名不合法：只能用字母、数字和 . _ -	Invalid name: letters, digits, and . _ - only
 LittleSkin 皮肤站（littleskin.cn）	LittleSkin (littleskin.cn)
+
+版本库	Versions
+毛玻璃材质	Frosted Glass
+未选择实例	No instance selected
+请先在「游戏」页选择一个实例	Select an instance on the Game tab first
+这个实例还没有世界存档	No world saves in this instance yet
+进游戏创建一个世界后会显示在这里。	Create a world in-game and it will appear here.
+往左更通透，往右色调更实。拖动实时预览，仅用于底栏与悬浮面板。	Left is clearer, right is more opaque. Preview updates live and applies only to the tab bar and floating panels.
+正在自动补齐游戏运行库 LWJGL 3.3.3，完成后将继续启动	Downloading LWJGL 3.3.3 runtime; game will launch when it finishes
+游戏运行库 LWJGL 3.3.3 缺失，自动下载未完成。请检查网络后重试启动，或前往「设置 → 运行环境」手动安装 LWJGL 3.3.3。	LWJGL 3.3.3 is missing and auto-download did not finish. Check your network and try launching again, or install it manually in Settings > Runtime.

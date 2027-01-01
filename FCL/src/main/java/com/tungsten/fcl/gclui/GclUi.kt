@@ -55,7 +55,7 @@ object GclUi {
         title: String,
         subtitle: String,
         selected: Boolean,
-        tint: Int = GclTheme.blue(ctx),
+        tint: Int = GclTheme.iconBg(),
         onClick: (View) -> Unit
     ): View {
         val row = LinearLayout(ctx).apply {
@@ -90,7 +90,7 @@ object GclUi {
         if (selected) {
             val check = ImageView(ctx).apply {
                 setImageResource(com.tungsten.fcl.R.drawable.ic_gcl_check)
-                GclTheme.tintIcon(this, GclTheme.blue(ctx))
+                GclTheme.tintIcon(this, GclTheme.label(ctx))
             }
             row.addView(check, LinearLayout.LayoutParams(GclTheme.dp(ctx, 18), GclTheme.dp(ctx, 18)))
         } else {
@@ -104,7 +104,7 @@ object GclUi {
     }
 
     /** 小号胶囊标签（蓝底描边、蓝色文字），用于“获取 / 安装 / 更新 / 卸载” */
-    fun pillTag(ctx: Context, label: String, color: Int = GclTheme.blue(ctx)): TextView =
+    fun pillTag(ctx: Context, label: String, color: Int = GclTheme.label(ctx)): TextView =
         TextView(ctx).apply {
             text = label
             textSize = 13f

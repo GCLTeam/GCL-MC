@@ -31,8 +31,8 @@ object GclTheme {
 
     private const val CARD = 0xFF1C1C1E.toInt()
     private const val CARD_HI = 0xFF2C2C2E.toInt()
-    private const val SEP = 0xA6545458.toInt()      // rgba(84,84,88,.65)
-    private const val STROKE = 0x24FFFFFF            // rgba(255,255,255,.14)
+    private const val SEP = 0x2E545458.toInt()      // rgba(84,84,88,.65)
+    private const val STROKE = 0x14FFFFFF            // rgba(255,255,255,.14)
     private const val LABEL = 0xFFFFFFFF.toInt()
     private const val LABEL2 = 0x99EBEBF5.toInt()    // .60
     private const val LABEL3 = 0x8CEBEBF5.toInt()    // .55
@@ -87,7 +87,7 @@ object GclTheme {
     fun cardHi(ctx: Context): Int = if (dark(ctx)) CARD_HI else 0xFFE5E5EA.toInt()
     fun glass(ctx: Context): Int = GclGlass.fillColor(glassLevel)
     fun stroke(ctx: Context): Int = if (dark(ctx)) STROKE else 0x1F000000
-    fun separator(ctx: Context): Int = if (dark(ctx)) SEP else 0x4D3C3C43
+    fun separator(ctx: Context): Int = if (dark(ctx)) SEP else 0x2B3C3C43
     fun label(ctx: Context): Int = if (dark(ctx)) LABEL else 0xFF000000.toInt()
     fun secondary(ctx: Context): Int = if (dark(ctx)) LABEL2 else 0x993C3C43.toInt()
     fun tertiary(ctx: Context): Int = if (dark(ctx)) LABEL3 else 0x8C3C3C43.toInt()
@@ -105,10 +105,16 @@ object GclTheme {
     fun tabSelected(ctx: Context): Int = if (dark(ctx)) 0x29FFFFFF else 0x1F000000
     fun field(ctx: Context): Int = FILL
     fun fill(ctx: Context): Int = FILL
+    /** 选中态白底黑字 / 未选中半透明灰填充；薄荷绿仅留 GclSwitch 与状态小点 */
+    fun chipSelectedBg(ctx: Context): Int = Color.WHITE
+    fun chipSelectedFg(ctx: Context): Int = Color.BLACK
+    fun chipNormalBg(ctx: Context): Int = FILL
+    fun link(ctx: Context): Int = label(ctx)
+    fun getBtnBg(ctx: Context): Int = FILL
     fun fill2(ctx: Context): Int = FILL2
 
     /** 设置项图标底：中性灰（#48484A / #3A3A3C） */
-    fun iconBg(): Int = 0xFF48484A.toInt()
+    fun iconBg(): Int = 0xFF3A3A3C.toInt()
     fun iconBg2(): Int = 0xFF3A3A3C.toInt()
 
     /** 系统字形：字重分 regular / medium / semibold / bold */
@@ -120,6 +126,9 @@ object GclTheme {
 
     fun dp(ctx: Context, v: Float): Float = v * ctx.resources.displayMetrics.density
     fun dp(ctx: Context, v: Int): Int = (v * ctx.resources.displayMetrics.density + 0.5f).toInt()
+
+    fun secondaryPill(ctx: Context, radiusDp: Number = 18): GradientDrawable =
+        rounded(cardHi(ctx), dp(ctx, radiusDp.toFloat()))
 
     fun rounded(color: Int, radiusPx: Float): GradientDrawable = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
@@ -136,11 +145,11 @@ object GclTheme {
         }
 
     /** 标准卡片背景：圆角 22dp + 细描边 */
-    fun cardBg(ctx: Context, radiusDp: Float = 22f): GradientDrawable =
+    fun cardBg(ctx: Context, radiusDp: Float = 18f): GradientDrawable =
         roundedStroke(card(ctx), stroke(ctx), dp(ctx, 1), dp(ctx, radiusDp))
 
     /** 分组列表容器：iOS Inset Grouped 圆角 22 */
-    fun groupedBg(ctx: Context, radiusDp: Float = 22f): GradientDrawable =
+    fun groupedBg(ctx: Context, radiusDp: Float = 18f): GradientDrawable =
         roundedStroke(grouped(ctx), stroke(ctx), dp(ctx, 1), dp(ctx, radiusDp))
 
     fun pill(color: Int): GradientDrawable = rounded(color, 1000f)
@@ -160,9 +169,7 @@ object GclTheme {
     /** 启动按钮：白底圆角胶囊 */
     fun launchPill(ctx: Context): GradientDrawable = rounded(0xFFFFFFFF.toInt(), dp(ctx, 18f))
 
-    fun secondaryPill(ctx: Context): GradientDrawable =
-        roundedStroke(0x24FFFFFF, stroke(ctx), dp(ctx, 1), dp(ctx, 18f))
-
+    
     fun setText(v: TextView, text: CharSequence, sizeSp: Float, color: Int, bold: Boolean = false) {
         v.text = GclText.t(v.context, text)
         v.setTextSize(sizeSp)

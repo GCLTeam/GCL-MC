@@ -81,7 +81,7 @@ class GclExtrasUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         col.addView(GclUi.text(c, "示例源码＋构建脚本，名称、版本号、介绍由你填，已有同名工程直接覆盖。", 12.5f, GclTheme.secondary(c)).apply {
             setPadding(dp(20), dp(2), dp(20), dp(8)); maxLines = 2
         })
-        col.addView(btn("新建模组工程", GclTheme.green()) { openModDialog() }.apply {
+        col.addView(btn("新建模组工程", Color.WHITE) { openModDialog() }.apply {
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             lp.setMargins(dp(16), dp(0), dp(16), dp(24)); layoutParams = lp
         })
@@ -97,8 +97,8 @@ class GclExtrasUI(context: Context, id: Int) : FCLCommonUI(context, id) {
     private fun btn(label: String, color: Int, onClick: () -> Unit): TextView =
         TextView(c).apply {
             text = label; textSize = 15f; typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE); includeFontPadding = false; gravity = Gravity.CENTER
-            background = GclTheme.rounded(color, dp(16).toFloat())
+            setTextColor(Color.BLACK); includeFontPadding = false; gravity = Gravity.CENTER
+            background = GclTheme.rounded(color, dp(26).toFloat())
             setPadding(dp(16), dp(13), dp(16), dp(13))
             setOnClickListener { onClick() }
         }
@@ -130,18 +130,18 @@ class GclExtrasUI(context: Context, id: Int) : FCLCommonUI(context, id) {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
             val tag = loader ?: "原版"
-            line1.addView(GclUi.text(c, tag, 12f, if (loader != null) GclTheme.blue(c) else GclTheme.secondary(c), true))
+            line1.addView(GclUi.text(c, tag, 12f, GclTheme.secondary(c), true))
             row.addView(line1)
             val sub = buildString {
                 if (alias != null) append("原名：$id · ")
                 append(if (selected) "当前选中" else "未选用")
             }
-            row.addView(GclUi.text(c, sub, 12f, if (selected) GclTheme.green() else GclTheme.secondary(c)).apply {
+            row.addView(GclUi.text(c, sub, 12f, GclTheme.secondary(c)).apply {
                 setPadding(0, dp(4), 0, dp(8))
             })
             val ops = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
-            ops.addView(smallBtn("重命名", GclTheme.blue(c)) { openAliasDialog(id, alias) })
-            ops.addView(smallBtn("设为当前", GclTheme.green()) {
+            ops.addView(smallBtn("重命名", GclTheme.label(c)) { openAliasDialog(id, alias) })
+            ops.addView(smallBtn("设为当前", GclTheme.label(c)) {
                 runCatching { profile?.selectedVersion = id }
                 refreshVersions()
                 Toast.makeText(c, "已选用：${alias ?: id}", Toast.LENGTH_SHORT).show()
@@ -201,8 +201,8 @@ class GclExtrasUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         fun renderChips() {
             chipViews.forEachIndexed { i, tv ->
                 val sel = Loader.values()[i] == loader
-                tv.setTextColor(if (sel) Color.WHITE else GclTheme.label(c))
-                tv.background = GclTheme.rounded(if (sel) GclTheme.blue(c) else GclTheme.cardHi(c), dp(15).toFloat())
+                tv.setTextColor(if (sel) Color.BLACK else GclTheme.label(c))
+                tv.background = GclTheme.rounded(if (sel) Color.WHITE else GclTheme.fill(c), dp(10).toFloat())
             }
         }
         for (l in Loader.values()) {

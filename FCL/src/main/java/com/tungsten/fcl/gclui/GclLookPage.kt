@@ -40,12 +40,10 @@ import java.io.File
  * - 「3D 绘制」白胶囊主按钮进入绘制页；「导入图片」「生成资源包」玻璃胶囊次按钮。
  */
 class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
-    private lateinit var chipRow: LinearLayout
     private lateinit var listCol: LinearLayout
-    private lateinit var hint: TextView
     private lateinit var stage: FrameLayout
-    private lateinit var actScroll: HorizontalScrollView
-    private lateinit var actRow: LinearLayout
+    private lateinit var typeSeg: GclSegmentedView
+    private lateinit var actSeg: GclSegmentedView
     private var current: LookType = LookType.SKIN
 
     private var renderer: SkinRenderer? = null
@@ -55,7 +53,6 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
 
     private val ACTIONS = arrayOf("站立", "走路", "奔跑", "潜行", "坐下", "挥手")
     private var actionName = "站立"
-    private val actChips = HashMap<String, TextView>()
 
     private fun dp(v: Int): Int = GclTheme.dp(c, v)
 
@@ -63,66 +60,66 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
         val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         val wrap = frameWithHeader("外观与贴图", "我的", col)
 
-        col.addView(GclKit.text(c, "自定义皮肤、图腾、披风、鞘翅与潜影盒贴图：可 3D 绘制或导入图片，按类别切换生效。", 13f, GclTheme.secondary(c)).apply {
-            setPadding(dp(20), dp(8), dp(20), 0)
-            maxLines = 3
-        })
-
-        // ---------- 3D 预览卡 ----------
+        // ---------- 3D 预览卡（去贴纸角标与操作提示，只留右上角「正视」复位） ----------
         stage = FrameLayout(c).apply {
             clipToOutline = true
             outlineProvider = ViewOutlineProvider.BACKGROUND
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(24).toFloat()
+                cornerRadius = dp(20).toFloat()
                 setColor(0xFF141416.toInt())
-                setStroke(dp(1), GclTheme.stroke(c))
             }
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(312)).apply {
-                setMargins(dp(16), dp(12), dp(16), 0)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(292)).apply {
+                setMargins(dp(16), dp(10), dp(16), 0)
             }
         }
         col.addView(stage)
 
-        // ---------- 六动作按钮 ----------
-        actScroll = HorizontalScrollView(c).apply {
-            isHorizontalScrollBarEnabled = false
-            clipToPadding = false
-            setPadding(dp(16), dp(12), dp(16), 0)
+        // ---------- 类别分段（统一 GclSegmentedView） ----------
+        val types = LookType.values()
+        typeSeg = GclSegmentedView(c).apply {
+            setLabels(types.map { it.title })
+            listener = object : GclSegmentedView.Listener {
+                override fun onSegmentSelected(index: Int) {
+                    if (index < 0 || index >= types.size) return
+                    current = types[index]
+                    refresh()
+                }
+            }
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)).apply {
+                setMargins(dp(16), dp(12), dp(16), 0)
+            }
         }
-        actRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-        actScroll.addView(actRow)
-        col.addView(actScroll)
-        buildActionChips()
+        col.addView(typeSeg)
 
-        // ---------- 类别切换 ----------
-        val hs = HorizontalScrollView(c).apply {
-            isHorizontalScrollBarEnabled = false
-            clipToPadding = false
-            setPadding(dp(16), dp(12), dp(16), dp(2))
+        // ---------- 动作分段（皮肤/披风显示，统一 GclSegmentedView） ----------
+        actSeg = GclSegmentedView(c).apply {
+            setLabels(ACTIONS.toList())
+            listener = object : GclSegmentedView.Listener {
+                override fun onSegmentSelected(index: Int) {
+                    if (index < 0 || index >= ACTIONS.size) return
+                    actionName = ACTIONS[index]
+                    renderer?.playAnimation(animOf(actionName))
+                }
+            }
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)).apply {
+                setMargins(dp(16), dp(8), dp(16), 0)
+            }
         }
-        chipRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-        hs.addView(chipRow)
-        col.addView(hs)
+        col.addView(actSeg)
 
-        // ---------- 操作按钮：白胶囊主按钮 + 两个玻璃胶囊 ----------
+        // ---------- 操作按钮：三等宽胶囊（一个白主按钮 + 两个实色次按钮，不横滑） ----------
         val actions = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        actions.addView(primaryBtn("3D 绘制") { openPaint() })
-        actions.addView(glassBtn("导入图片") { activity.pickLookImage(current.key) })
-        actions.addView(glassBtn("生成资源包") { buildPack() })
-        // GV1.0.2：皮肤站入口已挪到「我的 → 社区与站点 → 皮肤站网页」
-        val hs2 = HorizontalScrollView(c).apply {
-            isHorizontalScrollBarEnabled = false
-            clipToPadding = false
+        actions.addView(primaryBtn("3D 绘制") { openPaint() }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(8) })
+        actions.addView(glassBtn("导入图片") { activity.pickLookImage(current.key) }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(8) })
+        actions.addView(glassBtn("生成资源包") { buildPack() }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        val btnRowWrap = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
+        btnRowWrap.addView(actions, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
+        val btnOuter = FrameLayout(c).apply {
             setPadding(dp(16), dp(12), dp(16), 0)
+            addView(btnRowWrap, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
         }
-        hs2.addView(actions)
-        col.addView(hs2)
-
-        hint = GclKit.text(c, "", 12f, GclTheme.tertiary(c), maxLines = 4).apply {
-            setPadding(dp(20), dp(10), dp(20), 0)
-        }
-        col.addView(hint)
+        col.addView(btnOuter)
 
         listCol = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
@@ -130,7 +127,6 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
         }
         col.addView(listCol)
 
-        rebuildChips()
         refresh()
         return wrap
     }
@@ -148,39 +144,7 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
         else -> IdleAnimation()
     }
 
-    private fun buildActionChips() {
-        actChips.clear()
-        actRow.removeAllViews()
-        for (a in ACTIONS) {
-            val tv = TextView(c).apply {
-                text = a
-                textSize = 13.5f
-                includeFontPadding = false
-                gravity = Gravity.CENTER
-                setPadding(dp(14), dp(8), dp(14), dp(8))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    marginEnd = dp(8)
-                }
-                setOnClickListener {
-                    actionName = a
-                    renderer?.playAnimation(animOf(a))
-                    refreshActionChips()
-                }
-            }
-            actChips[a] = tv
-            actRow.addView(tv)
-        }
-        refreshActionChips()
-    }
 
-    private fun refreshActionChips() {
-        for ((name, tv) in actChips) {
-            val sel = name == actionName
-            tv.background = GclTheme.rounded(if (sel) Color.WHITE else GclTheme.cardHi(c), dp(18).toFloat())
-            tv.setTextColor(if (sel) Color.BLACK else GclTheme.label(c))
-            tv.setTypeface(if (sel) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
-        }
-    }
 
     /** 按当前类别重建预览卡内容（只在类别变化时重建，避免每次刷新重开 GL 线程） */
     private fun ensurePreview() {
@@ -205,20 +169,6 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
             renderer = r
             viewer = v
             if (isAttachedToWindow) v.onResume()
-            // 左上角标签
-            stage.addView(tag(tagText()).apply {
-                layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    gravity = Gravity.TOP or Gravity.START
-                    setMargins(dp(14), dp(14), 0, 0)
-                }
-            })
-            // 左下角手势提示
-            stage.addView(GclKit.text(c, "拖动旋转 · 双指缩放", 11.5f, GclTheme.tertiary(c)).apply {
-                layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    gravity = Gravity.BOTTOM or Gravity.START
-                    setMargins(dp(16), 0, 0, dp(12))
-                }
-            })
             // 右上角正视复位
             stage.addView(TextView(c).apply {
                 text = "正视"
@@ -226,7 +176,7 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
                 setTextColor(GclTheme.label(c))
                 includeFontPadding = false
                 setPadding(dp(12), dp(6), dp(12), dp(6))
-                background = GclTheme.roundedStroke(GclTheme.cardHi(c), GclTheme.stroke(c), dp(1), dp(14).toFloat())
+                background = GclTheme.rounded(GclTheme.cardHi(c), dp(14).toFloat())
                 layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     gravity = Gravity.TOP or Gravity.END
                     setMargins(0, dp(12), dp(12), 0)
@@ -243,29 +193,10 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
             }
             stage.addView(iv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             flatPreview = iv
-            stage.addView(tag(tagText()).apply {
-                layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    gravity = Gravity.TOP or Gravity.START
-                    setMargins(dp(14), dp(14), 0, 0)
-                }
-            })
         }
     }
 
-    private fun tagText(): String = when (current) {
-        LookType.SKIN -> "3D 预览 · 皮肤"
-        LookType.CAPE -> "3D 预览 · 披风"
-        else -> "贴图预览 · ${current.title}"
-    }
 
-    private fun tag(text: String): TextView = TextView(c).apply {
-        this.text = text
-        textSize = 11.5f
-        setTextColor(GclTheme.PRIMARY)
-        includeFontPadding = false
-        setPadding(dp(10), dp(5), dp(10), dp(5))
-        background = GclTheme.rounded(GclTheme.withAlpha(GclTheme.green(), 0x22), dp(11).toFloat())
-    }
 
     /** 当前类别的贴图更新到预览（3D 走 GL 渲染器，2D 走 ImageView） */
     private fun updatePreviewContent() {
@@ -295,52 +226,21 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
 
     // ======================== 类别 / 按钮 ========================
 
-    private fun rebuildChips() {
-        chipRow.removeAllViews()
-        for (t in LookType.values()) {
-            val sel = t == current
-            val tv = TextView(c).apply {
-                text = t.title
-                textSize = 14f
-                typeface = if (sel) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                setTextColor(if (sel) GclTheme.ON_PRIMARY else GclTheme.label(c))
-                includeFontPadding = false
-                background = GclTheme.rounded(if (sel) GclTheme.PRIMARY else GclTheme.cardHi(c), dp(18).toFloat())
-                setPadding(dp(16), dp(8), dp(16), dp(8))
-                setOnClickListener {
-                    current = t
-                    rebuildChips()
-                    refresh()
-                }
-            }
-            chipRow.addView(tv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp(8)
-            })
-        }
-    }
 
     private fun primaryBtn(label: String, onClick: () -> Unit): TextView =
         TextView(c).apply {
-            text = label; textSize = 14f; typeface = Typeface.DEFAULT_BOLD
+            text = GclText.t(c, label); textSize = 14.5f; typeface = GclTheme.typeface(600)
             setTextColor(Color.BLACK); includeFontPadding = false; gravity = Gravity.CENTER
-            background = GclTheme.rounded(Color.WHITE, dp(19).toFloat())
-            setPadding(dp(18), dp(9), dp(18), dp(9))
+            background = GclTheme.rounded(Color.WHITE, dp(22).toFloat())
             setOnClickListener { onClick() }
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp(8)
-            }
         }
 
     private fun glassBtn(label: String, onClick: () -> Unit): TextView =
         TextView(c).apply {
-            text = label; textSize = 13.5f
+            text = GclText.t(c, label); textSize = 14.5f; typeface = GclTheme.typeface(500)
             setTextColor(GclTheme.label(c)); includeFontPadding = false; gravity = Gravity.CENTER
-            background = GclTheme.roundedStroke(GclTheme.cardHi(c), GclTheme.stroke(c), dp(1), dp(18).toFloat())
-            setPadding(dp(14), dp(9), dp(14), dp(9))
+            background = GclTheme.rounded(GclTheme.cardHi(c), dp(22).toFloat())
             setOnClickListener { onClick() }
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp(8)
-            }
         }
 
     private fun openPaint() {
@@ -374,14 +274,11 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
     private fun refresh() {
         if (!::listCol.isInitialized) return
         val t = current
-        hint.text = when (t) {
-            LookType.SKIN -> "皮肤：64×64，在 3D 模型上直接画（经典/纤细模型、六动作切换），保存即设为当前，账号外观库使用。"
-            LookType.CAPE -> "披风：64×32，在 3D 模型披风上直接画，保存即设为当前。"
-            LookType.TOTEM -> "图腾：16×16，立体贴图板上绘制；生成资源包后写入物品不死图腾贴图，放到 .minecraft/resourcepacks/。"
-            LookType.ELYTRA -> "鞘翅：64×32，立体贴图板上绘制；生成资源包后写入鞘翅实体贴图。"
-            LookType.SHULKER -> "潜影盒：64×64，立体贴图板上绘制；生成资源包后写入潜影盒贴图（默认替换紫色潜影盒）。"
+        if (::typeSeg.isInitialized) typeSeg.setSelectedIndex(t.ordinal, false)
+        if (::actSeg.isInitialized) {
+            actSeg.visibility = if (t == LookType.SKIN || t == LookType.CAPE) View.VISIBLE else View.GONE
+            actSeg.setSelectedIndex(ACTIONS.indexOf(actionName).coerceAtLeast(0), false)
         }
-        actScroll.visibility = if (t == LookType.SKIN || t == LookType.CAPE) View.VISIBLE else View.GONE
         ensurePreview()
         updatePreviewContent()
 
@@ -389,7 +286,13 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
         val files = GclV16.listLook(c, t)
         val active = GclV16.activeName(c, t)
         if (files.isEmpty()) {
-            listCol.addView(GclKit.text(c, "还没有贴图。点「3D 绘制」自己画一张，或点「导入图片」。尺寸：${t.w}×${t.h}", 14f, GclTheme.secondary(c), maxLines = 3))
+            val empty = GclKit.text(c, "", 14f, GclTheme.secondary(c), maxLines = 2).apply {
+                gravity = Gravity.CENTER
+                text = GclText.t(c, "暂无贴图（${t.w}×${t.h}）")
+                setPadding(dp(16), dp(24), dp(16), dp(24))
+                background = GclTheme.rounded(GclTheme.grouped(c), dp(16).toFloat())
+            }
+            listCol.addView(empty)
             return
         }
         for (f in files) listCol.addView(buildRow(t, f, f.name == active))
@@ -419,9 +322,11 @@ class GclLookPage(activity: MainActivity) : GclPushPage(activity) {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) }
         }
         col.addView(GclKit.text(c, f.name.removeSuffix(".png"), 15f, GclTheme.label(c), 500))
-        col.addView(GclKit.text(c, (if (selected) "当前使用 · " else "") + GclUi.formatBytes(f.length()), 12f,
-            if (selected) GclTheme.PRIMARY else GclTheme.secondary(c)).apply { setPadding(0, dp(3), 0, 0) })
+        col.addView(GclKit.text(c, GclUi.formatBytes(f.length()), 12.5f, GclTheme.secondary(c)).apply { setPadding(0, dp(3), 0, 0) })
         row.addView(col)
+        if (selected) {
+            row.addView(GclKit.icon(c, R.drawable.ic_gcl_check, 18, GclTheme.label(c)))
+        }
         val del = GclKit.text(c, "删除", 13f, GclTheme.red()).apply {
             setPadding(dp(12), dp(8), dp(6), dp(8))
             setOnClickListener {

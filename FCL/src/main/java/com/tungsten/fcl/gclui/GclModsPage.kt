@@ -44,7 +44,7 @@ class GclModsPage(activity: MainActivity, private val versionId: String, private
         }
         col.addView(meta)
         // 打开所在目录（GCL 内置文件浏览页）
-        val dirRow = GclKit.row(c, "打开 mods 目录", modsDir()?.absolutePath ?: "未找到当前实例的 mods 目录", iconRes = R.drawable.ic_gcl_folder, iconBg = GclTheme.blue(c)) {
+        val dirRow = GclKit.row(c, "打开 mods 目录", modsDir()?.absolutePath ?: "未找到当前实例的 mods 目录", iconRes = R.drawable.ic_gcl_folder, iconBg = GclTheme.iconBg()) {
             val dir = modsDir()
             if (dir == null || !dir.exists()) {
                 GclRouter.toast("mods 目录还不存在，下载一个模组后会自动创建")
@@ -54,7 +54,7 @@ class GclModsPage(activity: MainActivity, private val versionId: String, private
         }
         col.addView(dirRow)
         // GV1.0.1：检查更新并一键升级（Modrinth / CurseForge 比对，复用 FCL 模组更新任务）
-        col.addView(GclKit.row(c, "检查更新", "在线比对已装模组的新版本，可一键升级（旧文件自动替换）", iconRes = R.drawable.ic_baseline_refresh_24, iconBg = GclTheme.PRIMARY) {
+        col.addView(GclKit.row(c, "检查更新", "在线比对已装模组的新版本，可一键升级（旧文件自动替换）", iconRes = R.drawable.ic_baseline_refresh_24, iconBg = GclTheme.iconBg()) {
             checkUpdates()
         })
         listWrap = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
@@ -124,7 +124,7 @@ class GclModsPage(activity: MainActivity, private val versionId: String, private
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
             tx.addView(GclKit.text(c, m.name, 15.5f, if (m.enabled) GclTheme.label(c) else GclTheme.secondary(c), 500))
-            tx.addView(GclKit.text(c, "${m.sizeKb} KB · ${if (m.enabled) "已启用" else "已禁用"}", 12.5f, if (m.enabled) GclTheme.PRIMARY else GclTheme.tertiary(c)).apply {
+            tx.addView(GclKit.text(c, "${m.sizeKb} KB · ${if (m.enabled) "已启用" else "已禁用"}", 12.5f, GclTheme.secondary(c)).apply {
                 setPadding(0, dp(2), 0, 0)
             })
             row.addView(tx)

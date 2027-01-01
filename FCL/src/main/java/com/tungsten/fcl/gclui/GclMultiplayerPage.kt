@@ -55,7 +55,7 @@ class GclMultiplayerPage(activity: MainActivity) : GclPushPage(activity) {
             col.addView(GclKit.text(c, "陶瓦联机", 13f, GclTheme.secondary(c)).apply {
                 setPadding(dp(32), dp(10), dp(20), dp(7))
             })
-            col.addView(GclKit.row(c, "打开陶瓦联机设置", "内置 EasyTier 传输层；开启后支持联机大厅、房间号加入", iconRes = R.drawable.ic_gcl_globe, iconBg = GclTheme.PRIMARY) {
+            col.addView(GclKit.row(c, "打开陶瓦联机设置", "内置 EasyTier 传输层；开启后支持联机大厅、房间号加入", iconRes = R.drawable.ic_gcl_globe, iconBg = GclTheme.iconBg()) {
                 GclRouter.push(GclMultiplayerLegacyPage(activity))
             })
             col.addView(GclKit.footnote(c, "进入后按原页面操作：打开「陶瓦联机」开关，房主建房、朋友用房间号加入。", 8))
@@ -63,11 +63,11 @@ class GclMultiplayerPage(activity: MainActivity) : GclPushPage(activity) {
             col.addView(GclKit.text(c, "EasyTier 直连", 13f, GclTheme.secondary(c)).apply {
                 setPadding(dp(32), dp(10), dp(20), dp(7))
             })
-            col.addView(GclKit.row(c, "打开 EasyTier 官网", "easytier.cn · 下载 EasyTier 客户端、查看组网教程", iconRes = R.drawable.ic_gcl_globe, iconBg = GclTheme.blue(c)) {
+            col.addView(GclKit.row(c, "打开 EasyTier 官网", "easytier.cn · 下载 EasyTier 客户端、查看组网教程", iconRes = R.drawable.ic_gcl_globe, iconBg = GclTheme.iconBg()) {
                 runCatching { openLink(c, "https://easytier.cn/") }
                     .onFailure { GclRouter.toast("无法打开浏览器") }
             })
-            col.addView(GclKit.row(c, "启动本机的 EasyTier App", "已安装 EasyTier 客户端时直接拉起；没装会提示", iconRes = R.drawable.ic_gcl_play, iconBg = GclTheme.PRIMARY) {
+            col.addView(GclKit.row(c, "启动本机的 EasyTier App", "已安装 EasyTier 客户端时直接拉起；没装会提示", iconRes = R.drawable.ic_gcl_play, iconBg = GclTheme.iconBg()) {
                 launchEasyTierApp()
             })
             col.addView(GclKit.group(c, 18).apply {
@@ -96,7 +96,7 @@ class GclMultiplayerPage(activity: MainActivity) : GclPushPage(activity) {
             includeFontPadding = false
             setPadding(dp(18), 0, dp(18), 0)
             setTextColor(if (active) android.graphics.Color.BLACK else GclTheme.label(c))
-            background = GclTheme.rounded(if (active) GclTheme.PRIMARY else 0x2E767680, dp(18).toFloat())
+            background = GclTheme.rounded(if (active) GclTheme.chipSelectedBg(c) else GclTheme.fill(c), dp(18).toFloat())
             isClickable = true
             setOnClickListener { onClick() }
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)).apply { rightMargin = dp(10) }
