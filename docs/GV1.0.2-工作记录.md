@@ -165,3 +165,9 @@
 - 官网（gh-pages 5a274c8）：`<title>` 与描述补「GCLTeam 官方」「Graphite Craft Launcher」「Android」区分同名项目。
 - 未做：云主机无 Android SDK，未编译、未在模拟器验证、未打新版本包；在线建筑库/模组配套结构包未接服务端。
 - 五小时巡检（L122222）：10:15 已 63 轮，0 崩溃/0 ANR，计划 13:17 结束。
+
+## 2027-01-01 电脑版 1.8.2（建筑列表内置页）
+- 电脑版（Electron）版本 1.8.1 → 1.8.2：`desktop/package.json`、`package-lock.json`、`engine.js` launcher_version、`net.js` UA、界面关于页/标题栏、测试断言同步。
+- 新增建筑列表：主进程 `buildings.dir / list / import / delete`（目录为配置目录下 `buildings`，支持 .schem/.schematic/.litematic/.nbt/.mcstructure/.zip，一级子目录作为分类）；「我的」页新增「建筑列表」卡片，可导入、刷新、删除。
+- 工作流 `gcl-release.yml` 触发标签收窄为 `gv*`，桌面端 `v*` 标签不再误触发 Android 构建。
+- 电脑版测试 32 通过 / 0 失败（另有 1 跳过）。

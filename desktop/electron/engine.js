@@ -558,7 +558,7 @@ function buildLaunchPlan(rawOpts) {
     version_type: rv.versionType,
     natives_directory: nativesDir,
     launcher_name: 'GCL',
-    launcher_version: '1.8.1',
+    launcher_version: '1.8.2',
     classpath,
     classpath_separator: sep,
     user_properties: '{}',

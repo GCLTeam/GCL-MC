@@ -1,6 +1,6 @@
 'use strict';
 /*
- * GCL Desktop 1.8.1 界面（Electron 渲染进程，纯 DOM，无框架）。
+ * GCL Desktop 1.8.2 界面（Electron 渲染进程，纯 DOM，无框架）。
  * 四个 Tab：游戏 / 版本 / 站点 / 我的（与手机端 gclui v17 同构，Q16）。
  * 所有后端调用走 window.gcl.invoke('模块.函数', ...参数)，返回 {ok,data|error}。
  */
@@ -385,6 +385,12 @@ async function renderMe() {
       <div id="m-looks" style="margin-top:10px"></div>
     </div>
 
+    <div class="sec-title">建筑列表</div>
+    <div class="card">
+      <div class="row"><span class="muted grow">管理本机建筑 / 结构文件（.schem · .schematic · .litematic · .nbt · .mcstructure · .zip），目录 <span class="mono" id="m-build-dir">…</span></span><button class="btn sm" id="m-build-import">导入</button><button class="btn sm ghost" id="m-build-refresh">刷新</button></div>
+      <div id="m-buildings" style="margin-top:10px" class="dim">读取中…</div>
+    </div>
+
     <div class="sec-title">补丁中心</div>
     <div class="card">
       <div class="row"><span class="muted grow">清单 Ed25519 验签通过后安装；逐文件校验 SHA-256；启用中的补丁在启动时追加其 JVM 参数（安全模式不追加）</span><button class="btn sm" id="m-patch-refresh">刷新清单</button></div>
@@ -403,7 +409,7 @@ async function renderMe() {
     <div class="sec-title">关于</div>
     <div class="card">
       <dl class="kv">
-        <dt>GCL</dt><dd>1.8.1（Electron 桌面端）</dd>
+        <dt>GCL</dt><dd>1.8.2（Electron 桌面端）</dd>
         <dt>Electron</dt><dd>${info ? esc(info.electron || '—') : '—'} · Node ${info ? esc(info.node) : '—'} · ${info ? esc(info.os + ' / ' + info.arch) : ''}</dd>
         <dt>许可</dt><dd>GPL-3.0（与原 GCL / Fold Craft Launcher 一致）</dd>
         <dt>致谢</dt><dd>FCL、Fold Craft Launcher 贡献者、Mojang、FabricMC、Modrinth</dd>
@@ -417,6 +423,11 @@ async function renderMe() {
   renderLooks();
   renderPatches();
   loadCrash();
+  loadBuildings();
+  $('#m-build-import').addEventListener('click', async () => {
+    try { const r = await inv('buildings.import'); toast(`已导入 ${r.imported} 个建筑文件${r.skipped ? `（跳过 ${r.skipped} 个不支持的文件）` : ''}`); loadBuildings(); } catch (e) { toast('导入失败：' + e.message); }
+  });
+  $('#m-build-refresh').addEventListener('click', loadBuildings);
 
   $('#m-gamedir-pick').addEventListener('click', async () => { const d = await inv('dialog.pickDir'); if (d) { $('#m-gamedir').value = d; } });
   $('#m-java').addEventListener('change', (e) => { if (e.target.value) $('#m-java-manual').value = e.target.value; });
@@ -494,6 +505,24 @@ async function renderMe() {
       });
     });
   });
+}
+
+async function loadBuildings() {
+  const box = $('#m-buildings');
+  if (!box) return;
+  const dirEl = $('#m-build-dir');
+  try { if (dirEl) dirEl.textContent = await inv('buildings.dir'); } catch (_) { /* 目录显示失败不影响列表 */ }
+  let list = [];
+  try { list = await inv('buildings.list'); } catch (e) { box.textContent = '读取建筑列表失败：' + e.message; return; }
+  if (!list.length) { box.innerHTML = '<span class="dim">还没有建筑文件。点「导入」添加本机的 .schem / .litematic 等结构文件，或放进上面的目录。</span>'; return; }
+  box.innerHTML = list.map((b) => `<div class="row" style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06)">
+      <div class="grow"><b>${esc(b.name)}</b><div class="dim">${esc(b.category)} · ${b.ext.replace('.', '').toUpperCase()} · ${(b.size / 1024).toFixed(1)} KB</div></div>
+      <button class="btn sm ghost" data-bdel="${esc(b.rel)}">删除</button>
+    </div>`).join('');
+  box.querySelectorAll('[data-bdel]').forEach((btn) => btn.addEventListener('click', async () => {
+    if (!window.confirm('确认删除「' + btn.parentElement.querySelector('b').textContent + '」？此操作不可恢复。')) return;
+    try { await inv('buildings.delete', btn.dataset.bdel); toast('已删除'); loadBuildings(); } catch (e) { toast('删除失败：' + e.message); }
+  }));
 }
 
 async function renderPatches(force) {
@@ -596,7 +625,7 @@ async function boot() {
   $('#modal-close').addEventListener('click', closeModal);
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
   $('#top-right').innerHTML = '<span class="dim" id="tr-ver"></span>';
-  $('#tr-ver').textContent = 'v1.8.1 · ' + (state.info ? state.info.os + '/' + state.info.arch : '');
+  $('#tr-ver').textContent = 'v1.8.2 · ' + (state.info ? state.info.os + '/' + state.info.arch : '');
   if (window.gcl.on) {
     window.gcl.on('launch.exit', (r) => { if (r && r.code !== 0 && r.code !== null) toast(`${T('msg.exited')} ${r.code}`); else if (r && r.code === 0) toast(`${T('msg.exited')} 0`); });
   }

@@ -1,6 +1,6 @@
 'use strict';
 /*
- * GCL Desktop — Electron 主进程（GCL 1.8.1，期 F 重构版）
+ * GCL Desktop — Electron 主进程（GCL 1.8.2，期 F 重构版）
  * 只做三件事：开窗口、把 IPC 通道转给 engine.js / net.js、把外部链接交给系统浏览器。
  * 所有业务逻辑都在 engine.js（本地纯函数）与 net.js（联网）里，方便脱离 Electron 直接跑测试。
  */
@@ -140,7 +140,52 @@ const handlers = {
   'look.activate': async (type, name) => N.setActiveLook(configDir(), type, name),
   'look.buildPack': async (outZip, names) => N.buildLookPack(configDir(), outZip, names || {}),
   'look.dir': async (type) => N.lookDir(configDir(), type),
+
+  // 建筑列表（与安卓端同一套本地目录约定）：扫描 / 导入 / 删除本机建筑与结构文件
+  'buildings.dir': async () => buildingsDir(),
+  'buildings.list': async () => listBuildings(),
+  'buildings.import': async () => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], filters: [{ name: '建筑 / 结构文件', extensions: BUILDING_EXTS.map((e) => e.slice(1)) }] });
+    if (r.canceled || !r.filePaths.length) return { imported: 0, skipped: 0 };
+    const dir = buildingsDir(); fs.mkdirSync(dir, { recursive: true });
+    let imported = 0; let skipped = 0;
+    for (const f of r.filePaths) {
+      const base = path.basename(f);
+      if (!BUILDING_EXTS.includes(path.extname(base).toLowerCase())) { skipped++; continue; }
+      fs.copyFileSync(f, path.join(dir, base)); imported++;
+    }
+    return { imported, skipped };
+  },
+  'buildings.delete': async (rel) => {
+    const root = path.resolve(buildingsDir());
+    const target = path.resolve(root, String(rel || ''));
+    if (!target.startsWith(root + path.sep)) throw new Error('路径不在建筑目录内');
+    if (fs.existsSync(target)) fs.unlinkSync(target);
+    return true;
+  },
 };
+
+const BUILDING_EXTS = ['.schem', '.schematic', '.litematic', '.nbt', '.mcstructure', '.zip'];
+function buildingsDir() { return path.join(configDir(), 'buildings'); }
+function listBuildings() {
+  const root = buildingsDir();
+  if (!fs.existsSync(root)) return [];
+  const out = [];
+  const walk = (dir, depth) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) { if (depth < 1) walk(full, depth + 1); continue; }
+      const ext = path.extname(ent.name).toLowerCase();
+      if (!BUILDING_EXTS.includes(ext)) continue;
+      const rel = path.relative(root, full);
+      const st = fs.statSync(full);
+      out.push({ rel, name: ent.name, ext, category: depth > 0 ? path.basename(dir) : '未分类', size: st.size, mtime: st.mtimeMs });
+    }
+  };
+  walk(root, 0);
+  out.sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+  return out;
+}
 
 for (const [ch, fn] of Object.entries(handlers)) {
   ipcMain.handle(ch, async (_ev, ...args) => {
