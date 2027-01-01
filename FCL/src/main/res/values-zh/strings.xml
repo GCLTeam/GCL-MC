@@ -1727,11 +1727,11 @@
     <string name="gcl_about_stats_renderers">渲染器</string>
     <string name="gcl_about_stats_platforms">构建</string>
     <string name="gcl_about_stats_platforms_value">Android · Windows</string>
-    <string name="gcl_about_whats_new">GV1.0.21 更新内容</string>
-    <string name="gcl_about_new_1">「我的 → 外观与贴图 → 3D 绘画」：皮肤与披风模型表面按 1 个贴图像素划格，空白模板上是深灰格线，涂色后格线仍可见，每一笔落在哪一格看得清。</string>
-    <string name="gcl_about_new_2">网格只画在模型表面，不影响点涂、拖画与撤销 / 重做；「外观与贴图」页的 3D 预览不带网格。</string>
-    <string name="gcl_about_new_3">清理旧 FCL 下载页及其子页代码，旧入口（模组下载跳转、版本页更新整合包）统一改走 GCL 自己的页面与进度框。</string>
-    <string name="gcl_about_new_4">小补丁版本号沿用上一版本的追加编号（GV1.0.2 → GV1.0.21），不再另起 GV1.0.3 这样的小版本号。</string>
+    <string name="gcl_about_whats_new">GV1.0.24 更新内容</string>
+    <string name="gcl_about_new_1">在线建筑库提供 29 项开源结构并带 SHA-256 校验；键位支持拖拽编辑，外观页升级 3D 皮肤预览。</string>
+    <string name="gcl_about_new_2">「存档」入口直达当前选中实例的真实世界存档列表；未选版本时给出明确提示。</string>
+    <string name="gcl_about_new_3">补齐「联机」等常用界面英文词条，统一底部「下载」页名称表述。</string>
+    <string name="gcl_about_new_4">检查更新只认 gv 开头的正式标签，下载安装包后核对官方文件大小，避免半截包误安装。</string>
     <string name="gcl_about_project">项目信息</string>
     <string name="gcl_about_github">GCL 项目主页</string>
     <string name="gcl_about_website">官方网站</string>

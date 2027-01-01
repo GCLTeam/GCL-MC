@@ -67,7 +67,7 @@ class GclDownloadsPage(activity: MainActivity) : GclPushPage(activity) {
                     setMargins(dp(16), dp(10), dp(16), 0)
                 }
             }
-            g.addView(GclKit.text(c, "现在没有下载任务。\n到「站点」搜索资源并安装后，任务会出现在这里。", 14.5f, GclTheme.secondary(c), 400, 3).apply {
+            g.addView(GclKit.text(c, "现在没有下载任务。\n到底部「下载」页搜索资源并安装后，任务会出现在这里。", 14.5f, GclTheme.secondary(c), 400, 3).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(20), dp(26), dp(20), dp(26))
                 setLineSpacing(dp(3).toFloat(), 1f)
