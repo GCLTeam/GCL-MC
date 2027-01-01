@@ -49,25 +49,25 @@ class PatchActivity : FCLActivity() {
         note = findViewById(R.id.patch_note)
         refresh = findViewById(R.id.patch_refresh)
 
-        titleView.setTextColor(GclTheme.label(this))
-        subtitle.setTextColor(GclTheme.secondary(this))
-        note.setTextColor(GclTheme.secondary(this))
+        titleView.setTextColor(GclTheme.label(this@PatchActivity))
+        subtitle.setTextColor(GclTheme.secondary(this@PatchActivity))
+        note.setTextColor(GclTheme.secondary(this@PatchActivity))
         statusCard.background = GclTheme.cardBg(this, 18f)
-        statusText.setTextColor(GclTheme.secondary(this))
+        statusText.setTextColor(GclTheme.secondary(this@PatchActivity))
         refresh.setTextColor(GclTheme.blue(this))
         refresh.background = GclTheme.roundedStroke(
             GclTheme.withAlpha(GclTheme.blue(this), 0x22), GclTheme.withAlpha(GclTheme.blue(this), 0x66),
             GclTheme.dp(this, 1), GclTheme.dp(this, 14f)
         )
         val back = findViewById<ImageView>(R.id.patch_back)
-        back.imageTintList = android.content.res.ColorStateList.valueOf(GclTheme.label(this))
+        back.imageTintList = android.content.res.ColorStateList.valueOf(GclTheme.label(this@PatchActivity))
         back.setOnClickListener { finish() }
         refresh.setOnClickListener { loadManifest() }
 
         loadManifest()
     }
 
-    private fun setStatus(text: String, color: Int = GclTheme.secondary(this)) {
+    private fun setStatus(text: String, color: Int = GclTheme.secondary(this@PatchActivity)) {
         statusText.text = text
         statusText.setTextColor(color)
     }
@@ -86,7 +86,7 @@ class PatchActivity : FCLActivity() {
                 val safe = CrashGuard.isSafeMode(this@PatchActivity)
                 val text = getString(R.string.gcl_patch_verified, m.patches.size, m.issuedAt) +
                         if (safe) "\n" + getString(R.string.gcl_patch_safe_mode) else ""
-                setStatus(text, if (safe) GclTheme.secondary(this) else GclTheme.label(this))
+                setStatus(text, if (safe) GclTheme.secondary(this@PatchActivity) else GclTheme.label(this@PatchActivity))
                 render()
             }.onFailure { e ->
                 setStatus(getString(R.string.gcl_patch_manifest_fail, e.message ?: e.javaClass.simpleName), GclTheme.red())
@@ -207,7 +207,7 @@ class PatchActivity : FCLActivity() {
             val result = runCatching { withContext(Dispatchers.IO) { PatchManager.install(this@PatchActivity, entry) } }
             busy = false
             result.onSuccess {
-                setStatus(getString(R.string.gcl_patch_install_ok, entry.name), GclTheme.label(this))
+                setStatus(getString(R.string.gcl_patch_install_ok, entry.name), GclTheme.label(this@PatchActivity))
             }.onFailure { e ->
                 setStatus(getString(R.string.gcl_patch_install_fail, entry.name, e.message ?: e.javaClass.simpleName), GclTheme.red())
             }
@@ -222,7 +222,7 @@ class PatchActivity : FCLActivity() {
             val result = runCatching { withContext(Dispatchers.IO) { PatchManager.uninstall(this@PatchActivity, id) } }
             busy = false
             result.onSuccess {
-                setStatus(getString(R.string.gcl_patch_uninstall_ok, name), GclTheme.label(this))
+                setStatus(getString(R.string.gcl_patch_uninstall_ok, name), GclTheme.label(this@PatchActivity))
             }.onFailure { e ->
                 setStatus(getString(R.string.gcl_patch_uninstall_fail, name, e.message ?: e.javaClass.simpleName), GclTheme.red())
             }
