@@ -92,7 +92,7 @@ object GclTheme {
     fun secondary(ctx: Context): Int = if (dark(ctx)) LABEL2 else 0x993C3C43.toInt()
     fun tertiary(ctx: Context): Int = if (dark(ctx)) LABEL3 else 0x8C3C3C43.toInt()
     fun grouped(ctx: Context): Int = if (dark(ctx)) CARD else 0xFFFFFFFF.toInt()
-    fun blue(ctx: Context): Int = PRIMARY
+    fun blue(ctx: Context): Int = label(ctx)
     fun blueDeep(): Int = ON_PRIMARY
     fun green(): Int = PRIMARY
     fun red(): Int = RED

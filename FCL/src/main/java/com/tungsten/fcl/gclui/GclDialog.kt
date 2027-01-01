@@ -259,7 +259,7 @@ object GclDialog {
             isIndeterminate = true
             max = 100
         }
-        bar.progressTintList = android.content.res.ColorStateList.valueOf(GclTheme.PRIMARY)
+        bar.progressTintList = android.content.res.ColorStateList.valueOf(GclTheme.label(ctx))
         col.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclTheme.dp(ctx, 6)).apply {
             bottomMargin = GclTheme.dp(ctx, 16)
         })

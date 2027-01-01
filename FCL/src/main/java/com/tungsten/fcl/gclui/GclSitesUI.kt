@@ -283,7 +283,7 @@ class GclSitesUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             }
         }
         val topRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        topRow.addView(GclKit.setIcon(c, k.iconRes, GclTheme.withAlpha(k.color, 0x33), k.color, 34), LinearLayout.LayoutParams(dp(34), dp(34)))
+        topRow.addView(GclKit.setIcon(c, k.iconRes, GclTheme.iconBg(), GclTheme.label(c), 34), LinearLayout.LayoutParams(dp(34), dp(34)))
         topRow.addView(GclKit.text(c, k.label, 18f, GclTheme.label(c), 700).apply { setPadding(dp(10), 0, 0, 0) },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         topRow.addView(GclKit.icon(c, R.drawable.ic_gcl_chevron, 15, GclTheme.tertiary(c)))
