@@ -82,14 +82,16 @@ class GclBuildListPage(activity: MainActivity) : GclPushPage(activity) {
         } else {
             items.forEachIndexed { i, it ->
                 if (i > 0) g.addView(GclKit.divider(c, 58))
-                g.addView(GclKit.row(c, it.name, "${it.cat} · ${it.size}", R.drawable.ic_gcl_cube, GclTheme.iconBg(), android.graphics.Color.WHITE, chevron = true, minHeightDp = 60) {
-                    GclDialog.confirm(c, it.name, "分类：${it.cat}\n大小：${it.size}\n位置：${it.file.absolutePath}\n\n删除后不可恢复，确定删除这个建筑文件吗？", ok = "删除", cancel = "关闭") {
-                        runCatching { it.file.delete() }
-                        GclRouter.toast("已删除「${it.name}」")
+                val item = it
+                val rowView = GclKit.row(c, item.name, "${item.cat} · ${item.size}", R.drawable.ic_gcl_cube, GclTheme.iconBg(), android.graphics.Color.WHITE, chevron = true, minHeightDp = 60, onClick = {
+                    GclDialog.confirm(c, item.name, "分类：${item.cat}\n大小：${item.size}\n位置：${item.file.absolutePath}\n\n删除后不可恢复，确定删除这个建筑文件吗？", ok = "删除", cancel = "关闭", onOk = {
+                        runCatching { item.file.delete() }
+                        GclRouter.toast("已删除「${item.name}」")
                         GclRouter.clearPush()
                         GclRouter.push(GclBuildListPage(activity))
-                    }
-                }
+                    })
+                })
+                g.addView(rowView)
             }
         }
         col.addView(g)

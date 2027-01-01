@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import com.tungsten.fcl.R
 import com.tungsten.fclauncher.utils.FCLPath
 import org.json.JSONArray
 import org.json.JSONObject
