@@ -401,10 +401,10 @@ object GclV16 {
                     if (a.optString("name").endsWith(".apk", true)) apks.add(a)
                 }
                 val abis = android.os.Build.SUPPORTED_ABIS?.toList() ?: emptyList()
-        val names = (0 until apks.length()).map { apks.getJSONObject(it).optString("name") }
+                val names = apks.map { it.optString("name") }
                 val idx = GclUpdateRules.pickApkIndex(names, abis)
                 if (idx >= 0) {
-                    val pick = apks.getJSONObject(idx)
+                    val pick = apks[idx]
                     apkUrl = pick.optString("browser_download_url"); apkName = pick.optString("name"); apkSize = pick.optLong("size")
                 }
             }
