@@ -63,7 +63,7 @@ class EulaFragment : Fragment() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val tile = ImageView(c).apply {
-            setBackground(GclTheme.iconTile(c, GclTheme.green(), 52, 15f))
+            setBackground(GclTheme.iconTile(c, GclTheme.iconBg(), 52, 15f))
             setImageResource(R.drawable.ic_gcl_cube)
             GclTheme.tintIcon(this, GclTheme.ON_PRIMARY)
             val pad = GclTheme.dp(c, 13)

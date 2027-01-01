@@ -154,7 +154,7 @@ class RuntimeFragment : Fragment() {
         }
         header.addView(back, LinearLayout.LayoutParams(GclTheme.dp(c, 38), GclTheme.dp(c, 38)))
         val tile = ImageView(c).apply {
-            setBackground(GclTheme.iconTile(c, GclTheme.blue(c), 52, 15f))
+            setBackground(GclTheme.iconTile(c, GclTheme.iconBg(), 52, 15f))
             setImageResource(R.drawable.ic_gcl_cube)
             GclTheme.tintIcon(this, 0xFFFFFFFF.toInt())
             val pad = GclTheme.dp(c, 13)
@@ -280,8 +280,8 @@ class RuntimeFragment : Fragment() {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GclTheme.dp(c, 4)).apply {
                     topMargin = GclTheme.dp(c, 8)
                 }
-                progressTintList = android.content.res.ColorStateList.valueOf(GclTheme.blue(c))
-                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(GclTheme.withAlpha(GclTheme.blue(c), 0x33))
+                progressTintList = android.content.res.ColorStateList.valueOf(GclTheme.label(c))
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(GclTheme.withAlpha(GclTheme.label(c), 0x33))
             }
             row.addView(progress)
             val detail = GclUi.text(c, "", 11f, GclTheme.secondary(c)).apply {
@@ -315,11 +315,10 @@ class RuntimeFragment : Fragment() {
             )
             if (h.progress.visibility != View.VISIBLE) {
                 h.state.setImageResource(if (done) R.drawable.ic_gcl_check else R.drawable.ic_gcl_download)
-                val color = if (done) GclTheme.green() else GclTheme.blue(c)
+                val color = if (done) GclTheme.label(c) else GclTheme.secondary(c)
                 GclTheme.tintIcon(h.state, color)
                 h.state.setBackground(
-                    if (done) GclTheme.rounded(GclTheme.withAlpha(GclTheme.green(), 0x28), GclTheme.dp(c, 12f))
-                    else GclTheme.rounded(GclTheme.withAlpha(GclTheme.blue(c), 0x22), GclTheme.dp(c, 12f))
+                    GclTheme.rounded(GclTheme.withAlpha(color, 0x22), GclTheme.dp(c, 12f))
                 )
             }
         }

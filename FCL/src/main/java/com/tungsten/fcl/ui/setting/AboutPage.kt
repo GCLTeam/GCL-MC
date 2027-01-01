@@ -94,26 +94,15 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
             GclMotion.springIn(view, 35L + index * 55L, 20f)
         }
         statCodeView?.let {
-            GclMotion.countUp(it, versionCode().toFloat(), 0, "", 1050L)
+            it.text = versionCode().toString()
         }
     }
 
     private fun startShimmer() {
-        val panel = glass ?: return
-        if (GclMotion.reduceMotion(c)) {
-            panel.phase = 0.42f
-            panel.invalidate()
-            return
-        }
+        // GV1.0.3：去除周期流光动画，保留静态哑光分组卡，降低持续重绘与耗电
         shimmer?.cancel()
-        shimmer = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 3600L
-            repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.RESTART
-            interpolator = DecelerateInterpolator(1.2f)
-            addUpdateListener { panel.phase = it.animatedValue as Float; panel.invalidate() }
-            start()
-        }
+        shimmer = null
+        glass?.phase = 0f
     }
 
     private fun buildScroll(): ScrollView {
@@ -227,17 +216,17 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
         val pill = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = GclTheme.pill(0x2630D158)
+            background = GclTheme.pill(0x2EFFFFFF.toInt())
             setPadding(dp(10), dp(5), dp(12), dp(5))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(10)
             }
         }
         pill.addView(View(c).apply {
-            background = GclTheme.dot(c, GclTheme.green(), 6)
+            background = GclTheme.dot(c, Color.WHITE, 6)
             layoutParams = LinearLayout.LayoutParams(dp(6), dp(6))
         })
-        pill.addView(GclUi.text(c, c.getString(R.string.gcl_about_latest), 11.5f, 0xFF30D158.toInt(), true).apply {
+        pill.addView(GclUi.text(c, c.getString(R.string.gcl_about_latest), 11.5f, Color.WHITE, true).apply {
             setPadding(dp(6), 0, 0, 0)
         })
         content.addView(pill)
@@ -318,7 +307,7 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
                 setPadding(0, if (index == 0) 0 else dp(10), 0, 0)
             }
             val dot = View(c).apply {
-                background = GclTheme.dot(c, GclTheme.blue(c), 6)
+                background = GclTheme.dot(c, GclTheme.tertiary(c), 6)
                 layoutParams = LinearLayout.LayoutParams(dp(6), dp(6)).apply { topMargin = dp(6) }
             }
             row.addView(dot)
@@ -386,7 +375,7 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
             isClickable = true
         }
         val icon = ImageView(c).apply {
-            background = GclTheme.rounded(tint, dpf(7f))
+            background = GclTheme.rounded(GclTheme.iconBg(), dpf(7f))
             setImageResource(iconRes)
             GclTheme.tintIcon(this, Color.WHITE)
             val p = dp(6)
@@ -497,15 +486,7 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
             val r = 24f * density
             canvas.drawRoundRect(rect, r, r, fillPaint)
             canvas.drawRoundRect(rect, r, r, strokePaint)
-            // 流光：斜向高光带随 phase 从左扫到右，裁切在圆角内
-            val save = canvas.save()
-            val clip = android.graphics.Path().apply { addRoundRect(rect, r, r, android.graphics.Path.Direction.CW) }
-            canvas.clipPath(clip)
-            val w = width.toFloat()
-            val shift = (phase * 2f - 0.55f) * w
-            canvas.translate(shift, 0f)
-            canvas.drawRect(rect, shinePaint)
-            canvas.restoreToCount(save)
+
         }
     }
 

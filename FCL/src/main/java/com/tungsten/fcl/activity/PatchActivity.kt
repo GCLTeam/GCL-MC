@@ -86,7 +86,7 @@ class PatchActivity : FCLActivity() {
                 val safe = CrashGuard.isSafeMode(this@PatchActivity)
                 val text = getString(R.string.gcl_patch_verified, m.patches.size, m.issuedAt) +
                         if (safe) "\n" + getString(R.string.gcl_patch_safe_mode) else ""
-                setStatus(text, if (safe) GclTheme.orange() else GclTheme.green())
+                setStatus(text, if (safe) GclTheme.secondary(this) else GclTheme.label(this))
                 render()
             }.onFailure { e ->
                 setStatus(getString(R.string.gcl_patch_manifest_fail, e.message ?: e.javaClass.simpleName), GclTheme.red())
@@ -164,7 +164,7 @@ class PatchActivity : FCLActivity() {
                 else -> null
             }
             if (stateText != null) {
-                val tv = GclUi.text(c, stateText, 12f, if (state.corrupt) GclTheme.red() else GclTheme.green())
+                val tv = GclUi.text(c, stateText, 12f, if (state.corrupt) GclTheme.red() else GclTheme.label(c))
                 tv.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = GclTheme.dp(c, 8)
                 }
@@ -207,7 +207,7 @@ class PatchActivity : FCLActivity() {
             val result = runCatching { withContext(Dispatchers.IO) { PatchManager.install(this@PatchActivity, entry) } }
             busy = false
             result.onSuccess {
-                setStatus(getString(R.string.gcl_patch_install_ok, entry.name), GclTheme.green())
+                setStatus(getString(R.string.gcl_patch_install_ok, entry.name), GclTheme.label(this))
             }.onFailure { e ->
                 setStatus(getString(R.string.gcl_patch_install_fail, entry.name, e.message ?: e.javaClass.simpleName), GclTheme.red())
             }
@@ -222,7 +222,7 @@ class PatchActivity : FCLActivity() {
             val result = runCatching { withContext(Dispatchers.IO) { PatchManager.uninstall(this@PatchActivity, id) } }
             busy = false
             result.onSuccess {
-                setStatus(getString(R.string.gcl_patch_uninstall_ok, name), GclTheme.green())
+                setStatus(getString(R.string.gcl_patch_uninstall_ok, name), GclTheme.label(this))
             }.onFailure { e ->
                 setStatus(getString(R.string.gcl_patch_uninstall_fail, name, e.message ?: e.javaClass.simpleName), GclTheme.red())
             }
