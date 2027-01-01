@@ -155,3 +155,13 @@
 - 管理员解包（`msiexec /a ... /qn TARGETDIR=...`，不写注册表不装系统）：目标目录在 E 盘两次失败（Error 1310 写 `d3dcompiler_47.dll` 失败，换目录同样，属本机 E 盘环境限制，不是包问题）；改到 C 盘临时目录后 exit=0，解出 73 个文件，主程序 `gcl-desktop\GCL Desktop.exe` 188,768,256 B，FileVersion 1.8.1、ProductName「GCL Desktop」。
 - 实机启动：`GCL Desktop.exe` 启动后 4 个进程（Electron 主进程 + 渲染/GPU/工具进程）Responding=True，主窗口标题「GCL」；验证后全部结束进程并删除临时解包目录。
 - 仍未做：macOS DMG（本环境无 macOS，且 DMG 未签名）。
+
+## 2027-01-01 更新弹窗修复 / 建筑列表内置页 / 官网标题区分同名项目（源码已提交，待编译发版）
+
+- 更新检查（`GclV16.kt`，commit 63c2c55）：
+  - 版本号解析改为先去掉首个数字前的全部非数字字符再逐段比较，`GV1.0.21` 与 tag `gv1.0.21` 均解析为 1.0.21，修复旧版更新后仍被判定“有新版本”的问题。
+  - `checkUpdate` 读取 Release `assets`，按 `Build.SUPPORTED_ABIS` 选 APK；弹窗改为「立即更新」→ `downloadAndInstall` 应用内下载并调系统安装器（`FileProvider`），镜像回退 `ghproxy.net` / `gh-proxy.com`，不再跳 GitHub 网页。
+- 建筑列表内置页（commit 9c4d525）：新增 `GclBuildListPage.kt`，「我的」页新增入口行；管理 `FCL/gcl/buildings` 下的 .schem/.schematic/.litematic/.nbt/.mcstructure/.zip，支持导入、查看、删除；在线建筑库入口预留（库地址未配置时说明）。
+- 官网（gh-pages 5a274c8）：`<title>` 与描述补「GCLTeam 官方」「Graphite Craft Launcher」「Android」区分同名项目。
+- 未做：云主机无 Android SDK，未编译、未在模拟器验证、未打新版本包；在线建筑库/模组配套结构包未接服务端。
+- 五小时巡检（L122222）：10:15 已 63 轮，0 崩溃/0 ANR，计划 13:17 结束。
