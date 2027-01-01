@@ -132,7 +132,7 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             GclRouter.openLook()
         })
         g1.addView(GclKit.divider(c, 58))
-        g1.addView(GclKit.row(c, "建筑列表", "管理本机建筑/结构文件，在线建筑库（预览版）", R.drawable.ic_gcl_cube, GclTheme.iconBg(), Color.WHITE) {
+        g1.addView(GclKit.row(c, "建筑列表", "管理本机建筑/结构文件，可从在线建筑库下载开源结构", R.drawable.ic_gcl_cube, GclTheme.iconBg(), Color.WHITE) {
             GclRouter.openBuildList()
         })
         col.addView(g1)
