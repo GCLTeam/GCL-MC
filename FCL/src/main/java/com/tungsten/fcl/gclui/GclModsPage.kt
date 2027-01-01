@@ -59,7 +59,7 @@ class GclModsPage(activity: MainActivity, private val versionId: String, private
         })
         listWrap = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(listWrap)
-        col.addView(GclKit.footnote(c, "在「站点」下载中心安装的模组会出现在这里；开关关闭后下次启动不再加载；长按一行可删除该模组。", 12))
+        col.addView(GclKit.footnote(c, "在底部「下载」页安装的模组会出现在这里；开关关闭后下次启动不再加载；长按一行可删除该模组。", 12))
         col.addView(View(c), LinearLayout.LayoutParams(1, dp(40)))
         refresh()
         return frameWithHeader("模组", backText, col)
@@ -96,7 +96,7 @@ class GclModsPage(activity: MainActivity, private val versionId: String, private
                     setMargins(dp(16), dp(10), dp(16), 0)
                 }
             }
-            g.addView(GclKit.text(c, "这个实例还没有模组。\n可在「站点」打开 Modrinth 下载，或到下载页安装整合包。", 15f, GclTheme.secondary(c), 400, 3).apply {
+            g.addView(GclKit.text(c, "这个实例还没有模组。\n可在底部「下载」页搜索 Modrinth 模组，或安装整合包。", 15f, GclTheme.secondary(c), 400, 3).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(20), dp(26), dp(20), dp(26))
                 setLineSpacing(dp(3).toFloat(), 1f)

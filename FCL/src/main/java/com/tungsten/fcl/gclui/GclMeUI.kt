@@ -125,7 +125,13 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
             R.drawable.ic_gcl_folder, GclTheme.iconBg(), Color.WHITE,
             value = if (selectedId != null) saves.size.toString() else null
         ) {
-            main()?.openFolders()
+            val vid = selectedId
+            if (vid == null) {
+                GclRouter.toast("请先在「游戏」页选择一个实例，再查看世界存档")
+            } else {
+                main()?.let { GclRouter.push(GclWorldSavesPage(it, vid, vid)) }
+                    ?: GclRouter.toast("当前无法打开世界存档")
+            }
         })
         g1.addView(GclKit.divider(c, 58))
         g1.addView(GclKit.row(c, "外观与贴图", "皮肤与披风 3D 绘画，图腾/鞘翅/潜影盒", R.drawable.ic_gcl_brush, GclTheme.iconBg(), Color.WHITE) {

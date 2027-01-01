@@ -365,16 +365,7 @@ object GclV16 {
     fun updateCacheFile(ctx: Context): File = File(gclDir(ctx), "update-check.json")
 
     /** 比较语义化版本：a > b 返回正数 */
-    fun compareVersion(a: String, b: String): Int {
-        // 版本号前缀可能是 GV / gv / v / 无前缀：先去掉首个数字前的全部非数字字符，再逐段比较
-        fun parts(s: String) = s.trim().replace(Regex("^[^0-9]*"), "").split("-")[0].split(".").mapNotNull { it.trim().toIntOrNull() }
-        val pa = parts(a); val pb = parts(b)
-        for (i in 0 until maxOf(pa.size, pb.size)) {
-            val x = pa.getOrElse(i) { 0 }; val y = pb.getOrElse(i) { 0 }
-            if (x != y) return x - y
-        }
-        return 0
-    }
+    fun compareVersion(a: String, b: String): Int = GclUpdateRules.compareVersion(a, b)
 
     /** 读缓存结果（每次启动先用缓存显示），联网后再刷新 */
     fun cachedUpdate(ctx: Context): UpdateInfo? = runCatching {
@@ -383,14 +374,17 @@ object GclV16 {
         val o = JSONObject(f.readText(Charsets.UTF_8))
         val latest = o.optString("latest")
         val cur = currentVersion(ctx)
-        if (latest.isNullOrBlank()) null else UpdateInfo(latest, o.optString("url"), o.optString("notes"), compareVersion(latest, cur) > 0, o.optString("apk"), o.optString("apkName"), o.optLong("apkSize"))
+        if (latest.isNullOrBlank() || !GclUpdateRules.isGclTag(latest)) null else UpdateInfo(latest, o.optString("url"), o.optString("notes"), GclUpdateRules.shouldPromptUpdate(latest, cur), o.optString("apk"), o.optString("apkName"), o.optLong("apkSize"))
     }.getOrNull()
 
     /** 联网检查 GitHub Releases 最新版本（阻塞，需在 IO 线程调用） */
     fun checkUpdate(ctx: Context): UpdateInfo? {
         val body = httpGet(UPDATE_API, 6000) ?: return null
         val o = JSONObject(body)
-        val tag = o.optString("tag_name").trimStart('v', 'V')
+        val rawTag = o.optString("tag_name").trim()
+        // GV1.0.24：只认 gv* 标签为安卓正式更新，桌面版 v1.8.2 等其它 tag 不再误触发安卓更新提示
+        if (!GclUpdateRules.isGclTag(rawTag)) return null
+        val tag = rawTag.trimStart('v', 'V')
         val url = o.optString("html_url")
         val notes = o.optString("body").take(400)
         if (tag.isBlank()) return null
@@ -410,7 +404,7 @@ object GclV16 {
                 }
             }
         }
-        val info = UpdateInfo(tag, url, notes, compareVersion(tag, currentVersion(ctx)) > 0, apkUrl, apkName, apkSize)
+        val info = UpdateInfo(tag, url, notes, GclUpdateRules.shouldPromptUpdate(tag, currentVersion(ctx)), apkUrl, apkName, apkSize)
         runCatching {
             updateCacheFile(ctx).writeText(
                 JSONObject().put("latest", tag).put("url", url).put("notes", notes)
@@ -489,7 +483,8 @@ object GclV16 {
                                 }
                             }
                         }
-                        if (out.length() > 0) { lastErr = null; break }
+                        if (GclUpdateRules.isExpectedApkSize(out.length(), info.apkSize)) { lastErr = null; break }
+                        throw java.io.IOException("安装包大小不符（已下载 ${out.length()} 字节，官方 ${info.apkSize} 字节）")
                     } catch (e: Throwable) {
                         lastErr = e
                         runCatching { out.delete() }

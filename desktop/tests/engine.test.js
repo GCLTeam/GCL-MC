@@ -150,6 +150,7 @@ test('合成版本：继承、规则、classpath、原生库、真实拉起 Java
   const classes = path.join(d, 'classes');
   execFileSync(jdkBin('javac'), ['-d', classes, path.join(src, 'Main.java')]);
   execFileSync(jdkBin('jar'), ['cf', path.join(libdir, 'lib-1.0.jar'), '-C', classes, '.']);
+  fs.copyFileSync(path.join(libdir, 'lib-1.0.jar'), path.join(game, 'libraries', 'winonly', 'w', '1.0', 'w-1.0.jar'));
   const natjar = path.join(natdir, 'native-1.0-natives-' + E.osName() + '.jar');
   fs.writeFileSync(natjar, E.writeZip([{ name: 'libdemo.so', data: 'native' }]));
   const parentDir = path.join(game, 'versions', '1.0-parent');
@@ -165,6 +166,7 @@ test('合成版本：继承、规则、classpath、原生库、真实拉起 Java
   const plan = E.buildLaunchPlan(opts);
   assert.strictEqual(plan.mainClass, 'demo.Main');
   assert.ok(plan.classpathCount >= 1);
+  assert.strictEqual(plan.args.join(' ').includes('w-1.0.jar'), E.osName() === 'windows');
   assert.ok(fs.existsSync(path.join(plan.nativesDir, 'libdemo.so')));
   assert.ok(plan.args.includes('-Djava.awt.headless=true'));
   assert.ok(plan.args.join(' ').includes('--user Steve --ver 1.0-test'));

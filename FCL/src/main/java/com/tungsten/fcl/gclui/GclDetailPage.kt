@@ -185,7 +185,7 @@ class GclDetailPage(activity: MainActivity, private val versionId: String) : Gcl
         val g2 = group18()
         g2.addView(GclKit.row(c, "存档", null, R.drawable.ic_gcl_folder, GclTheme.iconBg2(), Color.WHITE,
             value = "${it0.saves} 个世界", minHeightDp = 52) {
-            activity.openFolders()
+            GclRouter.push(GclWorldSavesPage(activity, it0.id, it0.name))
         })
         g2.addView(GclKit.divider(c, 58))
         // D-16 修复：原来跳去文件夹管理，现打开真实日志目录（FCL/log 与实例 logs/ 合并展示在说明里）

@@ -311,3 +311,92 @@ Minecraft 的 Rust 重写版，独立于 Java 版：此处仅作展示与跳转�
 选择 Minecraft 版本，直接安装或创建独立实例。	Choose a Minecraft version to install directly or create a separate instance.
 搜索版本、快照或整合包	Search versions, snapshots or modpacks
 该分类暂无版本	No versions in this category
+联机	Online
+联机方式	Multiplayer method
+陶瓦联机	Terracotta multiplayer
+打开陶瓦联机设置	Open Terracotta settings
+在线建筑库	Online Structure Library
+建筑列表	Buildings
+导入建筑/结构文件	Import building/structure file
+正在拉取在线建筑库…	Loading online structures...
+下载任务	Download Tasks
+版本下载	Version Download
+搜索《我的世界》全量版本并安装	Search all Minecraft versions and install
+正在下载与待安装的任务队列	Downloading and queued tasks
+当前无法打开下载任务	Cannot open downloads right now
+暂无进行中的下载任务	No active downloads
+已下载完成，点「安装」继续	Downloaded. Tap Install to continue
+方向	Direction
+潜行	Sneak
+坐下	Sit
+渲染器	Renderer
+插件管理	Plugins
+文件下载源	Download mirrors
+下载源、并发连接、检查更新	Mirrors, connections, updates
+关于与更新	About and updates
+从 GitHub Releases 检查 GCL 新版本	Check GCL updates from GitHub Releases
+立即更新	Update now
+无法检查更新	Unable to check updates
+检查更新失败	Update check failed
+更新下载失败	Update download failed
+安装失败	Installation failed
+未知错误	Unknown error
+浅色	Light
+未命名	Unnamed
+未选择	Not selected
+未选择游戏目录	No game directory selected
+添加账户	Add account
+添加离线账户	Add offline account
+未登录账户	Not signed in
+微软账户登录	Sign in with Microsoft
+账户列表（点选切换）	Accounts (tap to switch)
+暂无存档	No saves yet
+世界存档	World Saves
+无法定位目录	Folder not found
+无法定位存档目录	Saves folder not found
+当前无法打开世界存档	Cannot open world saves right now
+版本名称	Version name
+版本名称不能为空	Version name cannot be empty
+版本名称不合法：只能用字母、数字和 . _ -	Invalid version name: letters, digits, . _ - only
+重命名版本	Rename version
+重命名失败：目标名已存在或文件被占用	Rename failed: name exists or file is in use
+该版本不可用	This version is unavailable
+加载版本	Versions
+键位编辑	Key bindings editor
+从文件导入布局	Import layout from file
+导入失败	Import failed
+导入失败：文件不是有效的键位布局	Import failed: invalid key layout file
+尚未选中版本，无法切换布局	Select a version first to switch layouts
+尚未选中版本，无法切换渲染器	Select a version first to switch renderer
+尚未选中版本，无法设置内存	Select a version first to set memory
+启动前自动备份世界	Auto-backup worlds before launch
+已开启启动前备份世界（保留最近 3 份）	Auto-backup before launch enabled (keeps last 3)
+已关闭启动前备份世界	Auto-backup before launch disabled
+搜索模组	Search mods
+升级模组	Upgrade mod
+删除模组	Delete mod
+打开 mods 目录	Open mods folder
+未找到当前实例的 mods 目录	mods folder not found for this instance
+没有可检查的模组	No mods to check
+部分模组升级失败	Some mods failed to update
+网络不可用或模组源没有响应	Network unavailable or mod source not responding
+数据目录	Data folder
+日志目录	Log folder
+插件目录	Plugin folder
+路径未初始化	Path not initialized
+数据目录可写	Data folder is writable
+关于页加载失败，请返回重试。	About page failed to load. Please go back and retry.
+这个项目没有可下载的版本。	This project has no downloadable versions.
+搜索模组 / 整合包 / 资源包 / 光影	Search mods, modpacks, resource packs, shaders
+导入整合包文件（.mrpack / .zip）一键建实例	Import modpack file (.mrpack / .zip) to create instance
+默认（跟随版本配图）	Default (follow version art)
+3D 预览 · 皮肤	3D Preview · Skin
+当前选中版本；留空为默认	Current selected version; blank for default
+版本文件与资源从哪个源下载	Where to download version files and assets
+同时下载的文件数（1–64）	Concurrent file downloads (1–64)
+按网络情况自动决定同时下载几个文件	Auto-adjust concurrent downloads to network
+请输入 1–64 之间的数字	Enter a number between 1 and 64
+点击选择版本（可不选）	Tap to select a version (optional)
+新的版本名（字母、数字、. _ -）	New version name (letters, digits, . _ -)
+版本名不合法：只能用字母、数字和 . _ -	Invalid name: letters, digits, and . _ - only
+LittleSkin 皮肤站（littleskin.cn）	LittleSkin (littleskin.cn)
