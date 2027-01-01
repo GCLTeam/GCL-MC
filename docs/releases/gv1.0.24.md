@@ -24,6 +24,12 @@
 - 新增纯 JVM 单测 `GclPatch24Test`（4 项：只认 `gv` 标签与版本比较、安装包大小核对、关键英文词条存在、关于页更新文案版本号）。
 - 修复桌面端测试夹具 `desktop/tests/engine.test.js`：「合成版本」用例声明了 `winonly:w:1.0`（仅 Windows 规则生效）却未生成对应 jar，导致 Windows 下引擎按正确逻辑报「缺少依赖库」。现补齐测试 jar，并新增断言验证非 Windows 系统不含该库、Windows 系统包含该库；引擎代码未改。
 
+## 验证实录（2027-01-01）
+
+- GitHub Actions 分支预验证（run 53127220037）：`:FCL:testFordebugUnitTest -Darch="arm64"` 单元测试 **通过**（含新增 `GclPatch24Test`），`:FCL:assembleRelease` 正式签名 APK **打包成功**（该分支运行最后的重命名步骤因分支名含 `/` 报错，属分支预验证已知限制，tag `gv1.0.24` 无此字符）。
+- 桌面 `node --test desktop/tests/*.test.js`：Linux（JDK 17）与 Windows DESKTOP 真机（`GCL_TEST_JDK` 指向本机 Java 运行时）均为 **33 pass / 0 fail / 0 skip**。
+- 未完成验证如实挂账：L122222 模拟器在 L3 阶段离线，原版 1.21.7 安装后进游戏验证与 ≥5 小时长测未做；arm64 物理手机真机未实测；新「世界存档列表」页尚未在安卓真机/模拟器上点开复验。
+
 ## 版本与说明
 
 - Android：`versionCode 100024` / `versionName GV1.0.24`（只发 arm64-v8a 正式包，不覆盖 `GV1.0.23`）。
