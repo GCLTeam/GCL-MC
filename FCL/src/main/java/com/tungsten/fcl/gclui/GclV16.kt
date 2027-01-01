@@ -48,7 +48,7 @@ object GclV16 {
 
     data class RemoteVer(val id: String, val type: String, val releaseTime: String)
 
-    data class UpdateInfo(val latest: String, val url: String, val notes: String, val newer: Boolean)
+    data class UpdateInfo(val latest: String, val url: String, val notes: String, val newer: Boolean, val apkUrl: String = "", val apkName: String = "", val apkSize: Long = 0L)
 
     private const val UPDATE_API = "https://api.github.com/repos/GCLTeam/GCL-MC/releases/latest"
     const val RELEASES_LATEST = "https://github.com/GCLTeam/GCL-MC/releases/latest"
@@ -365,7 +365,8 @@ object GclV16 {
 
     /** 比较语义化版本：a > b 返回正数 */
     fun compareVersion(a: String, b: String): Int {
-        fun parts(s: String) = s.trim().trimStart('v', 'V').split("-")[0].split(".").mapNotNull { it.toIntOrNull() }
+        // 版本号前缀可能是 GV / gv / v / 无前缀：先去掉首个数字前的全部非数字字符，再逐段比较
+        fun parts(s: String) = s.trim().replace(Regex("^[^0-9]*"), "").split("-")[0].split(".").mapNotNull { it.trim().toIntOrNull() }
         val pa = parts(a); val pb = parts(b)
         for (i in 0 until maxOf(pa.size, pb.size)) {
             val x = pa.getOrElse(i) { 0 }; val y = pb.getOrElse(i) { 0 }
@@ -381,7 +382,7 @@ object GclV16 {
         val o = JSONObject(f.readText(Charsets.UTF_8))
         val latest = o.optString("latest")
         val cur = currentVersion(ctx)
-        if (latest.isNullOrBlank()) null else UpdateInfo(latest, o.optString("url"), o.optString("notes"), compareVersion(latest, cur) > 0)
+        if (latest.isNullOrBlank()) null else UpdateInfo(latest, o.optString("url"), o.optString("notes"), compareVersion(latest, cur) > 0, o.optString("apk"), o.optString("apkName"), o.optLong("apkSize"))
     }.getOrNull()
 
     /** 联网检查 GitHub Releases 最新版本（阻塞，需在 IO 线程调用） */
@@ -392,10 +393,27 @@ object GclV16 {
         val url = o.optString("html_url")
         val notes = o.optString("body").take(400)
         if (tag.isBlank()) return null
-        val info = UpdateInfo(tag, url, notes, compareVersion(tag, currentVersion(ctx)) > 0)
+        var apkUrl = ""; var apkName = ""; var apkSize = 0L
+        runCatching {
+            val assets = o.optJSONArray("assets")
+            if (assets != null) {
+                val apks = ArrayList<JSONObject>()
+                for (i in 0 until assets.length()) {
+                    val a = assets.optJSONObject(i) ?: continue
+                    if (a.optString("name").endsWith(".apk", true)) apks.add(a)
+                }
+                val abis = android.os.Build.SUPPORTED_ABIS?.toList() ?: emptyList()
+                val pick = apks.firstOrNull { a -> abis.any { abi -> a.optString("name").contains(abi, true) } } ?: apks.firstOrNull()
+                if (pick != null) {
+                    apkUrl = pick.optString("browser_download_url"); apkName = pick.optString("name"); apkSize = pick.optLong("size")
+                }
+            }
+        }
+        val info = UpdateInfo(tag, url, notes, compareVersion(tag, currentVersion(ctx)) > 0, apkUrl, apkName, apkSize)
         runCatching {
             updateCacheFile(ctx).writeText(
-                JSONObject().put("latest", tag).put("url", url).put("notes", notes).toString(), Charsets.UTF_8
+                JSONObject().put("latest", tag).put("url", url).put("notes", notes)
+                    .put("apk", apkUrl).put("apkName", apkName).put("apkSize", apkSize).toString(), Charsets.UTF_8
             )
         }
         return info
@@ -415,17 +433,94 @@ object GclV16 {
                         return@post
                     }
                     if (info.newer) {
+                        val sizeText = if (info.apkSize > 0) "安装包 ${String.format("%.1f", info.apkSize / 1048576.0)} MB。" else ""
                         GclDialog.confirm(ctx, "发现 GCL 新版本 ${info.latest}",
                             "当前版本 ${currentVersion(ctx)}。\n\n" +
-                                (if (info.notes.isNotBlank()) info.notes.take(300) + "\n\n" else "") +
-                                "要前往 GitHub Release 下载更新吗？",
-                            ok = "去下载", cancel = "以后再说") { openLatestRelease(ctx, info.url) }
+                                (if (info.notes.isNotBlank()) info.notes.take(240) + "\n\n" else "") +
+                                sizeText + "直接下载并在本机安装，不再跳浏览器。",
+                            ok = if (info.apkUrl.isNotBlank()) "立即更新" else "去下载", cancel = "以后再说") {
+                            if (info.apkUrl.isNotBlank()) downloadAndInstall(ctx, info) else openLatestRelease(ctx, info.url)
+                        }
                     } else if (!silentIfLatest) {
                         GclDialog.alert(ctx, "检查更新", "当前已是最新版本 ${currentVersion(ctx)}。")
                     }
                 }
             }
         }.start()
+    }
+
+    /** 应用内下载更新 APK 并调起系统安装器（不再跳 GitHub 网页） */
+    fun downloadAndInstall(ctx: Context, info: UpdateInfo) {
+        val app = ctx.applicationContext
+        val out = File(File(FCLPath.CACHE_DIR).apply { mkdirs() }, info.apkName.ifBlank { "GCL-update-${info.latest}.apk" })
+        val ui = android.os.Handler(android.os.Looper.getMainLooper())
+        var prog: GclDialog.Progress? = null
+        ui.post { prog = GclDialog.progress(ctx, "正在下载更新 ${info.latest}", "正在连接…") }
+        Thread {
+            val err = runCatching {
+                // 直连 GitHub 优先，失败或 10 秒无进展则换镜像再试
+                val urls = listOf(info.apkUrl, "https://ghproxy.net/" + info.apkUrl, "https://gh-proxy.com/" + info.apkUrl)
+                var lastErr: Throwable? = null
+                for (u in urls) {
+                    try {
+                        val conn = (URL(u).openConnection() as java.net.HttpURLConnection).apply {
+                            connectTimeout = 10000; readTimeout = 20000; instanceFollowRedirects = true
+                        }
+                        conn.connect()
+                        if (conn.responseCode !in 200..299) throw java.io.IOException("HTTP ${conn.responseCode}")
+                        val total = conn.contentLengthLong
+                        conn.inputStream.use { input ->
+                            out.outputStream().use { output ->
+                                val buf = ByteArray(64 * 1024); var done = 0L; var lastPct = -1
+                                while (true) {
+                                    val n = input.read(buf); if (n < 0) break
+                                    output.write(buf, 0, n); done += n
+                                    if (total > 0) {
+                                        val pct = (done * 100 / total).toInt()
+                                        if (pct != lastPct) {
+                                            lastPct = pct
+                                            ui.post {
+                                                prog?.setProgress(pct)
+                                                prog?.setMessage("$pct%  ${"%.1f".format(done / 1048576.0)} / ${"%.1f".format(total / 1048576.0)} MB")
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (out.length() > 0) { lastErr = null; break }
+                    } catch (e: Throwable) {
+                        lastErr = e
+                        runCatching { out.delete() }
+                    }
+                }
+                if (lastErr != null) throw lastErr
+            }.exceptionOrNull()
+            ui.post {
+                prog?.dismiss()
+                if (err != null) {
+                    runCatching { out.delete() }
+                    GclDialog.confirm(ctx, "更新下载失败", "下载安装包失败：${err.message ?: err.javaClass.simpleName}\n可以改用浏览器打开发布页手动下载。", ok = "打开网页", cancel = "关闭") {
+                        openLatestRelease(ctx, info.url)
+                    }
+                } else {
+                    installApk(ctx, out)
+                }
+            }
+        }.start()
+    }
+
+    /** 调起系统安装器安装已下载的 APK */
+    fun installApk(ctx: Context, apk: File) {
+        runCatching {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getString(R.string.file_browser_provider), apk)
+            intent.setDataAndType(uri, "application/vnd.android.package-archive")
+            ctx.startActivity(intent)
+        }.onFailure {
+            GclDialog.alert(ctx, "安装失败", "无法调起系统安装器：${it.message}\n安装包已保存到 ${apk.absolutePath}")
+        }
     }
 
     /** 打开 GCL 发布页（默认最新 Release，可传具体地址） */
