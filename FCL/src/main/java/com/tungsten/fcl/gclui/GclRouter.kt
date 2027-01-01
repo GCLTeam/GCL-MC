@@ -201,6 +201,11 @@ object GclRouter {
         push(GclKeysPage(act))
     }
 
+    fun openBuildList() {
+        val act = activity ?: return
+        push(GclBuildListPage(act))
+    }
+
     fun openAccount() {
         val act = activity ?: return
         push(GclAccountPage(act))

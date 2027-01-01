@@ -131,6 +131,10 @@ class GclMeUI(context: Context, id: Int) : FCLCommonUI(context, id) {
         g1.addView(GclKit.row(c, "外观与贴图", "皮肤与披风 3D 绘画，图腾/鞘翅/潜影盒", R.drawable.ic_gcl_brush, GclTheme.iconBg(), Color.WHITE) {
             GclRouter.openLook()
         })
+        g1.addView(GclKit.divider(c, 58))
+        g1.addView(GclKit.row(c, "建筑列表", "管理本机建筑/结构文件，在线建筑库（预览版）", R.drawable.ic_gcl_cube, GclTheme.iconBg(), Color.WHITE) {
+            GclRouter.openBuildList()
+        })
         col.addView(g1)
 
         // ---------------- 游玩体验 ----------------
